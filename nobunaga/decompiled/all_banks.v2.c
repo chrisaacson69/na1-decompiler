@@ -713,7 +713,7 @@ word apply_scenario_starting_stat_boosts(void) {
     gold_rice_exchange_rate = (rng_mod(6) + 20);    // PRG $003EE -> bank15 $CA52
     local11 = 0;    // PRG $003F2
     local9 = 0;    // PRG $003F3
-    goto L_p005B4;    // PRG $003F3
+    goto L_p005B4;    // PRG $003F4
 L_p003F7:
     if (get_province_ai_state(local11)) goto L_p00593;    // PRG $003FC -> bank15 $D98D
     stat_ptr = ((ui_helper_d772(local11) * 7) + 0x7530);    // PRG $0040A -> bank15 $D772
@@ -833,48 +833,9 @@ word prompt_select_player_daimyo(word arg1) {
     ui_input_prompt_active_flag = 1;    // PRG $006AD
     local11 = 2;    // PRG $006B1
 L_p006B2:
-    do {    // PRG $006B2
-        display_prompt_message_b900(arg1);    // PRG $006B3 -> bank0 $867F
-L_p006F1:
-        while ((number_input(1, scenario_fief_count) <= 0)) {    // PRG $006F1 -> bank15 $D5E9
+    display_prompt_message_b900(arg1);    // PRG $006B3 -> bank0 $867F
+    goto L_p006F1;    // PRG $006B7
 L_p006BA:
-            ui_cursor_row = (ui_cursor_row - 1);    // PRG $006BE
-            if ((local10 != 1)) continue;    // PRG $006C5
-            if ((scenario_fief_count == 50)) {    // PRG $006CE
-                local11 = (local11 + 1);    // PRG $006D3
-                if (((unsigned)(local11 + 1) >= (unsigned)9)) {    // PRG $006D6
-                    local11 = 2;    // PRG $006DA
-                }
-            } else {
-L_p006DF:
-                local11 = (local11 + 1);    // PRG $006E1
-                if (((unsigned)(local11 + 1) >= (unsigned)4)) {    // PRG $006E4
-                    local11 = 2;    // PRG $006E8
-                }
-            }
-L_p006ED:
-            map_helper_e5f2((local11 + -2));    // PRG $006ED -> bank15 $E5F2
-            local10 = number_input(1, scenario_fief_count);    // PRG $006F9 -> bank15 $D5E9
-        }
-        local10 = (local10 - 1);    // PRG $00701
-        if ((*(byte*)(((local10 - 1) + 0x6CF7)) != 5)) {    // PRG $00709
-            message_display(msg_is);    // PRG $0070F -> bank15 $D326
-            redraw_window(((local10 * 9) + 0x77A8));    // PRG $0071B -> bank15 $CEC4
-            ui_helper_d134(msg_of_fief_2d_ok, (local10 + 1));    // PRG $00725 -> bank15 $D134
-            if (!(ui_helper_d3a7())) goto L_p0073E;    // PRG $0072C -> bank15 $D3A7
-            local11 = 9;    // PRG $00730
-        } else {
-            message_display(msg_that_daimyo_is_already_taken);    // PRG $00737 -> bank15 $D326
-            confirm_prompt();    // PRG $0073B -> bank15 $D766
-        }
-L_p0073E:
-    } while ((local11 != 9));    // PRG $0073E
-    ui_input_prompt_active_flag = 0;    // PRG $00745
-    province_ai_state[local10] = 5;    // PRG $0074F
-    selected_province_idx = local10;    // PRG $00751
-    selected_province_idx_latch_7fdd = local10;    // PRG $00755
-    *(byte*)((arg1 + 0x7FD4)) = ui_helper_d77e();    // PRG $00761 -> bank15 $D77E
-    return ui_helper_d77e();    // PRG $00762 -> bank15 $D77E
     ui_cursor_row = (ui_cursor_row - 1);    // PRG $006BE
     if ((local10 != 1)) goto L_p006F1;    // PRG $006C5
     if ((scenario_fief_count != 50)) goto L_p006DF;    // PRG $006CE
@@ -883,23 +844,28 @@ L_p0073E:
     local11 = 2;    // PRG $006DA
 L_p006DB:
     goto L_p006ED;    // PRG $006DC
+L_p006DF:
     local11 = (local11 + 1);    // PRG $006E1
     if (!(((unsigned)(local11 + 1) >= (unsigned)4))) goto L_p006E9;    // PRG $006E4
     local11 = 2;    // PRG $006E8
+L_p006E9:
+L_p006ED:
     map_helper_e5f2((local11 + -2));    // PRG $006ED -> bank15 $E5F2
+L_p006F1:
     local10 = number_input(1, scenario_fief_count);    // PRG $006F9 -> bank15 $D5E9
     if ((number_input(1, scenario_fief_count) <= 0)) goto L_p006BA;    // PRG $006FC -> bank15 $D5E9
     local10 = (local10 - 1);    // PRG $00701
-    if ((*(byte*)(((local10 - 1) + 0x6CF7)) != 5)) {    // PRG $00709
-        message_display(msg_is);    // PRG $0070F -> bank15 $D326
-        redraw_window(((local10 * 9) + 0x77A8));    // PRG $0071B -> bank15 $CEC4
-        ui_helper_d134(msg_of_fief_2d_ok, (local10 + 1));    // PRG $00725 -> bank15 $D134
-        if (!(ui_helper_d3a7())) goto L_p0073E;    // PRG $0072C -> bank15 $D3A7
-        local11 = 9;    // PRG $00730
-    } else {
-        message_display(msg_that_daimyo_is_already_taken);    // PRG $00737 -> bank15 $D326
-        confirm_prompt();    // PRG $0073B -> bank15 $D766
-    }
+    if (!((*(byte*)(((local10 - 1) + 0x6CF7)) != 5))) goto L_p00734;    // PRG $00709
+    message_display(msg_is);    // PRG $0070F -> bank15 $D326
+    redraw_window(((local10 * 9) + 0x77A8));    // PRG $0071B -> bank15 $CEC4
+    ui_helper_d134(msg_of_fief_2d_ok, (local10 + 1));    // PRG $00725 -> bank15 $D134
+    if (!(ui_helper_d3a7())) goto L_p0073E;    // PRG $0072C -> bank15 $D3A7
+    local11 = 9;    // PRG $00730
+    goto L_p0073E;    // PRG $00731
+L_p00734:
+    message_display(msg_that_daimyo_is_already_taken);    // PRG $00737 -> bank15 $D326
+    confirm_prompt();    // PRG $0073B -> bank15 $D766
+L_p0073E:
     if ((local11 != 9)) goto L_p006B2;    // PRG $00741
     ui_input_prompt_active_flag = 0;    // PRG $00745
     province_ai_state[local10] = 5;    // PRG $0074F
@@ -1716,44 +1682,40 @@ word avg_daimyo_charisma_over_fief_list(void) {
 
 word announce_provinces_by_ai_state_mode(word arg1) {
     switch (arg1) {    // PRG $014B7
-    case 1: goto L_p014C4;    // PRG $014B7
-    case 2: goto L_p014E9;    // PRG $014B7
-    default: goto L_p014CE;    // PRG $014B7
+        case 1: goto L_p014C4;    // PRG $014B7
+        case 2: goto L_p014E9;    // PRG $014B7
+        default: goto L_p014CE;    // PRG $014B7
     }    // PRG $014B7
+L_p014C4:
 L_p014C7:
     message_display(msg_summer_this_year_brings_typhoo);    // PRG $014C7 -> bank15 $D326
     confirm_prompt();    // PRG $014CB -> bank15 $D766
-L_p014E9:
-    goto L_p014C7;    // PRG $014EC
 L_p014CE:
     local11 = 0;    // PRG $014CF
-L_p0151D:
-    while ((*(byte*)((((local11 + 1) - 1) + 0x7BAD)) != 255)) {    // PRG $0151D
+    goto L_p0151D;    // PRG $014D0
 L_p014D3:
-        if (!(get_province_ai_state(local10))) continue;    // PRG $014D8 -> bank15 $D98D
-        if (!(get_province_ai_state(local10))) goto L_p0151D;    // PRG $014D8 -> bank15 $D98D
-        switch (arg1) {    // PRG $014DC
+    if (!(get_province_ai_state(local10))) goto L_p0151D;    // PRG $014D8 -> bank15 $D98D
+    switch (arg1) {    // PRG $014DC
         case 1: goto L_p014EF;    // PRG $014DC
         case 2: goto L_p01504;    // PRG $014DC
         default: goto L_p0151D;    // PRG $014DC
-        }    // PRG $014DC
+    }    // PRG $014DC
+L_p014E9:
+    goto L_p014C7;    // PRG $014EC
 L_p014EF:
-        message_display(announce_provinces_by_ai_data_bc2a);    // PRG $014F2 -> bank15 $D326
-        daimyo_name_width(local10);    // PRG $014F7 -> bank15 $D78B
-        goto L_p01516;    // PRG $01501
+    message_display(announce_provinces_by_ai_data_bc2a);    // PRG $014F2 -> bank15 $D326
+    daimyo_name_width(local10);    // PRG $014F7 -> bank15 $D78B
+    goto L_p01516;    // PRG $01501
 L_p01504:
-        message_display(announce_provinces_by_ai_data_bc4b);    // PRG $01507 -> bank15 $D326
-        daimyo_name_width(local10);    // PRG $0150C -> bank15 $D78B
+    message_display(announce_provinces_by_ai_data_bc4b);    // PRG $01507 -> bank15 $D326
+    daimyo_name_width(local10);    // PRG $0150C -> bank15 $D78B
 L_p01516:
-        ui_helper_d134(msg_plague_has_come_to_fief_2d, (local10 + 1));    // PRG $01516 -> bank15 $D134
-        confirm_prompt();    // PRG $0151A -> bank15 $D766
-        local11 = (local11 + 1);    // PRG $0151F
-        local10 = *(byte*)((((local11 + 1) - 1) + 0x7BAD));    // PRG $01526
-        if ((*(byte*)((((local11 + 1) - 1) + 0x7BAD)) != 255)) goto L_p014D3;    // PRG $0152B
-        return (*(byte*)((((local11 + 1) - 1) + 0x7BAD)) != 255);    // PRG $0152E
-        local11 = (local11 + 1);    // PRG $0151F
-        local10 = *(byte*)((((local11 + 1) - 1) + 0x7BAD));    // PRG $01526
-    }
+    ui_helper_d134(msg_plague_has_come_to_fief_2d, (local10 + 1));    // PRG $01516 -> bank15 $D134
+    confirm_prompt();    // PRG $0151A -> bank15 $D766
+L_p0151D:
+    local11 = (local11 + 1);    // PRG $0151F
+    local10 = *(byte*)((((local11 + 1) - 1) + 0x7BAD));    // PRG $01526
+    if ((*(byte*)((((local11 + 1) - 1) + 0x7BAD)) != 255)) goto L_p014D3;    // PRG $0152B
     return (*(byte*)((((local11 + 1) - 1) + 0x7BAD)) != 255);    // PRG $0152E
 }
 
@@ -1891,7 +1853,7 @@ word scenario50_fief30_event_eligible(word arg1) {
 
 word revolt_spread_sweep_flip_fief_ownership(void) {
     local7 = 0;    // PRG $0177E
-    goto L_p0186E;    // PRG $0177E
+    goto L_p0186E;    // PRG $01782
 L_p01785:
     if (scenario50_fief30_event_eligible(*(byte*)(local11))) goto L_p01878;    // PRG $0178C -> bank0 $96B0
     selected_province_idx = *(byte*)(local11);    // PRG $01791
@@ -1925,6 +1887,7 @@ L_p01819:
     *(word*)((local5 + 16)) = (*(word*)((local5 + 16)) - pct_op(*(word*)((local5 + 16)), (rng_mod(20) + 10)));    // PRG $01868 -> bank15 $D70D
 L_p01869:
     confirm_prompt();    // PRG $01869 -> bank15 $D766
+L_p0186C:
 L_p0186E:
     local11 = (local11 + 1);    // PRG $0186E
     if ((*(byte*)(local11) != 255)) goto L_p01785;    // PRG $01875
@@ -2036,6 +1999,7 @@ L_p019DD:
     if (!((ui_helper_d772(local11) == 50))) goto L_p019F6;    // PRG $019E5 -> bank15 $D772
     fief_to_daimyo_map[local11] = 24;    // PRG $019F0
     find_record_9e3c(local11);    // PRG $019F2 -> bank15 $E554
+L_p019F6:
 L_p019F8:
     local11 = (local11 + 1);    // PRG $019F8
     if (((unsigned)local11 < (unsigned)scenario_fief_count)) goto L_p019DD;    // PRG $019FE
@@ -2116,6 +2080,7 @@ L_p01B5B:
 L_p01B63:
     owner_cursor = (owner_cursor + 1);    // PRG $01B63
     if ((*(byte*)(owner_cursor) != 255)) goto L_p01B39;    // PRG $01B6A
+L_p01B6D:
 L_p01B71:
     selected_province_idx = (selected_province_idx + 1);    // PRG $01B71
     if (((unsigned)selected_province_idx < (unsigned)scenario_fief_count)) goto L_p01B1B;    // PRG $01B7B
@@ -2196,12 +2161,13 @@ word random_ravage_sweep_bounded_fiefs(void) {
 // (body @ PRG $01C89)
 
 word random_event_type_dispatch(void) {
-    if (!(rng_mod(2))) return ai_event_marry_random_eligible_fief();    // PRG $01C8E -> bank15 $CA52
+    if (!(rng_mod(2))) goto L_p01CA6;    // PRG $01C8E -> bank15 $CA52
     switch (rng_mod(4)) {    // PRG $01C96 -> bank15 $CA52
-    case 0: goto L_p01CA3;    // PRG $01C96
-    case 1: goto L_p01CA7;    // PRG $01C96
-    default: goto L_p01CAD;    // PRG $01C96
+        case 0: goto L_p01CA3;    // PRG $01C96
+        case 1: goto L_p01CA7;    // PRG $01C96
+        default: goto L_p01CAD;    // PRG $01C96
     }    // PRG $01C96
+L_p01CA3:
 L_p01CA6:
     return ai_event_marry_random_eligible_fief();    // PRG $01CA6 -> bank0 $9BE5
 L_p01CA7:
@@ -3171,54 +3137,64 @@ word effect_view_a(word arg1) {
     cap_fief_stats(arg1);    // PRG $04471 -> bank15 $D836
     ui_helper_cc7b(10, 5);    // PRG $04477 -> bank15 $CC7B
     local8 = (province_state_is_FF(arg1) ? 0 : 1);    // PRG $04488 -> bank15 $D999
-    if ((province_state_is_FF(arg1) ? 0 : 1)) {    // PRG $04489 -> bank15 $D999
-        local6 = fief_is_daimyo_capital[arg1];    // PRG $04492
-        if (!(get_province_ai_state(arg1))) goto L_p044B9;    // PRG $04498 -> bank15 $D98D
-        if (local6) {    // PRG $0449C
-        } else {
-        }
-    } else {
-    }
+    if (!((province_state_is_FF(arg1) ? 0 : 1))) goto L_p044C3;    // PRG $04489 -> bank15 $D999
+    local6 = fief_is_daimyo_capital[arg1];    // PRG $04492
+    if (!(get_province_ai_state(arg1))) goto L_p044B9;    // PRG $04498 -> bank15 $D98D
+    if (!(local6)) goto L_p044A3;    // PRG $0449C
+    goto L_p044A9;    // PRG $044A0
+L_p044A3:
+L_p044A9:
+    goto L_p044B5;    // PRG $044AF
+L_p044B2:
+L_p044B5:
+    goto L_p044C6;    // PRG $044B6
+L_p044B9:
+    if (local6) goto L_p044B2;    // PRG $044BA
+    goto L_p044B5;    // PRG $044C0
+L_p044C3:
+L_p044C6:
     redraw_window(msg_empty);    // PRG $044C6 -> bank15 $CEC4
     ui_helper_cc7b(14, 3);    // PRG $044CC -> bank15 $CC7B
     ui_helper_d134(msg_fief_2d_ba93, (arg1 + 1));    // PRG $044D6 -> bank15 $D134
     ui_helper_cc7b(22, 3);    // PRG $044DD -> bank15 $CC7B
     draw_window_row_7985(arg1);    // PRG $044E2 -> bank15 $D9D3
     ui_helper_cc7b(10, 4);    // PRG $044E8 -> bank15 $CC7B
-    if (local8) {    // PRG $044ED
-        draw_owner_name(arg1);    // PRG $044F1 -> bank15 $DB4B
-    } else {
-        redraw_window(effect_view_a_data_ba9c);    // PRG $044FB -> bank15 $CEC4
-    }
+    if (!(local8)) goto L_p044F8;    // PRG $044ED
+    draw_owner_name(arg1);    // PRG $044F1 -> bank15 $DB4B
+    goto L_p044FF;    // PRG $044F5
+L_p044F8:
+    redraw_window(effect_view_a_data_ba9c);    // PRG $044FB -> bank15 $CEC4
+L_p044FF:
     local10 = fief_to_daimyo_record_addr(arg1);    // PRG $04504 -> bank15 $D7DA
     local7 = ((arg1 * 26) + 0x7001);    // PRG $0450D
     local9 = ((arg1 * 26) + 0x7001);    // PRG $0450E
     local11 = 0;    // PRG $04510
-    do {    // PRG $04511
-        if (((unsigned)local11 < (unsigned)6)) {    // PRG $04514
-        } else {
-        }
-        ui_helper_cc7b(10, (local11 + 1));    // PRG $04522 -> bank15 $CC7B
-        redraw_window(*(word*)(((local11 << 1) + effect_view_a_data_f8ae)));    // PRG $0452E -> bank15 $CEC4
-        if (((unsigned)local11 < (unsigned)6)) {    // PRG $04535
-            ui_window_col = 6;    // PRG $04539
-            local10 = (local10 + 1);    // PRG $0453E
-            province_window_redraw_ba78(arg1, *(byte*)(((local10 + 1) - 1)));    // PRG $04543 -> bank1 $83D5
-        } else {
-            ui_window_col = 16;    // PRG $0454C
-            local9 = (local9 + 2);    // PRG $04551
-            province_window_redraw_ba6f(arg1, *(word*)(((local9 + 2) + -2)));    // PRG $04557 -> bank1 $83A2
-        }
-        local11 = (local11 + 1);    // PRG $0455D
-    } while (((unsigned)local11 < (unsigned)18));    // PRG $0455B
-    if (local8) {    // PRG $04566
-        active_province_idx_copy = ui_helper_d772(arg1);    // PRG $0456E -> bank15 $D772
-        draw_daimyo_portrait(2, 4);    // PRG $04573 -> bank15 $E76F
-        if (war_helper_d972(arg1)) {    // PRG $0457C -> bank15 $D972
-            ui_helper_cc7b(2, 11);    // PRG $04581 -> bank15 $CC7B
-            redraw_window(msg_sick);    // PRG $04588 -> bank15 $CEC4
-        }
-    }
+L_p04511:
+    if (!(((unsigned)local11 < (unsigned)6))) goto L_p0451E;    // PRG $04514
+    goto L_p04522;    // PRG $0451B
+L_p0451E:
+L_p04522:
+    ui_helper_cc7b(10, (local11 + 1));    // PRG $04522 -> bank15 $CC7B
+    redraw_window(*(word*)(((local11 << 1) + effect_view_a_data_f8ae)));    // PRG $0452E -> bank15 $CEC4
+    if (!(((unsigned)local11 < (unsigned)6))) goto L_p0454A;    // PRG $04535
+    ui_window_col = 6;    // PRG $04539
+    local10 = (local10 + 1);    // PRG $0453E
+    province_window_redraw_ba78(arg1, *(byte*)(((local10 + 1) - 1)));    // PRG $04543 -> bank1 $83D5
+    goto L_p0455B;    // PRG $04547
+L_p0454A:
+    ui_window_col = 16;    // PRG $0454C
+    local9 = (local9 + 2);    // PRG $04551
+    province_window_redraw_ba6f(arg1, *(word*)(((local9 + 2) + -2)));    // PRG $04557 -> bank1 $83A2
+L_p0455B:
+    local11 = (local11 + 1);    // PRG $0455D
+    if (((unsigned)local11 < (unsigned)18)) goto L_p04511;    // PRG $04562
+    if (!(local8)) goto L_p0458C;    // PRG $04566
+    active_province_idx_copy = ui_helper_d772(arg1);    // PRG $0456E -> bank15 $D772
+    draw_daimyo_portrait(2, 4);    // PRG $04573 -> bank15 $E76F
+    if (!(war_helper_d972(arg1))) goto L_p0458C;    // PRG $0457C -> bank15 $D972
+    ui_helper_cc7b(2, 11);    // PRG $04581 -> bank15 $CC7B
+    redraw_window(msg_sick);    // PRG $04588 -> bank15 $CEC4
+L_p0458C:
     fief_info_display(0);    // PRG $0458D -> bank1 $871E
     view_render_five_stats();    // PRG $04591 -> bank1 $8094
     return marry_helper_cc35(0);    // PRG $04599 -> bank15 $CC35
@@ -3258,18 +3234,19 @@ word view_window_redraw_by_6da2_flag(word arg1) {
 
 word effect_view_b(void) {
     local11 = 0x6F89;    // PRG $045F2
-    while (((unsigned)local8 < (unsigned)scenario_fief_count)) {    // PRG $04615
-        if (is_enemy_owned(local8)) {    // PRG $045FC -> bank15 $D9B7
-            if ((province_ai_state[local8] != 255)) {    // PRG $04609
-                local11 = (local11 + 1);    // PRG $0460E
-                *(byte*)(((local11 + 1) - 1)) = local8;    // PRG $04612
-            }
-        }
-        local8 = (local8 + 1);    // PRG $04615
-    }
+    goto L_p04615;    // PRG $045F4
+L_p045F7:
+    if (!(is_enemy_owned(local8))) goto L_p04613;    // PRG $045FC -> bank15 $D9B7
+    if ((province_ai_state[local8] == 255)) goto L_p04613;    // PRG $04609
+    local11 = (local11 + 1);    // PRG $0460E
+    *(byte*)(((local11 + 1) - 1)) = local8;    // PRG $04612
+L_p04613:
+L_p04615:
+    local8 = (local8 + 1);    // PRG $04615
+    if (((unsigned)local8 < (unsigned)scenario_fief_count)) goto L_p045F7;    // PRG $0461B
     *(byte*)(local11) = -1;    // PRG $04621
     local10 = 0;    // PRG $04623
-    goto L_p04705;    // PRG $04623
+    goto L_p04705;    // PRG $04627
 L_p0462A:
     if (local10) goto L_p04664;    // PRG $0462B
     ui_helper_cd20();    // PRG $0462E -> bank15 $CD20
@@ -3307,6 +3284,7 @@ L_p046A8:
     marry_helper_cc35(0);    // PRG $046F5 -> bank15 $CC35
     if ((ui_prompt_redraw() == 2)) goto L_p0470F;    // PRG $046FE -> bank15 $D609
     local10 = 0;    // PRG $04702
+L_p04703:
 L_p04705:
     local11 = (local11 + 1);    // PRG $04705
     if ((*(byte*)(local11) != 255)) goto L_p0462A;    // PRG $0470C
@@ -3732,18 +3710,20 @@ word resolve_siege_assault_outcome(void) {
     defender_strength = ((((fief_is_daimyo_capital[battle_defending_province] + 2) * *(word*)(defender_men_ptr)) + (((*(word*)(defender_arms_ptr) / 2) + (*(word*)(defender_skill_ptr) / 2)) << 1)) + *(word*)(defender_morale_ptr));    // PRG $04EA4
     local5 = fief_to_daimyo_record_addr(battle_defending_province);    // PRG $04EAC -> bank15 $D7DA
     attacker_daimyo = selected_province_daimyo_record();    // PRG $04EB3 -> bank15 $D7EA
-    if ((*(byte*)((selected_province_daimyo_record() + 2)) < *(byte*)((fief_to_daimyo_record_addr(battle_defending_province) + 2)))) {    // PRG $04EB8 -> bank15 $D7EA
-        defender_strength = (defender_strength + pct_op(*(word*)(defender_morale_ptr), 10));    // PRG $04EC7 -> bank15 $D70D
-    } else {
-        attacker_strength = (attacker_strength + pct_op(*(word*)(attacker_morale_ptr), 10));    // PRG $04ED6 -> bank15 $D70D
-    }
-    if (((unsigned)defender_strength < (unsigned)attacker_strength)) {    // PRG $04EDA
-        battle_winner_province_sel = battle_defending_province;    // PRG $04EE0
-        *(word*)(attacker_men_ptr) = (*(word*)(attacker_men_ptr) + (war_defender_men / 2));    // PRG $04EEE
-    } else {
-        battle_winner_province_sel = selected_province_idx;    // PRG $04EF7
-        *(word*)(defender_men_ptr) = (*(word*)(defender_men_ptr) + (war_attacker_men / 2));    // PRG $04F06
-    }
+    if (!((*(byte*)((selected_province_daimyo_record() + 2)) < *(byte*)((fief_to_daimyo_record_addr(battle_defending_province) + 2))))) goto L_p04ECB;    // PRG $04EB8 -> bank15 $D7EA
+    defender_strength = (defender_strength + pct_op(*(word*)(defender_morale_ptr), 10));    // PRG $04EC7 -> bank15 $D70D
+    goto L_p04ED7;    // PRG $04EC8
+L_p04ECB:
+    attacker_strength = (attacker_strength + pct_op(*(word*)(attacker_morale_ptr), 10));    // PRG $04ED6 -> bank15 $D70D
+L_p04ED7:
+    if (!(((unsigned)defender_strength < (unsigned)attacker_strength))) goto L_p04EF4;    // PRG $04EDA
+    battle_winner_province_sel = battle_defending_province;    // PRG $04EE0
+    *(word*)(attacker_men_ptr) = (*(word*)(attacker_men_ptr) + (war_defender_men / 2));    // PRG $04EEE
+    goto L_p04F08;    // PRG $04EF1
+L_p04EF4:
+    battle_winner_province_sel = selected_province_idx;    // PRG $04EF7
+    *(word*)(defender_men_ptr) = (*(word*)(defender_men_ptr) + (war_attacker_men / 2));    // PRG $04F06
+L_p04F08:
     *(word*)(attacker_men_ptr) = 0;    // PRG $04F09
     if ((battle_winner_province_sel != selected_province_idx)) goto L_p04F42;    // PRG $04F11
     if (!((war_side_state_flag & 128))) goto L_p04FA1;    // PRG $04F1B
@@ -3765,6 +3745,9 @@ L_p04F42:
     fief_is_daimyo_capital[selected_province_idx] = 0;    // PRG $04F82
     fief_is_daimyo_capital[deduped_owner_list] = 1;    // PRG $04F8C
     battle_defender_status_flag_6f66 = 0;    // PRG $04F8E
+    goto L_p04F96;    // PRG $04F92
+L_p04F95:
+L_p04F96:
     outcome_code = 2;    // PRG $04F96
     swap_word(battle_defending_province, selected_province_idx);    // PRG $04F9D -> bank15 $CB94
 L_p04FA1:
@@ -3772,23 +3755,28 @@ L_p04FA1:
     redraw_window(msg_has_lost);    // PRG $04FB6 -> bank15 $CEC4
     confirm_prompt();    // PRG $04FBA -> bank15 $D766
     switch (outcome_code) {    // PRG $04FBE
-        case 65535:
+        case 65535: goto L_p04FCD;    // PRG $04FBE
+        case 65536: goto L_p04FD8;    // PRG $04FBE
+        case 65537: goto L_p04FDE;    // PRG $04FBE
+        case 65538: goto L_p04FF7;    // PRG $04FBE
+        default: goto L_p04FD4;    // PRG $04FBE
+    }    // PRG $04FBE
+L_p04FCD:
 L_p04FD0:
-            prompt_helper_e275(selected_province_idx);    // PRG $04FD0 -> bank15 $E275
-            break;    // PRG $04FD0
-        case 65536:
-            goto L_p04FD0;    // PRG $04FDB
-        case 65537:
-            message_display(((attacker_name_idx * 9) + 0x77A8));    // PRG $04FE6 -> bank15 $D326
-L_p04FED:
-            redraw_window(0xBB49);    // PRG $04FED -> bank15 $CEC4
-            confirm_prompt();    // PRG $04FF1 -> bank15 $D766
-            break;    // PRG $04FF4
-        case 65538:
-            message_display(((local8 * 9) + 0x77A8));    // PRG $04FFF -> bank15 $D326
-            goto L_p04FED;    // PRG $05006
-    }
+    prompt_helper_e275(selected_province_idx);    // PRG $04FD0 -> bank15 $E275
+L_p04FD4:
     return apply_conquest_outcome();    // PRG $04FD7 -> bank15 $E03C
+L_p04FD8:
+    goto L_p04FD0;    // PRG $04FDB
+L_p04FDE:
+    message_display(((attacker_name_idx * 9) + 0x77A8));    // PRG $04FE6 -> bank15 $D326
+L_p04FED:
+    redraw_window(0xBB49);    // PRG $04FED -> bank15 $CEC4
+    confirm_prompt();    // PRG $04FF1 -> bank15 $D766
+    goto L_p04FD4;    // PRG $04FF4
+L_p04FF7:
+    message_display(((local8 * 9) + 0x77A8));    // PRG $04FFF -> bank15 $D326
+    goto L_p04FED;    // PRG $05006
 }
 
 // ===== bank1 $9009  (PRG $05009) =====
@@ -3809,44 +3797,52 @@ word ai_attack_announce_prompt(void) {
 word ai_commit_attack_deduct_resources(void) {
     ai_turn_loop_redispatch_flag = 0;    // PRG $0504C
     if (rest_turns_remaining[selected_province_idx]) goto L_p0506F;    // PRG $05057
-    if (fief_is_daimyo_capital[selected_province_idx]) {    // PRG $05062
-    } else {
-    }
+    if (!(fief_is_daimyo_capital[selected_province_idx])) goto L_p0506F;    // PRG $05062
+    goto L_p05070;    // PRG $0506C
+L_p0506F:
+L_p05070:
     war_side_state_flag = 0;    // PRG $05070
     local11 = ((selected_province_idx * 26) + 0x7001);    // PRG $0507D
     attack_budget = min_word((*(word*)((local11 + 6)) << 1), min_word(*(word*)((local11 + 16)), *(word*)(local11)));    // PRG $05094 -> bank15 $CB5E
-    if ((attack_budget < 5)) return 0;    // PRG $05098
-    if ((min_word(*(word*)(((battle_defending_province * 26) + 0x7007)), *(word*)(((battle_defending_province * 26) + 0x7011))) > attack_budget)) return 0;    // PRG $050BB -> bank15 $CB5E
-    if (relations_rng_predicate(battle_defending_province, selected_province_idx)) return 0;    // PRG $050CA -> bank1 $8271
-    if (!(war_side_state_flag)) {    // PRG $050D2
-    } else {
-    }
+    if ((attack_budget >= 5)) goto L_p0509D;    // PRG $05098
+    return 0;    // PRG $0509C
+L_p0509D:
+    if (!((min_word(*(word*)(((battle_defending_province * 26) + 0x7007)), *(word*)(((battle_defending_province * 26) + 0x7011))) > attack_budget))) goto L_p050C0;    // PRG $050BB -> bank15 $CB5E
+    return 0;    // PRG $050BF
+L_p050C0:
+    if (!(relations_rng_predicate(battle_defending_province, selected_province_idx))) goto L_p050CF;    // PRG $050CA -> bank1 $8271
+    return 0;    // PRG $050CE
+L_p050CF:
+    if (war_side_state_flag) goto L_p050E0;    // PRG $050D2
+    goto L_p050E8;    // PRG $050DD
+L_p050E0:
+L_p050E8:
     spend_amount = pct_op(attack_budget, (rng_mod(30) + 60));    // PRG $050EE -> bank15 $D70D
     war_attacker_men = spend_amount;    // PRG $050F0
     war_attacker_gold = spend_amount;    // PRG $050F3
     *(word*)(local11) = (*(word*)(local11) - spend_amount);    // PRG $050FC
     *(word*)((local11 + 16)) = (*(word*)((local11 + 16)) - spend_amount);    // PRG $05105
-    if (((unsigned)math32_2arg(*(word*)((local11 + 6)), spend_amount) > (unsigned)55)) {    // PRG $05112 -> bank15 $D6DE
-    } else {
-    }
+    if (!(((unsigned)math32_2arg(*(word*)((local11 + 6)), spend_amount) > (unsigned)55))) goto L_p05119;    // PRG $05112 -> bank15 $D6DE
+    goto L_p05130;    // PRG $05116
+L_p05119:
+L_p05130:
     war_attacker_rice = min_word((*(word*)((local11 + 6)) - 1), pct_op(spend_amount, (rng_mod(10) + 50)));    // PRG $05130 -> bank15 $CB5E
     *(word*)((local11 + 6)) = (*(word*)((local11 + 6)) - war_attacker_rice);    // PRG $0513C
     if (ui_confirm_flag_6e7d) goto L_p0514F;    // PRG $05140
-    if ((get_province_ai_state(battle_defending_province) == 5)) {    // PRG $0514C -> bank15 $D98D
+    if (!((get_province_ai_state(battle_defending_province) == 5))) goto L_p05159;    // PRG $0514C -> bank15 $D98D
 L_p0514F:
-        ai_attack_announce_prompt();    // PRG $0514F -> bank1 $9009
-        ai_turn_loop_redispatch_flag = 1;    // PRG $05153
-        return 1;    // PRG $0514F
-    } else {
-        local11 = ((battle_defending_province * 26) + 0x7001);    // PRG $05163
-        war_defender_gold = *(word*)(((battle_defending_province * 26) + 0x7001));    // PRG $05165
-        war_defender_rice = *(word*)((local11 + 6));    // PRG $0516B
-        war_defender_men = *(word*)((local11 + 16));    // PRG $05172
-        ai_turn_loop_redispatch_flag = 0;    // PRG $05176
-        ai_attack_announce_prompt();    // PRG $05179 -> bank1 $9009
-        resolve_siege_assault_outcome();    // PRG $0517C -> bank1 $8DFD
-        return 1;    // PRG $05159
-    }
+    ai_attack_announce_prompt();    // PRG $0514F -> bank1 $9009
+    ai_turn_loop_redispatch_flag = 1;    // PRG $05153
+    goto L_p0517F;    // PRG $05156
+L_p05159:
+    local11 = ((battle_defending_province * 26) + 0x7001);    // PRG $05163
+    war_defender_gold = *(word*)(((battle_defending_province * 26) + 0x7001));    // PRG $05165
+    war_defender_rice = *(word*)((local11 + 6));    // PRG $0516B
+    war_defender_men = *(word*)((local11 + 16));    // PRG $05172
+    ai_turn_loop_redispatch_flag = 0;    // PRG $05176
+    ai_attack_announce_prompt();    // PRG $05179 -> bank1 $9009
+    resolve_siege_assault_outcome();    // PRG $0517C -> bank1 $8DFD
+L_p0517F:
     return 1;    // PRG $05180
 }
 
@@ -3894,6 +3890,9 @@ L_p05260:
     if (!(local8)) goto L_p052BC;    // PRG $05261
     byte_helper_ca12(local4, (rng_mod(((unsigned)*(byte*)(local4) / (unsigned)(local9 + 1))) + 1));    // PRG $05273 -> bank15 $CA12
     if (!(local9)) goto L_p05281;    // PRG $05278
+    goto L_p05284;    // PRG $0527E
+L_p05281:
+L_p05284:
     redraw_window(msg_enemy_morale_is_falling_to_pie);    // PRG $05284 -> bank15 $CEC4
     confirm_prompt();    // PRG $05288 -> bank15 $D766
     ui_helper_e80c(1);    // PRG $0528C -> bank15 $E80C
@@ -4056,38 +4055,44 @@ word find_fief_by_owner_men_minority(word arg1, word arg2) {
 word ai_try_war_attack(void) {
     attacker_idx = selected_province_idx;    // PRG $054A2
     fief = ((selected_province_idx * 26) + 0x7001);    // PRG $054AD
-    if ((war_helper_d972(attacker_idx) || (!(*(word*)((fief + 16))) || !(*(word*)((fief + 6)))))) return 0;    // PRG $054C0 -> bank15 $D972
+    if (!((war_helper_d972(attacker_idx) || (!(*(word*)((fief + 16))) || !(*(word*)((fief + 6))))))) goto L_p054C5;    // PRG $054C0 -> bank15 $D972
+    return 0;    // PRG $054C4
+L_p054C5:
     combat_helper_dad7();    // PRG $054C5 -> bank15 $DAD7
     combat_helper_dd3a(0, deduped_owner_list);    // PRG $054CC -> bank15 $DD3A
     target_idx = pick_weakest_men_fief(deduped_owner_list);    // PRG $054D7 -> bank1 $93B3
-    if ((target_idx == 255)) return 0;    // PRG $054DD
+    if ((target_idx != 255)) goto L_p054E2;    // PRG $054DD
+    return 0;    // PRG $054E1
+L_p054E2:
     alt_target_idx = pick_ai_attack_target_fief(deduped_owner_list);    // PRG $054E9 -> bank1 $9423
     minority_target_idx = find_fief_by_owner_men_minority(deduped_owner_list, *(byte*)((selected_province_idx + 0x6E7F)));    // PRG $054FA -> bank1 $945D
-    if ((minority_target_idx != 255)) {    // PRG $05500
-        target_idx = minority_target_idx;    // PRG $05504
-    }
+    if ((minority_target_idx == 255)) goto L_p05505;    // PRG $05500
+    target_idx = minority_target_idx;    // PRG $05504
+L_p05505:
     if (((unsigned)((fief_men_ratio_pct(attacker_idx, target_idx) + -10) - rng_mod((const_two * 3))) > (unsigned)60)) goto L_p0552D;    // PRG $0551D -> bank1 $939D
-    if (rng_mod(100)) {    // PRG $05526 -> bank15 $CA52
-    } else {
-    }
+    if (!(rng_mod(100))) goto L_p0552D;    // PRG $05526 -> bank15 $CA52
+    goto L_p0552E;    // PRG $0552A
+L_p0552D:
+L_p0552E:
     do_attack = 1;    // PRG $0552E
-    if (get_province_ai_state(alt_target_idx)) {    // PRG $05534 -> bank15 $D98D
-        if (((unsigned)fief_men_ratio_pct(attacker_idx, alt_target_idx) > (unsigned)47)) {    // PRG $05540 -> bank1 $939D
-            do_attack = 1;    // PRG $05544
-            target_idx = alt_target_idx;    // PRG $05546
-        }
-    }
-    if ((target_idx == 30)) {    // PRG $0554B
-        if ((*(byte*)((selected_province_daimyo_record() + 2)) < (rng_mod(80) + 90))) return 0;    // PRG $0555E -> bank15 $D7EA
-    }
-    if (!(get_province_ai_state(target_idx))) {    // PRG $05566 -> bank15 $D98D
-        if (!(rng_mod(2))) return 0;    // PRG $0556E -> bank15 $CA52
-    }
-    if (!(do_attack)) return 0;    // PRG $05572
+    if (!(get_province_ai_state(alt_target_idx))) goto L_p05547;    // PRG $05534 -> bank15 $D98D
+    if (!(((unsigned)fief_men_ratio_pct(attacker_idx, alt_target_idx) > (unsigned)47))) goto L_p05547;    // PRG $05540 -> bank1 $939D
+    do_attack = 1;    // PRG $05544
+    target_idx = alt_target_idx;    // PRG $05546
+L_p05547:
+    if ((target_idx != 30)) goto L_p05561;    // PRG $0554B
+    if ((*(byte*)((selected_province_daimyo_record() + 2)) < (rng_mod(80) + 90))) goto L_p05584;    // PRG $0555E -> bank15 $D7EA
+L_p05561:
+    if (get_province_ai_state(target_idx)) goto L_p05571;    // PRG $05566 -> bank15 $D98D
+    if (!(rng_mod(2))) goto L_p05584;    // PRG $0556E -> bank15 $CA52
+L_p05571:
+    if (!(do_attack)) goto L_p05584;    // PRG $05572
     battle_defending_province = target_idx;    // PRG $05576
-    if (!(ai_commit_attack_deduct_resources())) return 0;    // PRG $0557C -> bank1 $9046
+    if (!(ai_commit_attack_deduct_resources())) goto L_p05584;    // PRG $0557C -> bank1 $9046
     effect_war_a();    // PRG $0557F -> bank1 $81FC
     return 2;    // PRG $05583
+L_p05584:
+    return 0;    // PRG $05585
 }
 
 // ===== bank1 $9586  (PRG $05586) =====
@@ -4224,15 +4229,18 @@ word relations_roll_vs_owner(word arg1, word arg2) {
 
 word effect_war_e(word relation_flags_out) {
     owner_cursor = 0x6F4F;    // PRG $0581C
-    while ((*(byte*)(owner_cursor) != 255)) {    // PRG $05846
-        if (relations_roll_vs_owner(*(byte*)(owner_cursor), 1)) goto L_p0583B;    // PRG $05829 -> bank1 $97EA
-        if (!(relations_roll_vs_owner(*(byte*)(owner_cursor), 0))) {    // PRG $05834 -> bank1 $97EA
-        } else {
-        }
-        *(word*)(relation_flags_out) = 1;    // PRG $0583C
-        owner_cursor = (owner_cursor + 1);    // PRG $0583F
-        relation_flags_out = (relation_flags_out + 2);    // PRG $05843
-    }
+    goto L_p05846;    // PRG $0581D
+L_p05820:
+    if (relations_roll_vs_owner(*(byte*)(owner_cursor), 1)) goto L_p0583B;    // PRG $05829 -> bank1 $97EA
+    if (relations_roll_vs_owner(*(byte*)(owner_cursor), 0)) goto L_p0583B;    // PRG $05834 -> bank1 $97EA
+    goto L_p0583C;    // PRG $05838
+L_p0583B:
+L_p0583C:
+    *(word*)(relation_flags_out) = 1;    // PRG $0583C
+    owner_cursor = (owner_cursor + 1);    // PRG $0583F
+    relation_flags_out = (relation_flags_out + 2);    // PRG $05843
+L_p05846:
+    if ((*(byte*)(owner_cursor) != 255)) goto L_p05820;    // PRG $0584C
     return (*(byte*)(owner_cursor) != 255);    // PRG $0584F
 }
 
@@ -4631,21 +4639,22 @@ word subhandler_9F04(word arg1) {
 word subhandler_9FAF(word arg1) {
     message_display(subhandler_9FAF_data_bc59);    // PRG $05FB7 -> bank15 $D326
     if (!(arg1->debt)) goto L_p05FF7;    // PRG $05FBE
-    if (*(word*)(arg1)) {    // PRG $05FC3
-        local11 = number_input(1, min_word(arg1->debt, *(word*)(arg1)));    // PRG $05FD7 -> bank15 $D5E9
-        if (number_input(1, min_word(arg1->debt, *(word*)(arg1)))) {    // PRG $05FD8 -> bank15 $D5E9
-            *(word*)(arg1) = (*(word*)(arg1) - local11);    // PRG $05FE1
-            arg1->debt = (arg1->debt - local11);    // PRG $05FE9
-            return 1;    // PRG $05FEB
-        } else {
-            ui_helper_cc89();    // PRG $05FEC -> bank15 $CC89
-            return 0;    // PRG $05FF0
-        }
-    } else {
-        redraw_window(msg_debt_what_debt);    // PRG $05FFA -> bank15 $CEC4
-        confirm_prompt();    // PRG $05FFE -> bank15 $D766
-        return 0;    // PRG $06002
-    }
+    if (!(*(word*)(arg1))) goto L_p05FF1;    // PRG $05FC3
+    local11 = number_input(1, min_word(arg1->debt, *(word*)(arg1)));    // PRG $05FD7 -> bank15 $D5E9
+    if (!(number_input(1, min_word(arg1->debt, *(word*)(arg1))))) goto L_p05FEC;    // PRG $05FD8 -> bank15 $D5E9
+    *(word*)(arg1) = (*(word*)(arg1) - local11);    // PRG $05FE1
+    arg1->debt = (arg1->debt - local11);    // PRG $05FE9
+    return 1;    // PRG $05FEB
+L_p05FEC:
+    ui_helper_cc89();    // PRG $05FEC -> bank15 $CC89
+    return 0;    // PRG $05FF0
+L_p05FF1:
+    goto L_p05FFA;    // PRG $05FF4
+L_p05FF7:
+L_p05FFA:
+    redraw_window(msg_debt_what_debt);    // PRG $05FFA -> bank15 $CEC4
+    confirm_prompt();    // PRG $05FFE -> bank15 $D766
+    return 0;    // PRG $06002
 }
 
 // ===== bank1 $A003  (PRG $06003) =====
@@ -4656,21 +4665,23 @@ word subhandler_A003(word arg1) {
     message_display(subhandler_A003_data_bc75);    // PRG $0600B -> bank15 $D326
     if (!(arg1->rice)) goto L_p06059;    // PRG $06012
     local10 = helper_8357((arg1->header - *(word*)(arg1)), gold_rice_exchange_rate, arg1->rice);    // PRG $0602A -> bank1 $8357
-    if (helper_8357((arg1->header - *(word*)(arg1)), gold_rice_exchange_rate, arg1->rice)) {    // PRG $0602B -> bank1 $8357
-        ui_helper_d134(msg_s_rice_will_you_sell, msg_how_much_f99d);    // PRG $06034 -> bank15 $D134
-        local11 = number_input(1, local10);    // PRG $0603E -> bank15 $D5E9
-        if (!(number_input(1, local10))) goto L_p06063;    // PRG $0603F -> bank15 $D5E9
-        effect_subhandler_A003(local11);    // PRG $06043 -> bank1 $8B0A
-        helper_82AC(arg1);    // PRG $06048 -> bank1 $82AC
-        helper_8A4E(1);    // PRG $0604D -> bank1 $8A4E
-        return 1;    // PRG $06052
-    } else {
-        redraw_window(msg_no_rice);    // PRG $0605C -> bank15 $CEC4
-        ui_helper_d759();    // PRG $06060 -> bank15 $D759
+    if (!(helper_8357((arg1->header - *(word*)(arg1)), gold_rice_exchange_rate, arg1->rice))) goto L_p06053;    // PRG $0602B -> bank1 $8357
+    ui_helper_d134(msg_s_rice_will_you_sell, msg_how_much_f99d);    // PRG $06034 -> bank15 $D134
+    local11 = number_input(1, local10);    // PRG $0603E -> bank15 $D5E9
+    if (!(number_input(1, local10))) goto L_p06063;    // PRG $0603F -> bank15 $D5E9
+    effect_subhandler_A003(local11);    // PRG $06043 -> bank1 $8B0A
+    helper_82AC(arg1);    // PRG $06048 -> bank1 $82AC
+    helper_8A4E(1);    // PRG $0604D -> bank1 $8A4E
+    return 1;    // PRG $06052
+L_p06053:
+    goto L_p0605C;    // PRG $06056
+L_p06059:
+L_p0605C:
+    redraw_window(msg_no_rice);    // PRG $0605C -> bank15 $CEC4
+    ui_helper_d759();    // PRG $06060 -> bank15 $D759
 L_p06063:
-        ui_helper_cc89();    // PRG $06063 -> bank15 $CC89
-        return 0;    // PRG $06067
-    }
+    ui_helper_cc89();    // PRG $06063 -> bank15 $CC89
+    return 0;    // PRG $06067
 }
 
 // ===== bank1 $A068  (PRG $06068) =====
@@ -4681,23 +4692,25 @@ word subhandler_A068(word arg1) {
     message_display(subhandler_A068_data_bca2);    // PRG $06070 -> bank15 $D326
     if (!(*(word*)(((selected_province_idx * 26) + 0x7001)))) goto L_p060DE;    // PRG $0607F
     local11 = helper_8357(*(word*)(arg1), gold_rice_exchange_rate, (arg1->header - arg1->rice));    // PRG $06097 -> bank1 $8357
-    if (helper_8357(*(word*)(arg1), gold_rice_exchange_rate, (arg1->header - arg1->rice))) {    // PRG $06098 -> bank1 $8357
-        redraw_window(msg_how_much_f99d);    // PRG $0609E -> bank15 $CEC4
-        redraw_window(msg_rice_will_you_buy);    // PRG $060A5 -> bank15 $CEC4
-        local10 = number_input(1, local11);    // PRG $060AF -> bank15 $D5E9
-        if (!(number_input(1, local11))) goto L_p060E8;    // PRG $060B0 -> bank15 $D5E9
-        *(word*)(arg1) = (*(word*)(arg1) - math32_muladddiv(gold_rice_exchange_rate, local10));    // PRG $060C1 -> bank1 $8303
-        arg1->rice = (arg1->rice + local10);    // PRG $060C9
-        helper_82AC((arg1 + 6));    // PRG $060CD -> bank1 $82AC
-        helper_8A4E(2);    // PRG $060D2 -> bank1 $8A4E
-        return 1;    // PRG $060D7
-    } else {
-        redraw_window(msg_sorry_no_credit);    // PRG $060E1 -> bank15 $CEC4
-        ui_helper_d759();    // PRG $060E5 -> bank15 $D759
+    if (!(helper_8357(*(word*)(arg1), gold_rice_exchange_rate, (arg1->header - arg1->rice)))) goto L_p060D8;    // PRG $06098 -> bank1 $8357
+    redraw_window(msg_how_much_f99d);    // PRG $0609E -> bank15 $CEC4
+    redraw_window(msg_rice_will_you_buy);    // PRG $060A5 -> bank15 $CEC4
+    local10 = number_input(1, local11);    // PRG $060AF -> bank15 $D5E9
+    if (!(number_input(1, local11))) goto L_p060E8;    // PRG $060B0 -> bank15 $D5E9
+    *(word*)(arg1) = (*(word*)(arg1) - math32_muladddiv(gold_rice_exchange_rate, local10));    // PRG $060C1 -> bank1 $8303
+    arg1->rice = (arg1->rice + local10);    // PRG $060C9
+    helper_82AC((arg1 + 6));    // PRG $060CD -> bank1 $82AC
+    helper_8A4E(2);    // PRG $060D2 -> bank1 $8A4E
+    return 1;    // PRG $060D7
+L_p060D8:
+    goto L_p060E1;    // PRG $060DB
+L_p060DE:
+L_p060E1:
+    redraw_window(msg_sorry_no_credit);    // PRG $060E1 -> bank15 $CEC4
+    ui_helper_d759();    // PRG $060E5 -> bank15 $D759
 L_p060E8:
-        ui_helper_cc89();    // PRG $060E8 -> bank15 $CC89
-        return 0;    // PRG $060EC
-    }
+    ui_helper_cc89();    // PRG $060E8 -> bank15 $CC89
+    return 0;    // PRG $060EC
 }
 
 // ===== bank1 $A0ED  (PRG $060ED) =====
@@ -4716,32 +4729,33 @@ word effect_subhandler_A113(word fief, word amount) {
 // (body @ PRG $06118)
 
 word subhandler_A113(word arg1) {
-    if ((arg1->men <= 0)) {    // PRG $0611E
-        message_display(msg_weapons_for_who);    // PRG $06124 -> bank15 $D326
-        confirm_prompt();    // PRG $06128 -> bank15 $D766
-        return 0;    // PRG $0612C
-    } else {
-        message_display(subhandler_A113_data_bce9);    // PRG $06130 -> bank15 $D326
-        local11 = ((arms_buy_price_rate + 9) / 10);    // PRG $0613A
-        if (!((*(word*)(arg1) >= local11))) goto L_p061A0;    // PRG $0613F
-        local11 = helper_8357(*(word*)(arg1), arms_buy_price_rate, (arg1->header - arg1->arms));    // PRG $06158 -> bank1 $8357
-        if (helper_8357(*(word*)(arg1), arms_buy_price_rate, (arg1->header - arg1->arms))) {    // PRG $06159 -> bank1 $8357
-            redraw_window(msg_how_many);    // PRG $0615F -> bank15 $CEC4
-            local10 = number_input(1, local11);    // PRG $06169 -> bank15 $D5E9
-            if (!(number_input(1, local11))) goto L_p061AA;    // PRG $0616A -> bank15 $D5E9
-            *(word*)(arg1) = (*(word*)(arg1) - math32_muladddiv(arms_buy_price_rate, local10));    // PRG $0617B -> bank1 $8303
-            arg1->arms = (arg1->arms + effect_subhandler_A113(arg1, local10));    // PRG $0618A -> bank1 $A0ED
-            helper_82AC((arg1 + 22));    // PRG $0618F -> bank1 $82AC
-            helper_8A4E(3);    // PRG $06194 -> bank1 $8A4E
-            return 1;    // PRG $06199
-        } else {
-            redraw_window(msg_we_merchants_deal_only_in_cash);    // PRG $061A3 -> bank15 $CEC4
-            ui_helper_d759();    // PRG $061A7 -> bank15 $D759
+    if (!((arg1->men <= 0))) goto L_p0612D;    // PRG $0611E
+    message_display(msg_weapons_for_who);    // PRG $06124 -> bank15 $D326
+    confirm_prompt();    // PRG $06128 -> bank15 $D766
+    return 0;    // PRG $0612C
+L_p0612D:
+    message_display(subhandler_A113_data_bce9);    // PRG $06130 -> bank15 $D326
+    local11 = ((arms_buy_price_rate + 9) / 10);    // PRG $0613A
+    if (!((*(word*)(arg1) >= local11))) goto L_p061A0;    // PRG $0613F
+    local11 = helper_8357(*(word*)(arg1), arms_buy_price_rate, (arg1->header - arg1->arms));    // PRG $06158 -> bank1 $8357
+    if (!(helper_8357(*(word*)(arg1), arms_buy_price_rate, (arg1->header - arg1->arms)))) goto L_p0619A;    // PRG $06159 -> bank1 $8357
+    redraw_window(msg_how_many);    // PRG $0615F -> bank15 $CEC4
+    local10 = number_input(1, local11);    // PRG $06169 -> bank15 $D5E9
+    if (!(number_input(1, local11))) goto L_p061AA;    // PRG $0616A -> bank15 $D5E9
+    *(word*)(arg1) = (*(word*)(arg1) - math32_muladddiv(arms_buy_price_rate, local10));    // PRG $0617B -> bank1 $8303
+    arg1->arms = (arg1->arms + effect_subhandler_A113(arg1, local10));    // PRG $0618A -> bank1 $A0ED
+    helper_82AC((arg1 + 22));    // PRG $0618F -> bank1 $82AC
+    helper_8A4E(3);    // PRG $06194 -> bank1 $8A4E
+    return 1;    // PRG $06199
+L_p0619A:
+    goto L_p061A3;    // PRG $0619D
+L_p061A0:
+L_p061A3:
+    redraw_window(msg_we_merchants_deal_only_in_cash);    // PRG $061A3 -> bank15 $CEC4
+    ui_helper_d759();    // PRG $061A7 -> bank15 $D759
 L_p061AA:
-            ui_helper_cc89();    // PRG $061AA -> bank15 $CC89
-            return 0;    // PRG $061AE
-        }
-    }
+    ui_helper_cc89();    // PRG $061AA -> bank15 $CC89
+    return 0;    // PRG $061AE
 }
 
 // ===== bank1 $A1AF  (PRG $061AF) =====
@@ -5440,13 +5454,13 @@ word effect_assign(word gold_cost) {
     units_delta = 0;    // PRG $06C32
 L_p06C33:
     switch (poll_input()) {    // PRG $06C36 -> bank15 $D14E
-    case 1: goto L_p06D4B;    // PRG $06C36
-    case 2: goto L_p06D5D;    // PRG $06C36
-    case 16: goto L_p06C92;    // PRG $06C36
-    case 32: goto L_p06CFA;    // PRG $06C36
-    case 64: goto L_p06C53;    // PRG $06C36
-    case 128: goto L_p06C7B;    // PRG $06C36
-    default: goto L_p06C33;    // PRG $06C36
+        case 1: goto L_p06D4B;    // PRG $06C36
+        case 2: goto L_p06D5D;    // PRG $06C36
+        case 16: goto L_p06C92;    // PRG $06C36
+        case 32: goto L_p06CFA;    // PRG $06C36
+        case 64: goto L_p06C53;    // PRG $06C36
+        case 128: goto L_p06C7B;    // PRG $06C36
+        default: goto L_p06C33;    // PRG $06C36
     }    // PRG $06C36
 L_p06C53:
     read_frame_timer(0);    // PRG $06C54 -> bank15 $D29D
@@ -5483,6 +5497,7 @@ L_p06CE8:
     ui_helper_cc7b(4, cursor_row);    // PRG $06CEE -> bank15 $CC7B
     read_frame_timer(2);    // PRG $06CF3 -> bank15 $D29D
     goto L_p06C33;    // PRG $06CF7
+L_p06CFA:
     if (!((*(word*)(((field_idx << 1) + &edit_buffer)) > (field_idx ? 0 : 1)))) goto L_p06C33;    // PRG $06D0F
     units_delta = (units_delta + 1);    // PRG $06D14
     *(word*)(((field_idx << 1) + &edit_buffer)) = (*(word*)(((field_idx << 1) + &edit_buffer)) - 1);    // PRG $06D20
@@ -5556,6 +5571,9 @@ word fief_select_input_loop(word arg1) {
 L_p06E1D:
     if ((*(byte*)(cell_ptr) != 255)) goto L_p06E56;    // PRG $06E24
     goto L_p06E77;    // PRG $06E27
+L_p06E2A:
+    ppu_blit_from_bank_wrap(local11, local10, min_word((local11 + 8), 29), local10, ((((selected_record_idx_9e3c * 0x01C0) + ((local10 + -4) * 28)) + local11) + fief_select_input_loop_data_8d5a), 4);    // PRG $06E4F -> bank15 $CC54
+    goto L_p06EA2;    // PRG $06E53
 L_p06E56:
     cell_ptr = (cell_ptr + 1);    // PRG $06E59
     local11 = *(byte*)(((cell_ptr + 1) - 1));    // PRG $06E5D
@@ -5564,10 +5582,7 @@ L_p06E56:
     cell_ptr = (cell_ptr + 1);    // PRG $06E69
     if (!((*(byte*)(((cell_ptr + 1) - 1)) == selected_province_idx))) goto L_p06E1D;    // PRG $06E71
     found_flag = 1;    // PRG $06E75
-    goto L_p06E78;    // PRG $06E75
-L_p06E2A:
-    ppu_blit_from_bank_wrap(local11, local10, min_word((local11 + 8), 29), local10, ((((selected_record_idx_9e3c * 0x01C0) + ((local10 + -4) * 28)) + local11) + fief_select_input_loop_data_8d5a), 4);    // PRG $06E4F -> bank15 $CC54
-    goto L_p06EA2;    // PRG $06E53
+L_p06E77:
 L_p06E78:
     blink_phase = 0;    // PRG $06E78
     if (!((found_flag == 1))) goto L_p06EA2;    // PRG $06E7E
@@ -5578,36 +5593,39 @@ L_p06E78:
     blink_phase = 0;    // PRG $06EA0
 L_p06EA2:
     switch (poll_input()) {    // PRG $06EA5 -> bank15 $D14E
-        case 1:
-            arg1 = 10;    // PRG $06EBF
+        case 1: goto L_p06EBE;    // PRG $06EA5
+        case 16: goto L_p06EDD;    // PRG $06EA5
+        case 32: goto L_p06EEE;    // PRG $06EA5
+        case 64: goto L_p06EEE;    // PRG $06EA5
+        case 128: goto L_p06EDD;    // PRG $06EA5
+        default: goto L_p06ECF;    // PRG $06EA5
+    }    // PRG $06EA5
+L_p06EBE:
+    arg1 = 10;    // PRG $06EBF
 L_p06EC0:
-            return arg1;    // PRG $06EC1
+    return arg1;    // PRG $06EC1
 L_p06EC2:
-            if ((arg1 != 2)) goto L_p06ECC;    // PRG $06EC5
-            goto L_p06ECE;    // PRG $06EC9
+    if ((arg1 != 2)) goto L_p06ECC;    // PRG $06EC5
+    goto L_p06ECE;    // PRG $06EC9
 L_p06ECC:
 L_p06ECE:
-            arg1 = (arg1 - 1);    // PRG $06ECE
-        default:
-            if ((fief_anchor != arg1)) goto L_p06EC0;    // PRG $06ED4
-            goto L_p06E78;    // PRG $06EDA
-        case 16:
-        case 128:
-            if ((scenario_fief_count == 50)) goto L_p06EC2;    // PRG $06EE3
-            if (arg1) goto L_p06ECC;    // PRG $06EE7
-            goto L_p06ECE;    // PRG $06EEB
-        case 32:
-        case 64:
-            if ((scenario_fief_count != 50)) goto L_p06F06;    // PRG $06EF4
-            if ((arg1 != 8)) goto L_p06F01;    // PRG $06EFA
-            goto L_p06ECE;    // PRG $06EFE
+    arg1 = (arg1 - 1);    // PRG $06ECE
+L_p06ECF:
+    if ((fief_anchor != arg1)) goto L_p06EC0;    // PRG $06ED4
+    goto L_p06E78;    // PRG $06EDA
+L_p06EDD:
+    if ((scenario_fief_count == 50)) goto L_p06EC2;    // PRG $06EE3
+    if (arg1) goto L_p06ECC;    // PRG $06EE7
+    goto L_p06ECE;    // PRG $06EEB
+L_p06EEE:
+    if ((scenario_fief_count != 50)) goto L_p06F06;    // PRG $06EF4
+    if ((arg1 != 8)) goto L_p06F01;    // PRG $06EFA
+    goto L_p06ECE;    // PRG $06EFE
 L_p06F01:
-            goto L_p06ECE;    // PRG $06F03
+    goto L_p06ECE;    // PRG $06F03
 L_p06F06:
-            if ((arg1 != 1)) goto L_p06F01;    // PRG $06F09
-            goto L_p06ECE;    // PRG $06F0D
-    }
-    return arg1;    // PRG $06EC1
+    if ((arg1 != 1)) goto L_p06F01;    // PRG $06F09
+    goto L_p06ECE;    // PRG $06F0D
 }
 
 // ===== bank1 $AF10  (PRG $06F10) =====
@@ -5810,13 +5828,14 @@ word submenu_prompt(word arg1) {
     local11 = 0;    // PRG $071BD
 L_p071BE:
     if (!(local11)) goto L_p071C4;    // PRG $071BF
+    return local10;    // PRG $071C3
 L_p071C4:
     switch (poll_input()) {    // PRG $071C7 -> bank15 $D14E
-    case 1: goto L_p071DF;    // PRG $071C7
-    case 2: goto L_p071DC;    // PRG $071C7
-    case 16: goto L_p071EC;    // PRG $071C7
-    case 32: goto L_p0721A;    // PRG $071C7
-    default: goto L_p071BE;    // PRG $071C7
+        case 1: goto L_p071DF;    // PRG $071C7
+        case 2: goto L_p071DC;    // PRG $071C7
+        case 16: goto L_p071EC;    // PRG $071C7
+        case 32: goto L_p0721A;    // PRG $071C7
+        default: goto L_p071BE;    // PRG $071C7
     }    // PRG $071C7
 L_p071DC:
     local10 = (arg1 - 1);    // PRG $071DE
@@ -5831,6 +5850,8 @@ L_p071EC:
     if (!(((ui_cursor_row - 1) == 6))) goto L_p0720A;    // PRG $071FA
     ui_helper_cc7b(21, (arg1 + 6));    // PRG $07202 -> bank15 $CC7B
     goto L_p0720B;    // PRG $07207
+L_p0720A:
+L_p0720B:
 L_p0720C:
     local10 = (local10 - 1);    // PRG $0720C
     read_frame_timer(2);    // PRG $0720E -> bank15 $D29D
@@ -5844,7 +5865,6 @@ L_p0721A:
     goto L_p0720C;    // PRG $07236
 L_p07239:
     goto L_p0720C;    // PRG $0723B
-    return local10;    // PRG $071C3
 }
 
 // ===== bank1 $B23E  (PRG $0723E) =====
@@ -6201,7 +6221,7 @@ word ai_econ_action_state0(void) {
 
 word ai_per_fief_command_driver(void) {
     ui_input_mode = 1;    // PRG $078A1
-    goto L_p0799E;    // PRG $078A1
+    goto L_p0799E;    // PRG $078A7
 L_p078AA:
     ai_turn_flags = (ai_turn_flags & -2);    // PRG $078B1
     ai_turn_flags = (ai_turn_flags | ((unsigned)rng_mod(100) < (unsigned)(55 - (const_two * 5))));    // PRG $078CC -> bank15 $CA52
@@ -6226,13 +6246,13 @@ L_p0790E:
 L_p07939:
     if (rest_turns_remaining[ui_helper_d772(fief_idx)]) goto L_p0797D;    // PRG $07943 -> bank15 $D772
     switch (province_ai_state[fief_idx]) {    // PRG $0794C
-    case 0: goto L_p0795F;    // PRG $0794C
-    case 1: goto L_p07965;    // PRG $0794C
-    case 2: goto L_p0796B;    // PRG $0794C
-    case 3: goto L_p07971;    // PRG $0794C
-    case 4: goto L_p07977;    // PRG $0794C
-    case 5: goto L_p07988;    // PRG $0794C
-    default: goto L_p0798D;    // PRG $0794C
+        case 0: goto L_p0795F;    // PRG $0794C
+        case 1: goto L_p07965;    // PRG $0794C
+        case 2: goto L_p0796B;    // PRG $0794C
+        case 3: goto L_p07971;    // PRG $0794C
+        case 4: goto L_p07977;    // PRG $0794C
+        case 5: goto L_p07988;    // PRG $0794C
+        default: goto L_p0798D;    // PRG $0794C
     }    // PRG $0794C
 L_p0795F:
     ai_econ_action_state0();    // PRG $0795F -> bank1 $B875
@@ -6258,6 +6278,7 @@ L_p0798D:
     turn_idx = (turn_idx + 1);    // PRG $07995
     ai_per_fief_loop_index = (turn_idx + 1);    // PRG $07996
     goto L_p079A7;    // PRG $07999
+L_p0799C:
 L_p0799E:
     turn_idx = (turn_idx + 1);    // PRG $0799E
     if (((unsigned)turn_idx < (unsigned)scenario_fief_count)) goto L_p078AA;    // PRG $079A4
@@ -6574,13 +6595,13 @@ L_p084EF:
 // (body @ PRG $084FC)
 
 word step_coord_by_direction(word arg1, word arg2, word arg3) {
-    if (!(((unsigned)arg3 < (unsigned)4))) return 0;    // PRG $084FF
+    if (!(((unsigned)arg3 < (unsigned)4))) goto L_p08522;    // PRG $084FF
     switch (arg3) {    // PRG $08503
-    case 0: goto L_p08512;    // PRG $08503
-    case 1: goto L_p0852C;    // PRG $08503
-    case 2: goto L_p08535;    // PRG $08503
-    case 3: goto L_p0853B;    // PRG $08503
-    default: goto L_p08519;    // PRG $08503
+        case 0: goto L_p08512;    // PRG $08503
+        case 1: goto L_p0852C;    // PRG $08503
+        case 2: goto L_p08535;    // PRG $08503
+        case 3: goto L_p0853B;    // PRG $08503
+        default: goto L_p08519;    // PRG $08503
     }    // PRG $08503
 L_p08512:
     local11 = *(word*)(arg1);    // PRG $08514
@@ -6588,11 +6609,13 @@ L_p08518:
     local10 = (*(word*)(arg2) + 1);    // PRG $08518
 L_p08519:
     if (is_tile_in_bounds(local11, local10)) goto L_p08524;    // PRG $0851F -> bank2 $8F11
+L_p08522:
     return 0;    // PRG $08523
 L_p08524:
     *(word*)(arg1) = local11;    // PRG $08526
     *(word*)(arg2) = local10;    // PRG $08529
     return 1;    // PRG $0852B
+L_p0852C:
 L_p0852F:
     local11 = (*(word*)(arg1) - 1);    // PRG $0852F
     goto L_p08518;    // PRG $08532
@@ -6825,23 +6848,26 @@ word prompt_province_selection(word arg1, word arg2) {
 // (body @ PRG $087BC)
 
 word draw_tactical_terrain_feature(word arg1, word arg2) {
-    if (!(test_map_cell_bits(arg1, arg2, 2))) return ppu_render_rect_wrap((local11 + 1), (local10 + 2), (local11 + 2), (local10 + 2), local8);    // PRG $087C3 -> bank2 $82DB
+    if (!(test_map_cell_bits(arg1, arg2, 2))) goto L_p08821;    // PRG $087C3 -> bank2 $82DB
     local11 = arg1;    // PRG $087C7
     local10 = arg2;    // PRG $087C9
     calc_tactical_cell_coords(&local11, &local10);    // PRG $087D2 -> bank2 $83A2
     local7 = lookup_terrain_attr_record(arg1, arg2);    // PRG $087DC -> bank2 $83C6
     ppu_blit_from_bank_wrap(local11, (local10 + 2), (local11 + 3), (local10 + 3), (local7 + 8), 2);    // PRG $087EB -> bank15 $CC54
     switch (*(byte*)(local7)) {    // PRG $087F1
-    case 87: goto L_p08826;    // PRG $087F1
-    case 99: goto L_p08826;    // PRG $087F1
-    case 115: goto L_p08822;    // PRG $087F1
-    case 130: goto L_p08822;    // PRG $087F1
-    case 146: goto L_p0880E;    // PRG $087F1
-    case 162: goto L_p0880E;    // PRG $087F1
-    default: goto L_p08810;    // PRG $087F1
+        case 87: goto L_p08826;    // PRG $087F1
+        case 99: goto L_p08826;    // PRG $087F1
+        case 115: goto L_p08822;    // PRG $087F1
+        case 130: goto L_p08822;    // PRG $087F1
+        case 146: goto L_p0880E;    // PRG $087F1
+        case 162: goto L_p0880E;    // PRG $087F1
+        default: goto L_p08810;    // PRG $087F1
     }    // PRG $087F1
+L_p0880E:
 L_p0880F:
     local8 = 1;    // PRG $0880F
+L_p08810:
+L_p08821:
     return ppu_render_rect_wrap((local11 + 1), (local10 + 2), (local11 + 2), (local10 + 2), local8);    // PRG $08821 -> bank15 $CF6A
 L_p08822:
     goto L_p0880F;    // PRG $08823
@@ -7046,20 +7072,22 @@ word draw_valid_unit_field_cells(void) {
 // (body @ PRG $08B8F)
 
 word draw_unit_stat_field(word arg1, word arg2) {
-    if ((combat_unit_window_mode_flag != 2)) return ui_helper_cc7b(local11, local10);    // PRG $08B94 -> bank15 $CC7B
+    if ((combat_unit_window_mode_flag != 2)) goto L_p08BD7;    // PRG $08B94
     local11 = ui_window_col;    // PRG $08B9A
     local10 = ui_cursor_row;    // PRG $08B9E
     ui_helper_cc7b(6, ((arg1 ? 9 : 15) + arg2));    // PRG $08BAC -> bank15 $CC7B
     switch (arg2) {    // PRG $08BB1
-    case 0: goto L_p08BC2;    // PRG $08BB1
-    case 1: goto L_p08BD8;    // PRG $08BB1
-    case 2: goto L_p08BE1;    // PRG $08BB1
-    default: goto L_p08BC9;    // PRG $08BB1
+        case 0: goto L_p08BC2;    // PRG $08BB1
+        case 1: goto L_p08BD8;    // PRG $08BB1
+        case 2: goto L_p08BE1;    // PRG $08BB1
+        default: goto L_p08BC9;    // PRG $08BB1
     }    // PRG $08BB1
+L_p08BC2:
 L_p08BC7:
     local9 = *(word*)(unit_record_ptr(arg1));    // PRG $08BC8 -> bank2 $827E
 L_p08BC9:
     ui_helper_d134(msg_fmt__4d_b574, local9);    // PRG $08BCD -> bank15 $D134
+L_p08BD7:
     return ui_helper_cc7b(local11, local10);    // PRG $08BD7 -> bank15 $CC7B
 L_p08BD8:
     goto L_p08BC7;    // PRG $08BDE
@@ -7107,6 +7135,7 @@ word draw_unit_roster_columns(word arg1) {
     local11 = fief_to_daimyo_record_addr(get_battle_side_province(arg1));    // PRG $08C7D -> bank15 $D7DA
     local9 = unit_record_ptr(arg1);    // PRG $08C83 -> bank2 $827E
     ui_cursor_row = 6;    // PRG $08C85
+L_p08C88:
     do {    // PRG $08C88
         ui_window_col = ((arg1 + 1) * 12);    // PRG $08C8C
         switch (ui_cursor_row) {    // PRG $08C92
@@ -7149,6 +7178,13 @@ L_p08D0E:
     if (!(arg1)) goto L_p08CCB;    // PRG $08D23
     active_province_idx_copy = ui_helper_d772(battle_defending_province);    // PRG $08D2D -> bank15 $D772
     return draw_daimyo_portrait(24, 20);    // PRG $08D26 -> bank15 $E76F
+    ui_cursor_row = (ui_cursor_row + 1);    // PRG $08D16
+    if (((unsigned)ui_cursor_row < (unsigned)18)) goto L_p08C88;    // PRG $08D1F
+    if (!(arg1)) goto L_p08CCB;    // PRG $08D23
+    active_province_idx_copy = ui_helper_d772(battle_defending_province);    // PRG $08D2D -> bank15 $D772
+    return draw_daimyo_portrait(24, 20);    // PRG $08D26 -> bank15 $E76F
+L_p08D38:
+    return draw_daimyo_portrait(24, 20);    // PRG $08D38 -> bank15 $E76F
 }
 
 // ===== bank2 $8D39  (PRG $08D39) =====
@@ -7600,10 +7636,10 @@ word announce_battle_outcome_retreat_or_won(word arg1, word arg2) {
     ui_helper_cd20();    // PRG $093CA -> bank15 $CD20
     marry_helper_cc35(1);    // PRG $093CE -> bank15 $CC35
     local11 = 0;    // PRG $093D3
-    do {    // PRG $093D4
-        palette_write_wrap(local11, msg_the_enemy_has_turned_tail_and[local11]);    // PRG $093DC -> bank15 $CF8B
-        local11 = (local11 + 1);    // PRG $093E2
-    } while (((unsigned)local11 < (unsigned)16));    // PRG $093D4
+L_p093D4:
+    palette_write_wrap(local11, msg_the_enemy_has_turned_tail_and[local11]);    // PRG $093DC -> bank15 $CF8B
+    local11 = (local11 + 1);    // PRG $093E2
+    if (((unsigned)local11 < (unsigned)16)) goto L_p093D4;    // PRG $093E7
     ppu_upload_block_wrap(4, 0x83BC, 0x1510, 154);    // PRG $093F4 -> bank15 $CF7C
     marry_helper_cc35(0);    // PRG $093F9 -> bank15 $CC35
     ui_helper_cc7b(2, 3);    // PRG $093FF -> bank15 $CC7B
@@ -7639,6 +7675,9 @@ L_p09479:
 L_p09486:
     if (local8) goto L_p094F2;    // PRG $09487
     if (!(((unsigned)arg2 <= (unsigned)2))) goto L_p094B4;    // PRG $0948D
+    goto L_p094AD;    // PRG $0949F
+L_p094A2:
+L_p094AD:
     ui_helper_d134(msg_s_hung_on_to_the_end_and_won, ((local10 * 9) + 0x77A8));    // PRG $094AD -> bank15 $D134
     goto L_p094F2;    // PRG $094B1
 L_p094B4:
@@ -7655,6 +7694,7 @@ L_p094D5:
     if (!(((unsigned)(arg2 - 4) <= (unsigned)3))) goto L_p094F2;    // PRG $094DC
     draw_owner_name(battle_winner_province_sel);    // PRG $094E2 -> bank15 $DB4B
     redraw_window(*(word*)(((arg2 << 1) + battle_conclusion_msgs_observer)));    // PRG $094EE -> bank15 $CEC4
+L_p094F2:
 L_p094F5:
     return ui_helper_d759();    // PRG $094F5 -> bank15 $D759
 }
@@ -7881,6 +7921,7 @@ L_p09829:
     tile_y = *(byte*)(unit_field_ptr_6fda(cur_combat_side, 0));    // PRG $0983C -> bank2 $829A
     if (!(sub_8003(&tile_x, &tile_y, slot_idx))) goto L_p09853;    // PRG $0984A
     commit_unit_move_and_redraw_count(tile_x, tile_y);    // PRG $0984F -> bank2 $97D9
+L_p09853:
 L_p09855:
     slot_idx = (slot_idx + 1);    // PRG $09855
     if (!(((unsigned)slot_idx < (unsigned)6))) goto L_p09864;    // PRG $09859
@@ -7918,6 +7959,7 @@ L_p098B1:
 L_p098E1:
     dir = (dir + 1);    // PRG $098E3
     if (((unsigned)dir < (unsigned)6)) goto L_p098B1;    // PRG $098E7
+L_p098EA:
 L_p098EC:
     unit_idx = (unit_idx + 1);    // PRG $098EC
     if (!(((unsigned)unit_idx < (unsigned)cur_combat_unit_slot))) goto L_p098FD;    // PRG $098F2
@@ -7955,29 +7997,41 @@ word rng_search_combat_rect_for_unit_cell(word approach_dir) {
     flip_x = rng_mod(2);    // PRG $0995E -> bank15 $CA52
     flip_y = rng_mod(2);    // PRG $09964 -> bank15 $CA52
     switch (approach_dir) {    // PRG $09966
-        case 65535:
+        case 65535: goto L_p09975;    // PRG $09966
+        case 65536: goto L_p0997D;    // PRG $09966
+        case 65537: goto L_p09981;    // PRG $09966
+        case 65538: goto L_p09986;    // PRG $09966
+        default: goto L_p09977;    // PRG $09966
+    }    // PRG $09966
+L_p09975:
 L_p09976:
-            flip_y = 1;    // PRG $09976
-            break;    // PRG $09976
-        case 65536:
-            goto L_p09976;    // PRG $0997E
-        case 65537:
-L_p09982:
-            flip_x = 1;    // PRG $09982
-            break;    // PRG $09983
-        case 65538:
-            goto L_p09982;    // PRG $09987
-    }
+    flip_y = 1;    // PRG $09976
+L_p09977:
     goto L_p099C8;    // PRG $0997A
+L_p0997D:
+    goto L_p09976;    // PRG $0997E
+L_p09981:
+L_p09982:
+    flip_x = 1;    // PRG $09982
+    goto L_p09977;    // PRG $09983
+L_p09986:
+    goto L_p09982;    // PRG $09987
 L_p0998A:
     goto L_p099BD;    // PRG $0998D
 L_p09990:
     if (!(flip_x)) goto L_p09998;    // PRG $09991
+    goto L_p0999D;    // PRG $09995
+L_p09998:
+L_p0999D:
     x = (combat_arena_x_max - xi);    // PRG $0999D
     if (!(flip_y)) goto L_p099A6;    // PRG $0999F
+    goto L_p099AB;    // PRG $099A3
+L_p099A6:
+L_p099AB:
     y = (combat_arena_y_max - yi);    // PRG $099AB
     if (!(seek_enemy_adjacent_cell_and_commit_move(x, y))) goto L_p099BB;    // PRG $099B2 -> bank2 $98FE
     return ai_place_unit_in_free_slot_resolve_coords(3);    // PRG $099BA -> bank2 $9810
+L_p099BB:
 L_p099BD:
     yi = (yi + 1);    // PRG $099BD
     if (((unsigned)yi <= (unsigned)combat_arena_y_max)) goto L_p09990;    // PRG $099C3
@@ -8275,6 +8329,10 @@ L_p09F33:
 L_p09F37:
     if (!(get_province_ai_state(local9))) goto L_p09F46;    // PRG $09F3C -> bank15 $D98D
     message_display(mem_B1CE);    // PRG $09F42 -> bank15 $D326
+L_p09F46:
+    draw_unit_count_digits(local7, arg1);    // PRG $09F48 -> bank2 $89DF
+    draw_unit_count_digits(cur_combat_side, 0);    // PRG $09F50 -> bank2 $89DF
+    return ui_draw_window_d31a();    // PRG $09F57 -> bank15 $D31A
 L_p09F58:
     *(word*)(unit_word_field_ptr_6fbc(local7, arg1)) = (*(word*)(unit_word_field_ptr_6fbc(local7, arg1)) - local11);    // PRG $09F63 -> bank2 $82C9
     *(word*)((unit_record_ptr(local7) + 4)) = (*(word*)((unit_record_ptr(local7) + 4)) - local11);    // PRG $09F6F -> bank2 $827E
@@ -8294,6 +8352,9 @@ L_p09FC7:
     goto L_p09F46;    // PRG $09FCB
 L_p09FCE:
     if (!(get_province_ai_state(local9))) goto L_p09FDE;    // PRG $09FD3 -> bank15 $D98D
+    goto L_p09FE1;    // PRG $09FDB
+L_p09FDE:
+L_p09FE1:
     *(word*)(((local8 * 26) + 0x7013)) = (*(word*)(((local8 * 26) + 0x7013)) - const_two);    // PRG $09FEE
     if (!((*(word*)(((local8 * 26) + 0x7013)) <= 0))) goto L_p0A008;    // PRG $09FFA
     *(word*)(((local8 * 26) + 0x7013)) = 0;    // PRG $0A007
@@ -8301,10 +8362,6 @@ L_p0A008:
     if (!(get_province_ai_state(local9))) goto L_p09FC7;    // PRG $0A00D -> bank15 $D98D
     message_display(mem_B1CA);    // PRG $0A013 -> bank15 $D326
     goto L_p09FC7;    // PRG $0A017
-L_p09F46:
-    draw_unit_count_digits(local7, arg1);    // PRG $09F48 -> bank2 $89DF
-    draw_unit_count_digits(cur_combat_side, 0);    // PRG $09F50 -> bank2 $89DF
-    return ui_draw_window_d31a();    // PRG $09F57 -> bank15 $D31A
 }
 
 // ===== bank2 $A01A  (PRG $0A01A) =====
@@ -9048,40 +9105,44 @@ word ai_run_all_units_combat_actions(word battle_phase) {
     cur_combat_unit_slot = 0;    // PRG $0ABBD
     unit_iter = 0;    // PRG $0ABC0
     battle_over_flag = 0;    // PRG $0ABC1
-    while (((unsigned)cur_combat_unit_slot < (unsigned)5)) {    // PRG $0AC72
-        if (test_unit_type_present_flag(cur_combat_side, cur_combat_unit_slot)) {    // PRG $0ABCF -> bank2 $8F79
-            combat_unit_window_refresh();    // PRG $0ABD2 -> bank2 $8BEA
-            if (!(is_no_province_selected())) goto L_p0ABF4;    // PRG $0ABD8 -> bank2 $82FF
-            if (!(get_province_ai_state(get_battle_side_province(cur_combat_side)))) {    // PRG $0ABE7 -> bank15 $D98D
-                select_message_string_de78(battle_defending_province);    // PRG $0ABED -> bank15 $DE78
-            } else {
-            }
-            message_display(((ui_helper_d772(get_battle_side_province(cur_combat_side)) * 9) + 0x77A8));    // PRG $0AC07 -> bank15 $D326
-            redraw_window(msg_giving_orders_for);    // PRG $0AC0E -> bank15 $CEC4
-            draw_unit_label_b627();    // PRG $0AC12 -> bank2 $9387
-            local10 = *(byte*)(cur_unit_field_ptr_6fd0());    // PRG $0AC19 -> bank2 $82A9
-            if (!(is_cell_valid_for_phase(*(byte*)(cur_unit_field_ptr_6fd0())))) {    // PRG $0AC1F -> bank2 $960E
-                draw_tactical_cursor_region_arg0(local10);    // PRG $0AC23 -> bank2 $95BE
-            }
-            local10 = 1;    // PRG $0AC28
-            do {    // PRG $0AC29
-                set_combat_state_pair_7bf5_7bf7(*(byte*)(cur_unit_field_ptr_6fd0()), *(byte*)(cur_unit_field_ptr_6fda()));    // PRG $0AC33 -> bank2 $8270
-                draw_tactical_cursor_region((local10 & 1));    // PRG $0AC3B -> bank2 $840B
-                local10 = (local10 + 1);    // PRG $0AC41
-            } while (((unsigned)local10 < (unsigned)7));    // PRG $0AC29
-            ui_msg_oneshot_flag_7fc5 = 1;    // PRG $0AC49
-            unit_iter = (unit_iter + 1);    // PRG $0AC4E
-            action_result = ai_select_unit_combat_action(battle_phase, ((unit_iter + 1) - 1));    // PRG $0AC56 -> bank2 $A8CF
-            ui_msg_oneshot_flag_7fc5 = 0;    // PRG $0AC58
-            if (action_result) {    // PRG $0AC5C
-                battle_over_flag = 1;    // PRG $0AC60
-                break;    // PRG $0AC5F
-            }
-            battle_over_flag = check_commander_alive_both_sides();    // PRG $0AC67 -> bank2 $AB8E
-            if (check_commander_alive_both_sides()) break;    // PRG $0AC68 -> bank2 $AB8E
-        }
-        cur_combat_unit_slot = (cur_combat_unit_slot + 1);    // PRG $0AC6F
-    }
+    goto L_p0AC72;    // PRG $0ABC2
+L_p0ABC5:
+    if (!(test_unit_type_present_flag(cur_combat_side, cur_combat_unit_slot))) goto L_p0AC6B;    // PRG $0ABCF -> bank2 $8F79
+    combat_unit_window_refresh();    // PRG $0ABD2 -> bank2 $8BEA
+    if (!(is_no_province_selected())) goto L_p0ABF4;    // PRG $0ABD8 -> bank2 $82FF
+    if (get_province_ai_state(get_battle_side_province(cur_combat_side))) goto L_p0ABF4;    // PRG $0ABE7 -> bank15 $D98D
+    select_message_string_de78(battle_defending_province);    // PRG $0ABED -> bank15 $DE78
+    goto L_p0AC06;    // PRG $0ABF1
+L_p0ABF4:
+L_p0AC06:
+    message_display(((ui_helper_d772(get_battle_side_province(cur_combat_side)) * 9) + 0x77A8));    // PRG $0AC07 -> bank15 $D326
+    redraw_window(msg_giving_orders_for);    // PRG $0AC0E -> bank15 $CEC4
+    draw_unit_label_b627();    // PRG $0AC12 -> bank2 $9387
+    local10 = *(byte*)(cur_unit_field_ptr_6fd0());    // PRG $0AC19 -> bank2 $82A9
+    if (is_cell_valid_for_phase(*(byte*)(cur_unit_field_ptr_6fd0()))) goto L_p0AC27;    // PRG $0AC1F -> bank2 $960E
+    draw_tactical_cursor_region_arg0(local10);    // PRG $0AC23 -> bank2 $95BE
+L_p0AC27:
+    local10 = 1;    // PRG $0AC28
+L_p0AC29:
+    set_combat_state_pair_7bf5_7bf7(*(byte*)(cur_unit_field_ptr_6fd0()), *(byte*)(cur_unit_field_ptr_6fda()));    // PRG $0AC33 -> bank2 $8270
+    draw_tactical_cursor_region((local10 & 1));    // PRG $0AC3B -> bank2 $840B
+    local10 = (local10 + 1);    // PRG $0AC41
+    if (((unsigned)local10 < (unsigned)7)) goto L_p0AC29;    // PRG $0AC45
+    ui_msg_oneshot_flag_7fc5 = 1;    // PRG $0AC49
+    unit_iter = (unit_iter + 1);    // PRG $0AC4E
+    action_result = ai_select_unit_combat_action(battle_phase, ((unit_iter + 1) - 1));    // PRG $0AC56 -> bank2 $A8CF
+    ui_msg_oneshot_flag_7fc5 = 0;    // PRG $0AC58
+    if (!(action_result)) goto L_p0AC64;    // PRG $0AC5C
+    battle_over_flag = 1;    // PRG $0AC60
+    goto L_p0AC7A;    // PRG $0AC61
+L_p0AC64:
+    battle_over_flag = check_commander_alive_both_sides();    // PRG $0AC67 -> bank2 $AB8E
+    if (check_commander_alive_both_sides()) goto L_p0AC7A;    // PRG $0AC68 -> bank2 $AB8E
+L_p0AC6B:
+    cur_combat_unit_slot = (cur_combat_unit_slot + 1);    // PRG $0AC6F
+L_p0AC72:
+    if (((unsigned)cur_combat_unit_slot < (unsigned)5)) goto L_p0ABC5;    // PRG $0AC77
+L_p0AC7A:
     ui_draw_window_d309();    // PRG $0AC7A -> bank15 $D309
     return battle_over_flag;    // PRG $0AC7E
 }
@@ -9210,14 +9271,12 @@ word transfer_owned_fiefs_and_announce_succession(void) {
     ui_helper_cd20();    // PRG $0AE31 -> bank15 $CD20
     local10 = ui_helper_d772(battle_winner_province_sel);    // PRG $0AE3B -> bank15 $D772
     local7 = (battle_winner_province_sel == battle_defending_province);    // PRG $0AE43
-    if (test_6f65_bit7((battle_winner_province_sel == battle_defending_province))) {    // PRG $0AE49 -> bank15 $D9E5
-        if ((battle_winner_province_sel != 50)) {    // PRG $0AE52
-            prompt_helper_e275(battle_winner_province_sel);    // PRG $0AE58 -> bank15 $E275
-            if (get_province_ai_state(battle_winner_province_sel)) {    // PRG $0AE63 -> bank15 $D98D
-                ui_helper_db35();    // PRG $0AE66 -> bank15 $DB35
-            }
-        }
-    }
+    if (!(test_6f65_bit7((battle_winner_province_sel == battle_defending_province)))) goto L_p0AE69;    // PRG $0AE49 -> bank15 $D9E5
+    if ((battle_winner_province_sel == 50)) goto L_p0AE69;    // PRG $0AE52
+    prompt_helper_e275(battle_winner_province_sel);    // PRG $0AE58 -> bank15 $E275
+    if (!(get_province_ai_state(battle_winner_province_sel))) goto L_p0AE69;    // PRG $0AE63 -> bank15 $D98D
+    ui_helper_db35();    // PRG $0AE66 -> bank15 $DB35
+L_p0AE69:
     if (!(is_no_province_selected())) goto L_p0AE70;    // PRG $0AE6C -> bank2 $82FF
     return is_no_province_selected();    // PRG $0AE6F -> bank2 $82FF
 L_p0AE70:
@@ -9228,6 +9287,7 @@ L_p0AE80:
     if (!((ui_helper_d772(local11) == local10))) goto L_p0AE91;    // PRG $0AE87 -> bank15 $D772
     local8 = (local8 + 1);    // PRG $0AE8C
     *(byte*)(((local8 + 1) - 1)) = local11;    // PRG $0AE90
+L_p0AE91:
 L_p0AE93:
     local11 = (local11 + 1);    // PRG $0AE93
     if (((unsigned)local11 < (unsigned)scenario_fief_count)) goto L_p0AE80;    // PRG $0AE99
@@ -9715,8 +9775,51 @@ word ui_get_menu_count_7fcf(void) {
 word char_classify(word arg1) {
     if (!((*(byte*)&arg1 >= 95))) goto L_p3CDF4;    // PRG $3CDD5
     if (!((*(byte*)&arg1 <= 122))) goto L_p3CDF4;    // PRG $3CDDE
+    goto L_p3CE11;    // PRG $3CDE3
+L_p3CDE6:
+    if (!((*(byte*)&arg1 <= 90))) goto L_p3CDFD;    // PRG $3CDEC
+    goto L_p3CE11;    // PRG $3CDF1
+L_p3CDF4:
+    if ((*(byte*)&arg1 >= 65)) goto L_p3CDE6;    // PRG $3CDFA
+L_p3CDFD:
+    if (!((*(byte*)&arg1 >= 45))) goto L_p3CE1D;    // PRG $3CE03
+    if (!((*(byte*)&arg1 <= 58))) goto L_p3CE1D;    // PRG $3CE0C
+L_p3CE11:
+L_p3CE16:
     *(byte*)&arg1 = (*(byte*)&arg1 - 40);    // PRG $3CE16
     return *(byte*)&arg1;    // PRG $3CE1C
+L_p3CE1D:
+    switch (*(byte*)&arg1) {    // PRG $3CE20
+        case 32: goto L_p3CE55;    // PRG $3CE20
+        case 33: goto L_p3CE55;    // PRG $3CE20
+        case 35: goto L_p3CE5A;    // PRG $3CE20
+        case 37: goto L_p3CE5F;    // PRG $3CE20
+        case 40: goto L_p3CE64;    // PRG $3CE20
+        case 41: goto L_p3CE64;    // PRG $3CE20
+        case 42: goto L_p3CE69;    // PRG $3CE20
+        case 43: goto L_p3CE69;    // PRG $3CE20
+        case 44: goto L_p3CE69;    // PRG $3CE20
+        case 60: goto L_p3CE73;    // PRG $3CE20
+        case 62: goto L_p3CE78;    // PRG $3CE20
+        case 63: goto L_p3CE78;    // PRG $3CE20
+        default: goto L_p3CE7D;    // PRG $3CE20
+    }    // PRG $3CE20
+L_p3CE55:
+    goto L_p3CE11;    // PRG $3CE57
+L_p3CE5A:
+    goto L_p3CE16;    // PRG $3CE5C
+L_p3CE5F:
+    goto L_p3CE16;    // PRG $3CE61
+L_p3CE64:
+    goto L_p3CE11;    // PRG $3CE66
+L_p3CE69:
+    goto L_p3CE16;    // PRG $3CE70
+L_p3CE73:
+    goto L_p3CE16;    // PRG $3CE75
+L_p3CE78:
+    goto L_p3CE11;    // PRG $3CE7A
+L_p3CE7D:
+    goto L_p3CE16;    // PRG $3CE7E
 }
 
 // ===== bank15 $CE81  (PRG $3CE81) =====
@@ -9845,7 +9948,7 @@ word format_string(word arg1, word arg2) {
     arg1 = (arg1 + 2);    // PRG $3D003
     fmt_cursor = *(word*)(((arg1 + 2) + -2));    // PRG $3D007
     vararg_ptr = arg1;    // PRG $3D00A
-    goto L_p3D018;    // PRG $3D00A
+    goto L_p3D018;    // PRG $3D00C
 L_p3D00F:
     arg2 = (arg2 + 1);    // PRG $3D011
     *(byte*)(((arg2 + 1) - 1)) = ch;    // PRG $3D017
@@ -9860,6 +9963,9 @@ L_p3D018:
     ch = *(byte*)(fmt_cursor);    // PRG $3D03C
     if (!(is_digit(ch))) goto L_p3D055;    // PRG $3D047 -> bank15 $CA65
     atoi_decimal(&fmt_cursor);    // PRG $3D04E -> bank15 $CFD4
+    goto L_p3D056;    // PRG $3D052
+L_p3D055:
+L_p3D056:
     pad = 0;    // PRG $3D056
     fmt_cursor = (fmt_cursor + 1);    // PRG $3D05B
     ch = *(byte*)(((fmt_cursor + 1) - 1));    // PRG $3D05F
@@ -9870,11 +9976,11 @@ L_p3D018:
     ch = *(byte*)(((fmt_cursor + 1) - 1));    // PRG $3D07C
 L_p3D07F:
     switch (to_upper(ch)) {    // PRG $3D087 -> bank15 $CB30
-    case 0: goto L_p3D12F;    // PRG $3D087
-    case 67: goto L_p3D0D0;    // PRG $3D087
-    case 68: goto L_p3D09C;    // PRG $3D087
-    case 83: goto L_p3D0B7;    // PRG $3D087
-    default: goto L_p3D00F;    // PRG $3D087
+        case 0: goto L_p3D12F;    // PRG $3D087
+        case 67: goto L_p3D0D0;    // PRG $3D087
+        case 68: goto L_p3D09C;    // PRG $3D087
+        case 83: goto L_p3D0B7;    // PRG $3D087
+        default: goto L_p3D00F;    // PRG $3D087
     }    // PRG $3D087
 L_p3D09C:
     vararg_ptr = (vararg_ptr + 2);    // PRG $3D0A0
@@ -10153,10 +10259,10 @@ word cursor_nav_loop(word arg1) {
     local4 = 0;    // PRG $3D3F3
     local6 = 0;    // PRG $3D3F5
     local5 = 1;    // PRG $3D3F7
-    do {    // PRG $3D3F8
-        *(word*)(((local5 << 1) + &local6)) = 255;    // PRG $3D404
-        local5 = (local5 + 1);    // PRG $3D407
-    } while ((local5 <= 5));    // PRG $3D3F8
+L_p3D3F8:
+    *(word*)(((local5 << 1) + &local6)) = 255;    // PRG $3D404
+    local5 = (local5 + 1);    // PRG $3D407
+    if ((local5 <= 5)) goto L_p3D3F8;    // PRG $3D40B
     ui_helper_d134(msg_fmt__d_f69e, local6);    // PRG $3D412 -> bank15 $D134
     ui_window_col = (ui_window_col - 1);    // PRG $3D41A
     read_frame_timer(1);    // PRG $3D41E -> bank15 $D29D
@@ -10164,13 +10270,13 @@ word cursor_nav_loop(word arg1) {
     local2 = 0;    // PRG $3D426
 L_p3D427:
     switch (poll_input()) {    // PRG $3D42A -> bank15 $D14E
-    case 1: goto L_p3D459;    // PRG $3D42A
-    case 2: goto L_p3D447;    // PRG $3D42A
-    case 16: goto L_p3D469;    // PRG $3D42A
-    case 32: goto L_p3D4AF;    // PRG $3D42A
-    case 64: goto L_p3D4DB;    // PRG $3D42A
-    case 128: goto L_p3D511;    // PRG $3D42A
-    default: goto L_p3D460;    // PRG $3D42A
+        case 1: goto L_p3D459;    // PRG $3D42A
+        case 2: goto L_p3D447;    // PRG $3D42A
+        case 16: goto L_p3D469;    // PRG $3D42A
+        case 32: goto L_p3D4AF;    // PRG $3D42A
+        case 64: goto L_p3D4DB;    // PRG $3D42A
+        case 128: goto L_p3D511;    // PRG $3D42A
+        default: goto L_p3D460;    // PRG $3D42A
     }    // PRG $3D42A
 L_p3D447:
     read_frame_timer(0);    // PRG $3D448 -> bank15 $D29D
@@ -10189,6 +10295,7 @@ L_p3D469:
     *(word*)(((local4 << 1) + &local6)) = (*(word*)(((local4 << 1) + &local6)) + 1);    // PRG $3D474
     if (!(((unsigned)(*(word*)(((local4 << 1) + &local6)) + 1) >= (unsigned)10))) goto L_p3D485;    // PRG $3D477
     *(word*)(((local4 << 1) + &local6)) = 0;    // PRG $3D484
+L_p3D485:
 L_p3D492:
     ui_helper_d134(0xF6A1, *(word*)(((local4 << 1) + &local6)));    // PRG $3D492 -> bank15 $D134
     ui_window_col = (ui_window_col - 1);    // PRG $3D49A
@@ -10370,9 +10477,22 @@ word math32_3arg(word arg1, word arg2, word arg3) {
 // (body @ PRG $3D6E3)
 
 word math32_2arg(word arg1, word arg2) {
-    if (arg1) return arg1;    // PRG $3D6E4
-    if (arg2) return arg1;    // PRG $3D6E8
-    return 0;    // PRG $3D6EB
+    if (arg1) goto L_p3D6ED;    // PRG $3D6E4
+    if (arg2) goto L_p3D6ED;    // PRG $3D6E8
+    return 0;    // PRG $3D6EC
+L_p3D6ED:
+    // ext_op clear_a_high16
+    // ext_op push_a32_to_vm_stack
+    // ext_op clear_a_high16
+    // ext_op pop_b32_from_vm_stack
+    // ext_op add32
+    // ext_op push_a32_to_vm_stack
+    // ext_op clear_a_high16
+    // ext_op umul32
+    // ext_op pop_b32_from_vm_stack
+    // ext_op sdiv32
+    // ext_op ext_op_nop
+    return arg1;    // PRG $3D70C
 }
 
 // ===== bank15 $D70D  (PRG $3D70D) =====
@@ -10914,13 +11034,15 @@ word combat_helper_dd3a(word match_enemy, word out_list) {
 word init_new_daimyo_province_stats(word arg1) {
     *(byte*)(fief_to_daimyo_record_addr(arg1)) = (rng_mod(20) + 20);    // PRG $3DD94 -> bank15 $D7DA
     local10 = (fief_to_daimyo_record_addr(arg1) + 1);    // PRG $3DD9B -> bank15 $D7DA
-    while (((unsigned)local11 <= (unsigned)(local10 + 4))) {    // PRG $3DDC8
-        *(byte*)(local11) = pct_op(*(byte*)(local11), (rng_mod(20) + 50));    // PRG $3DDB0 -> bank15 $D70D
-        *(byte*)(local11) = (*(byte*)(local11) + ((*(byte*)(local11) < 30) ? 30 : 0));    // PRG $3DDC5
-        local11 = (local11 + 1);    // PRG $3DDC8
-    }
+    goto L_p3DDC8;    // PRG $3DD9C
+L_p3DD9F:
+    *(byte*)(local11) = pct_op(*(byte*)(local11), (rng_mod(20) + 50));    // PRG $3DDB0 -> bank15 $D70D
+    *(byte*)(local11) = (*(byte*)(local11) + ((*(byte*)(local11) < 30) ? 30 : 0));    // PRG $3DDC5
+L_p3DDC8:
+    local11 = (local11 + 1);    // PRG $3DDC8
+    if (((unsigned)local11 <= (unsigned)(local10 + 4))) goto L_p3DD9F;    // PRG $3DDCF
     local8 = ((arg1 * 26) + 0x7001);    // PRG $3DDDA
-    goto L_p3DE45;    // PRG $3DDDA
+    goto L_p3DE45;    // PRG $3DDDB
 L_p3DDDE:
     if (!((((arg1 * 26) + 0x7017) == local9))) goto L_p3DE0A;    // PRG $3DDE8
     *(word*)(local9) = pct_op(*(word*)(local9), (rng_mod(31) + 50));    // PRG $3DDFC -> bank15 $D70D
@@ -10928,8 +11050,13 @@ L_p3DDDE:
     goto L_p3DE3C;    // PRG $3DE07
 L_p3DE0A:
     if (!(fief_is_daimyo_capital[arg1])) goto L_p3DE1F;    // PRG $3DE11
+    goto L_p3DE27;    // PRG $3DE1C
+L_p3DE1F:
+L_p3DE27:
     *(word*)(local9) = pct_op(*(word*)(local9), (rng_mod(30) + 30));    // PRG $3DE2F -> bank15 $D70D
     if (!((*(word*)(local9) < 10))) goto L_p3DE3B;    // PRG $3DE34
+    goto L_p3DE3C;    // PRG $3DE38
+L_p3DE3B:
 L_p3DE3C:
     *(word*)(local9) = (*(word*)(local9) + 0);    // PRG $3DE42
 L_p3DE45:
@@ -11361,13 +11488,16 @@ word ui_helper_e510(word arg1) {
 // (body @ PRG $3E559)
 
 word find_record_9e3c(word arg1) {
-    if (!(((unsigned)selected_record_idx_9e3c <= (unsigned)8))) return ui_helper_cc7b(local11, local10);    // PRG $3E55E -> bank15 $CC7B
+    if (!(((unsigned)selected_record_idx_9e3c <= (unsigned)8))) goto L_p3E594;    // PRG $3E55E
     local11 = ui_window_col;    // PRG $3E564
     local10 = ui_cursor_row;    // PRG $3E568
     syscall16_sram_wrap(4, ((selected_record_idx_9e3c * 34) + find_record_data_9e3c), &record_buf, 34);    // PRG $3E57B -> bank15 $CBBD
     rec_cursor = &record_buf;    // PRG $3E582
 L_p3E584:
     if ((*(byte*)(rec_cursor) != 255)) goto L_p3E595;    // PRG $3E58B
+L_p3E58E:
+L_p3E594:
+    return ui_helper_cc7b(local11, local10);    // PRG $3E594 -> bank15 $CC7B
 L_p3E595:
     rec_cursor = (rec_cursor + 1);    // PRG $3E598
     ui_window_col = *(byte*)(((rec_cursor + 1) - 1));    // PRG $3E59C
@@ -11378,7 +11508,6 @@ L_p3E595:
     ppu_blit_from_bank_wrap(ui_window_col, ui_cursor_row, min_word((ui_window_col + 8), 29), ui_cursor_row, ((((selected_record_idx_9e3c * 0x01C0) + ((ui_cursor_row + -4) * 28)) + ui_window_col) + find_record_data_8d5a), 4);    // PRG $3E5E6 -> bank15 $CC54
     draw_window_f706(arg1);    // PRG $3E5EB -> bank15 $DB6E
     goto L_p3E58E;    // PRG $3E5EF
-    return ui_helper_cc7b(local11, local10);    // PRG $3E594 -> bank15 $CC7B
 }
 
 // ===== bank15 $E5F2  (PRG $3E5F2) =====

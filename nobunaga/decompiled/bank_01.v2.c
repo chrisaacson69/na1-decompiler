@@ -303,54 +303,64 @@ word effect_view_a(word arg1) {
     cap_fief_stats(arg1);    // $8471
     ui_helper_cc7b(10, 5);    // $8477
     local8 = (province_state_is_FF(arg1) ? 0 : 1);    // $8488
-    if ((province_state_is_FF(arg1) ? 0 : 1)) {    // $8489
-        local6 = fief_is_daimyo_capital[arg1];    // $8492
-        if (!(get_province_ai_state(arg1))) goto L_84B9;    // $8498
-        if (local6) {    // $849C
-        } else {
-        }
-    } else {
-    }
+    if (!((province_state_is_FF(arg1) ? 0 : 1))) goto L_84C3;    // $8489
+    local6 = fief_is_daimyo_capital[arg1];    // $8492
+    if (!(get_province_ai_state(arg1))) goto L_84B9;    // $8498
+    if (!(local6)) goto L_84A3;    // $849C
+    goto L_84A9;    // $84A0
+L_84A3:
+L_84A9:
+    goto L_84B5;    // $84AF
+L_84B2:
+L_84B5:
+    goto L_84C6;    // $84B6
+L_84B9:
+    if (local6) goto L_84B2;    // $84BA
+    goto L_84B5;    // $84C0
+L_84C3:
+L_84C6:
     redraw_window(msg_empty);    // $84C6
     ui_helper_cc7b(14, 3);    // $84CC
     ui_helper_d134(msg_fief_2d_ba93, (arg1 + 1));    // $84D6
     ui_helper_cc7b(22, 3);    // $84DD
     draw_window_row_7985(arg1);    // $84E2
     ui_helper_cc7b(10, 4);    // $84E8
-    if (local8) {    // $84ED
-        draw_owner_name(arg1);    // $84F1
-    } else {
-        redraw_window(effect_view_a_data_ba9c);    // $84FB
-    }
+    if (!(local8)) goto L_84F8;    // $84ED
+    draw_owner_name(arg1);    // $84F1
+    goto L_84FF;    // $84F5
+L_84F8:
+    redraw_window(effect_view_a_data_ba9c);    // $84FB
+L_84FF:
     local10 = fief_to_daimyo_record_addr(arg1);    // $8504
     local7 = ((arg1 * 26) + 0x7001);    // $850D
     local9 = ((arg1 * 26) + 0x7001);    // $850E
     local11 = 0;    // $8510
-    do {    // $8511
-        if (((unsigned)local11 < (unsigned)6)) {    // $8514
-        } else {
-        }
-        ui_helper_cc7b(10, (local11 + 1));    // $8522
-        redraw_window(*(word*)(((local11 << 1) + effect_view_a_data_f8ae)));    // $852E
-        if (((unsigned)local11 < (unsigned)6)) {    // $8535
-            ui_window_col = 6;    // $8539
-            local10 = (local10 + 1);    // $853E
-            province_window_redraw_ba78(arg1, *(byte*)(((local10 + 1) - 1)));    // $8543
-        } else {
-            ui_window_col = 16;    // $854C
-            local9 = (local9 + 2);    // $8551
-            province_window_redraw_ba6f(arg1, *(word*)(((local9 + 2) + -2)));    // $8557
-        }
-        local11 = (local11 + 1);    // $855D
-    } while (((unsigned)local11 < (unsigned)18));    // $855B
-    if (local8) {    // $8566
-        active_province_idx_copy = ui_helper_d772(arg1);    // $856E
-        draw_daimyo_portrait(2, 4);    // $8573
-        if (war_helper_d972(arg1)) {    // $857C
-            ui_helper_cc7b(2, 11);    // $8581
-            redraw_window(msg_sick);    // $8588
-        }
-    }
+L_8511:
+    if (!(((unsigned)local11 < (unsigned)6))) goto L_851E;    // $8514
+    goto L_8522;    // $851B
+L_851E:
+L_8522:
+    ui_helper_cc7b(10, (local11 + 1));    // $8522
+    redraw_window(*(word*)(((local11 << 1) + effect_view_a_data_f8ae)));    // $852E
+    if (!(((unsigned)local11 < (unsigned)6))) goto L_854A;    // $8535
+    ui_window_col = 6;    // $8539
+    local10 = (local10 + 1);    // $853E
+    province_window_redraw_ba78(arg1, *(byte*)(((local10 + 1) - 1)));    // $8543
+    goto L_855B;    // $8547
+L_854A:
+    ui_window_col = 16;    // $854C
+    local9 = (local9 + 2);    // $8551
+    province_window_redraw_ba6f(arg1, *(word*)(((local9 + 2) + -2)));    // $8557
+L_855B:
+    local11 = (local11 + 1);    // $855D
+    if (((unsigned)local11 < (unsigned)18)) goto L_8511;    // $8562
+    if (!(local8)) goto L_858C;    // $8566
+    active_province_idx_copy = ui_helper_d772(arg1);    // $856E
+    draw_daimyo_portrait(2, 4);    // $8573
+    if (!(war_helper_d972(arg1))) goto L_858C;    // $857C
+    ui_helper_cc7b(2, 11);    // $8581
+    redraw_window(msg_sick);    // $8588
+L_858C:
     fief_info_display(0);    // $858D
     view_render_five_stats();    // $8591
     return marry_helper_cc35(0);    // $8599
@@ -386,18 +396,19 @@ word view_window_redraw_by_6da2_flag(word arg1) {
 
 word effect_view_b(void) {
     local11 = 0x6F89;    // $85F2
-    while (((unsigned)local8 < (unsigned)scenario_fief_count)) {    // $8615
-        if (is_enemy_owned(local8)) {    // $85FC
-            if ((province_ai_state[local8] != 255)) {    // $8609
-                local11 = (local11 + 1);    // $860E
-                *(byte*)(((local11 + 1) - 1)) = local8;    // $8612
-            }
-        }
-        local8 = (local8 + 1);    // $8615
-    }
+    goto L_8615;    // $85F4
+L_85F7:
+    if (!(is_enemy_owned(local8))) goto L_8613;    // $85FC
+    if ((province_ai_state[local8] == 255)) goto L_8613;    // $8609
+    local11 = (local11 + 1);    // $860E
+    *(byte*)(((local11 + 1) - 1)) = local8;    // $8612
+L_8613:
+L_8615:
+    local8 = (local8 + 1);    // $8615
+    if (((unsigned)local8 < (unsigned)scenario_fief_count)) goto L_85F7;    // $861B
     *(byte*)(local11) = -1;    // $8621
     local10 = 0;    // $8623
-    goto L_8705;    // $8623
+    goto L_8705;    // $8627
 L_862A:
     if (local10) goto L_8664;    // $862B
     ui_helper_cd20();    // $862E
@@ -435,6 +446,7 @@ L_86A8:
     marry_helper_cc35(0);    // $86F5
     if ((ui_prompt_redraw() == 2)) goto L_870F;    // $86FE
     local10 = 0;    // $8702
+L_8703:
 L_8705:
     local11 = (local11 + 1);    // $8705
     if ((*(byte*)(local11) != 255)) goto L_862A;    // $870C
@@ -837,18 +849,20 @@ word resolve_siege_assault_outcome(void) {
     defender_strength = ((((fief_is_daimyo_capital[battle_defending_province] + 2) * *(word*)(defender_men_ptr)) + (((*(word*)(defender_arms_ptr) / 2) + (*(word*)(defender_skill_ptr) / 2)) << 1)) + *(word*)(defender_morale_ptr));    // $8EA4
     local5 = fief_to_daimyo_record_addr(battle_defending_province);    // $8EAC
     attacker_daimyo = selected_province_daimyo_record();    // $8EB3
-    if ((*(byte*)((selected_province_daimyo_record() + 2)) < *(byte*)((fief_to_daimyo_record_addr(battle_defending_province) + 2)))) {    // $8EB8
-        defender_strength = (defender_strength + pct_op(*(word*)(defender_morale_ptr), 10));    // $8EC7
-    } else {
-        attacker_strength = (attacker_strength + pct_op(*(word*)(attacker_morale_ptr), 10));    // $8ED6
-    }
-    if (((unsigned)defender_strength < (unsigned)attacker_strength)) {    // $8EDA
-        battle_winner_province_sel = battle_defending_province;    // $8EE0
-        *(word*)(attacker_men_ptr) = (*(word*)(attacker_men_ptr) + (war_defender_men / 2));    // $8EEE
-    } else {
-        battle_winner_province_sel = selected_province_idx;    // $8EF7
-        *(word*)(defender_men_ptr) = (*(word*)(defender_men_ptr) + (war_attacker_men / 2));    // $8F06
-    }
+    if (!((*(byte*)((selected_province_daimyo_record() + 2)) < *(byte*)((fief_to_daimyo_record_addr(battle_defending_province) + 2))))) goto L_8ECB;    // $8EB8
+    defender_strength = (defender_strength + pct_op(*(word*)(defender_morale_ptr), 10));    // $8EC7
+    goto L_8ED7;    // $8EC8
+L_8ECB:
+    attacker_strength = (attacker_strength + pct_op(*(word*)(attacker_morale_ptr), 10));    // $8ED6
+L_8ED7:
+    if (!(((unsigned)defender_strength < (unsigned)attacker_strength))) goto L_8EF4;    // $8EDA
+    battle_winner_province_sel = battle_defending_province;    // $8EE0
+    *(word*)(attacker_men_ptr) = (*(word*)(attacker_men_ptr) + (war_defender_men / 2));    // $8EEE
+    goto L_8F08;    // $8EF1
+L_8EF4:
+    battle_winner_province_sel = selected_province_idx;    // $8EF7
+    *(word*)(defender_men_ptr) = (*(word*)(defender_men_ptr) + (war_attacker_men / 2));    // $8F06
+L_8F08:
     *(word*)(attacker_men_ptr) = 0;    // $8F09
     if ((battle_winner_province_sel != selected_province_idx)) goto L_8F42;    // $8F11
     if (!((war_side_state_flag & 128))) goto L_8FA1;    // $8F1B
@@ -870,6 +884,9 @@ L_8F42:
     fief_is_daimyo_capital[selected_province_idx] = 0;    // $8F82
     fief_is_daimyo_capital[deduped_owner_list] = 1;    // $8F8C
     battle_defender_status_flag_6f66 = 0;    // $8F8E
+    goto L_8F96;    // $8F92
+L_8F95:
+L_8F96:
     outcome_code = 2;    // $8F96
     swap_word(battle_defending_province, selected_province_idx);    // $8F9D
 L_8FA1:
@@ -877,23 +894,28 @@ L_8FA1:
     redraw_window(msg_has_lost);    // $8FB6
     confirm_prompt();    // $8FBA
     switch (outcome_code) {    // $8FBE
-        case 65535:
+        case 65535: goto L_8FCD;    // $8FBE
+        case 65536: goto L_8FD8;    // $8FBE
+        case 65537: goto L_8FDE;    // $8FBE
+        case 65538: goto L_8FF7;    // $8FBE
+        default: goto L_8FD4;    // $8FBE
+    }    // $8FBE
+L_8FCD:
 L_8FD0:
-            prompt_helper_e275(selected_province_idx);    // $8FD0
-            break;    // $8FD0
-        case 65536:
-            goto L_8FD0;    // $8FDB
-        case 65537:
-            message_display(((attacker_name_idx * 9) + 0x77A8));    // $8FE6
-L_8FED:
-            redraw_window(0xBB49);    // $8FED
-            confirm_prompt();    // $8FF1
-            break;    // $8FF4
-        case 65538:
-            message_display(((local8 * 9) + 0x77A8));    // $8FFF
-            goto L_8FED;    // $9006
-    }
+    prompt_helper_e275(selected_province_idx);    // $8FD0
+L_8FD4:
     return apply_conquest_outcome();    // $8FD7
+L_8FD8:
+    goto L_8FD0;    // $8FDB
+L_8FDE:
+    message_display(((attacker_name_idx * 9) + 0x77A8));    // $8FE6
+L_8FED:
+    redraw_window(0xBB49);    // $8FED
+    confirm_prompt();    // $8FF1
+    goto L_8FD4;    // $8FF4
+L_8FF7:
+    message_display(((local8 * 9) + 0x77A8));    // $8FFF
+    goto L_8FED;    // $9006
 }
 
 // $9009 ai_attack_announce_prompt
@@ -912,44 +934,52 @@ word ai_attack_announce_prompt(void) {
 word ai_commit_attack_deduct_resources(void) {
     ai_turn_loop_redispatch_flag = 0;    // $904C
     if (rest_turns_remaining[selected_province_idx]) goto L_906F;    // $9057
-    if (fief_is_daimyo_capital[selected_province_idx]) {    // $9062
-    } else {
-    }
+    if (!(fief_is_daimyo_capital[selected_province_idx])) goto L_906F;    // $9062
+    goto L_9070;    // $906C
+L_906F:
+L_9070:
     war_side_state_flag = 0;    // $9070
     local11 = ((selected_province_idx * 26) + 0x7001);    // $907D
     attack_budget = min_word((*(word*)((local11 + 6)) << 1), min_word(*(word*)((local11 + 16)), *(word*)(local11)));    // $9094
-    if ((attack_budget < 5)) return 0;    // $9098
-    if ((min_word(*(word*)(((battle_defending_province * 26) + 0x7007)), *(word*)(((battle_defending_province * 26) + 0x7011))) > attack_budget)) return 0;    // $90BB
-    if (relations_rng_predicate(battle_defending_province, selected_province_idx)) return 0;    // $90CA
-    if (!(war_side_state_flag)) {    // $90D2
-    } else {
-    }
+    if ((attack_budget >= 5)) goto L_909D;    // $9098
+    return 0;    // $909C
+L_909D:
+    if (!((min_word(*(word*)(((battle_defending_province * 26) + 0x7007)), *(word*)(((battle_defending_province * 26) + 0x7011))) > attack_budget))) goto L_90C0;    // $90BB
+    return 0;    // $90BF
+L_90C0:
+    if (!(relations_rng_predicate(battle_defending_province, selected_province_idx))) goto L_90CF;    // $90CA
+    return 0;    // $90CE
+L_90CF:
+    if (war_side_state_flag) goto L_90E0;    // $90D2
+    goto L_90E8;    // $90DD
+L_90E0:
+L_90E8:
     spend_amount = pct_op(attack_budget, (rng_mod(30) + 60));    // $90EE
     war_attacker_men = spend_amount;    // $90F0
     war_attacker_gold = spend_amount;    // $90F3
     *(word*)(local11) = (*(word*)(local11) - spend_amount);    // $90FC
     *(word*)((local11 + 16)) = (*(word*)((local11 + 16)) - spend_amount);    // $9105
-    if (((unsigned)math32_2arg(*(word*)((local11 + 6)), spend_amount) > (unsigned)55)) {    // $9112
-    } else {
-    }
+    if (!(((unsigned)math32_2arg(*(word*)((local11 + 6)), spend_amount) > (unsigned)55))) goto L_9119;    // $9112
+    goto L_9130;    // $9116
+L_9119:
+L_9130:
     war_attacker_rice = min_word((*(word*)((local11 + 6)) - 1), pct_op(spend_amount, (rng_mod(10) + 50)));    // $9130
     *(word*)((local11 + 6)) = (*(word*)((local11 + 6)) - war_attacker_rice);    // $913C
     if (ui_confirm_flag_6e7d) goto L_914F;    // $9140
-    if ((get_province_ai_state(battle_defending_province) == 5)) {    // $914C
+    if (!((get_province_ai_state(battle_defending_province) == 5))) goto L_9159;    // $914C
 L_914F:
-        ai_attack_announce_prompt();    // $914F
-        ai_turn_loop_redispatch_flag = 1;    // $9153
-        return 1;    // $914F
-    } else {
-        local11 = ((battle_defending_province * 26) + 0x7001);    // $9163
-        war_defender_gold = *(word*)(((battle_defending_province * 26) + 0x7001));    // $9165
-        war_defender_rice = *(word*)((local11 + 6));    // $916B
-        war_defender_men = *(word*)((local11 + 16));    // $9172
-        ai_turn_loop_redispatch_flag = 0;    // $9176
-        ai_attack_announce_prompt();    // $9179
-        resolve_siege_assault_outcome();    // $917C
-        return 1;    // $9159
-    }
+    ai_attack_announce_prompt();    // $914F
+    ai_turn_loop_redispatch_flag = 1;    // $9153
+    goto L_917F;    // $9156
+L_9159:
+    local11 = ((battle_defending_province * 26) + 0x7001);    // $9163
+    war_defender_gold = *(word*)(((battle_defending_province * 26) + 0x7001));    // $9165
+    war_defender_rice = *(word*)((local11 + 6));    // $916B
+    war_defender_men = *(word*)((local11 + 16));    // $9172
+    ai_turn_loop_redispatch_flag = 0;    // $9176
+    ai_attack_announce_prompt();    // $9179
+    resolve_siege_assault_outcome();    // $917C
+L_917F:
     return 1;    // $9180
 }
 
@@ -995,6 +1025,9 @@ L_9260:
     if (!(local8)) goto L_92BC;    // $9261
     byte_helper_ca12(local4, (rng_mod(((unsigned)*(byte*)(local4) / (unsigned)(local9 + 1))) + 1));    // $9273
     if (!(local9)) goto L_9281;    // $9278
+    goto L_9284;    // $927E
+L_9281:
+L_9284:
     redraw_window(msg_enemy_morale_is_falling_to_pie);    // $9284
     confirm_prompt();    // $9288
     ui_helper_e80c(1);    // $928C
@@ -1145,38 +1178,44 @@ word find_fief_by_owner_men_minority(word arg1, word arg2) {
 word ai_try_war_attack(void) {
     attacker_idx = selected_province_idx;    // $94A2
     fief = ((selected_province_idx * 26) + 0x7001);    // $94AD
-    if ((war_helper_d972(attacker_idx) || (!(*(word*)((fief + 16))) || !(*(word*)((fief + 6)))))) return 0;    // $94C0
+    if (!((war_helper_d972(attacker_idx) || (!(*(word*)((fief + 16))) || !(*(word*)((fief + 6))))))) goto L_94C5;    // $94C0
+    return 0;    // $94C4
+L_94C5:
     combat_helper_dad7();    // $94C5
     combat_helper_dd3a(0, deduped_owner_list);    // $94CC
     target_idx = pick_weakest_men_fief(deduped_owner_list);    // $94D7
-    if ((target_idx == 255)) return 0;    // $94DD
+    if ((target_idx != 255)) goto L_94E2;    // $94DD
+    return 0;    // $94E1
+L_94E2:
     alt_target_idx = pick_ai_attack_target_fief(deduped_owner_list);    // $94E9
     minority_target_idx = find_fief_by_owner_men_minority(deduped_owner_list, *(byte*)((selected_province_idx + 0x6E7F)));    // $94FA
-    if ((minority_target_idx != 255)) {    // $9500
-        target_idx = minority_target_idx;    // $9504
-    }
+    if ((minority_target_idx == 255)) goto L_9505;    // $9500
+    target_idx = minority_target_idx;    // $9504
+L_9505:
     if (((unsigned)((fief_men_ratio_pct(attacker_idx, target_idx) + -10) - rng_mod((const_two * 3))) > (unsigned)60)) goto L_952D;    // $951D
-    if (rng_mod(100)) {    // $9526
-    } else {
-    }
+    if (!(rng_mod(100))) goto L_952D;    // $9526
+    goto L_952E;    // $952A
+L_952D:
+L_952E:
     do_attack = 1;    // $952E
-    if (get_province_ai_state(alt_target_idx)) {    // $9534
-        if (((unsigned)fief_men_ratio_pct(attacker_idx, alt_target_idx) > (unsigned)47)) {    // $9540
-            do_attack = 1;    // $9544
-            target_idx = alt_target_idx;    // $9546
-        }
-    }
-    if ((target_idx == 30)) {    // $954B
-        if ((*(byte*)((selected_province_daimyo_record() + 2)) < (rng_mod(80) + 90))) return 0;    // $955E
-    }
-    if (!(get_province_ai_state(target_idx))) {    // $9566
-        if (!(rng_mod(2))) return 0;    // $956E
-    }
-    if (!(do_attack)) return 0;    // $9572
+    if (!(get_province_ai_state(alt_target_idx))) goto L_9547;    // $9534
+    if (!(((unsigned)fief_men_ratio_pct(attacker_idx, alt_target_idx) > (unsigned)47))) goto L_9547;    // $9540
+    do_attack = 1;    // $9544
+    target_idx = alt_target_idx;    // $9546
+L_9547:
+    if ((target_idx != 30)) goto L_9561;    // $954B
+    if ((*(byte*)((selected_province_daimyo_record() + 2)) < (rng_mod(80) + 90))) goto L_9584;    // $955E
+L_9561:
+    if (get_province_ai_state(target_idx)) goto L_9571;    // $9566
+    if (!(rng_mod(2))) goto L_9584;    // $956E
+L_9571:
+    if (!(do_attack)) goto L_9584;    // $9572
     battle_defending_province = target_idx;    // $9576
-    if (!(ai_commit_attack_deduct_resources())) return 0;    // $957C
+    if (!(ai_commit_attack_deduct_resources())) goto L_9584;    // $957C
     effect_war_a();    // $957F
     return 2;    // $9583
+L_9584:
+    return 0;    // $9585
 }
 
 // $9586 effect_train
@@ -1306,15 +1345,18 @@ word relations_roll_vs_owner(word arg1, word arg2) {
 
 word effect_war_e(word relation_flags_out) {
     owner_cursor = 0x6F4F;    // $981C
-    while ((*(byte*)(owner_cursor) != 255)) {    // $9846
-        if (relations_roll_vs_owner(*(byte*)(owner_cursor), 1)) goto L_983B;    // $9829
-        if (!(relations_roll_vs_owner(*(byte*)(owner_cursor), 0))) {    // $9834
-        } else {
-        }
-        *(word*)(relation_flags_out) = 1;    // $983C
-        owner_cursor = (owner_cursor + 1);    // $983F
-        relation_flags_out = (relation_flags_out + 2);    // $9843
-    }
+    goto L_9846;    // $981D
+L_9820:
+    if (relations_roll_vs_owner(*(byte*)(owner_cursor), 1)) goto L_983B;    // $9829
+    if (relations_roll_vs_owner(*(byte*)(owner_cursor), 0)) goto L_983B;    // $9834
+    goto L_983C;    // $9838
+L_983B:
+L_983C:
+    *(word*)(relation_flags_out) = 1;    // $983C
+    owner_cursor = (owner_cursor + 1);    // $983F
+    relation_flags_out = (relation_flags_out + 2);    // $9843
+L_9846:
+    if ((*(byte*)(owner_cursor) != 255)) goto L_9820;    // $984C
     return (*(byte*)(owner_cursor) != 255);    // $984F
 }
 
@@ -1704,21 +1746,22 @@ word subhandler_9F04(word arg1) {
 word subhandler_9FAF(word arg1) {
     message_display(subhandler_9FAF_data_bc59);    // $9FB7
     if (!(arg1->debt)) goto L_9FF7;    // $9FBE
-    if (*(word*)(arg1)) {    // $9FC3
-        local11 = number_input(1, min_word(arg1->debt, *(word*)(arg1)));    // $9FD7
-        if (number_input(1, min_word(arg1->debt, *(word*)(arg1)))) {    // $9FD8
-            *(word*)(arg1) = (*(word*)(arg1) - local11);    // $9FE1
-            arg1->debt = (arg1->debt - local11);    // $9FE9
-            return 1;    // $9FEB
-        } else {
-            ui_helper_cc89();    // $9FEC
-            return 0;    // $9FF0
-        }
-    } else {
-        redraw_window(msg_debt_what_debt);    // $9FFA
-        confirm_prompt();    // $9FFE
-        return 0;    // $A002
-    }
+    if (!(*(word*)(arg1))) goto L_9FF1;    // $9FC3
+    local11 = number_input(1, min_word(arg1->debt, *(word*)(arg1)));    // $9FD7
+    if (!(number_input(1, min_word(arg1->debt, *(word*)(arg1))))) goto L_9FEC;    // $9FD8
+    *(word*)(arg1) = (*(word*)(arg1) - local11);    // $9FE1
+    arg1->debt = (arg1->debt - local11);    // $9FE9
+    return 1;    // $9FEB
+L_9FEC:
+    ui_helper_cc89();    // $9FEC
+    return 0;    // $9FF0
+L_9FF1:
+    goto L_9FFA;    // $9FF4
+L_9FF7:
+L_9FFA:
+    redraw_window(msg_debt_what_debt);    // $9FFA
+    confirm_prompt();    // $9FFE
+    return 0;    // $A002
 }
 
 // $A003 subhandler_A003
@@ -1728,21 +1771,23 @@ word subhandler_A003(word arg1) {
     message_display(subhandler_A003_data_bc75);    // $A00B
     if (!(arg1->rice)) goto L_A059;    // $A012
     local10 = helper_8357((arg1->header - *(word*)(arg1)), gold_rice_exchange_rate, arg1->rice);    // $A02A
-    if (helper_8357((arg1->header - *(word*)(arg1)), gold_rice_exchange_rate, arg1->rice)) {    // $A02B
-        ui_helper_d134(msg_s_rice_will_you_sell, msg_how_much_f99d);    // $A034
-        local11 = number_input(1, local10);    // $A03E
-        if (!(number_input(1, local10))) goto L_A063;    // $A03F
-        effect_subhandler_A003(local11);    // $A043
-        helper_82AC(arg1);    // $A048
-        helper_8A4E(1);    // $A04D
-        return 1;    // $A052
-    } else {
-        redraw_window(msg_no_rice);    // $A05C
-        ui_helper_d759();    // $A060
+    if (!(helper_8357((arg1->header - *(word*)(arg1)), gold_rice_exchange_rate, arg1->rice))) goto L_A053;    // $A02B
+    ui_helper_d134(msg_s_rice_will_you_sell, msg_how_much_f99d);    // $A034
+    local11 = number_input(1, local10);    // $A03E
+    if (!(number_input(1, local10))) goto L_A063;    // $A03F
+    effect_subhandler_A003(local11);    // $A043
+    helper_82AC(arg1);    // $A048
+    helper_8A4E(1);    // $A04D
+    return 1;    // $A052
+L_A053:
+    goto L_A05C;    // $A056
+L_A059:
+L_A05C:
+    redraw_window(msg_no_rice);    // $A05C
+    ui_helper_d759();    // $A060
 L_A063:
-        ui_helper_cc89();    // $A063
-        return 0;    // $A067
-    }
+    ui_helper_cc89();    // $A063
+    return 0;    // $A067
 }
 
 // $A068 subhandler_A068
@@ -1752,23 +1797,25 @@ word subhandler_A068(word arg1) {
     message_display(subhandler_A068_data_bca2);    // $A070
     if (!(*(word*)(((selected_province_idx * 26) + 0x7001)))) goto L_A0DE;    // $A07F
     local11 = helper_8357(*(word*)(arg1), gold_rice_exchange_rate, (arg1->header - arg1->rice));    // $A097
-    if (helper_8357(*(word*)(arg1), gold_rice_exchange_rate, (arg1->header - arg1->rice))) {    // $A098
-        redraw_window(msg_how_much_f99d);    // $A09E
-        redraw_window(msg_rice_will_you_buy);    // $A0A5
-        local10 = number_input(1, local11);    // $A0AF
-        if (!(number_input(1, local11))) goto L_A0E8;    // $A0B0
-        *(word*)(arg1) = (*(word*)(arg1) - math32_muladddiv(gold_rice_exchange_rate, local10));    // $A0C1
-        arg1->rice = (arg1->rice + local10);    // $A0C9
-        helper_82AC((arg1 + 6));    // $A0CD
-        helper_8A4E(2);    // $A0D2
-        return 1;    // $A0D7
-    } else {
-        redraw_window(msg_sorry_no_credit);    // $A0E1
-        ui_helper_d759();    // $A0E5
+    if (!(helper_8357(*(word*)(arg1), gold_rice_exchange_rate, (arg1->header - arg1->rice)))) goto L_A0D8;    // $A098
+    redraw_window(msg_how_much_f99d);    // $A09E
+    redraw_window(msg_rice_will_you_buy);    // $A0A5
+    local10 = number_input(1, local11);    // $A0AF
+    if (!(number_input(1, local11))) goto L_A0E8;    // $A0B0
+    *(word*)(arg1) = (*(word*)(arg1) - math32_muladddiv(gold_rice_exchange_rate, local10));    // $A0C1
+    arg1->rice = (arg1->rice + local10);    // $A0C9
+    helper_82AC((arg1 + 6));    // $A0CD
+    helper_8A4E(2);    // $A0D2
+    return 1;    // $A0D7
+L_A0D8:
+    goto L_A0E1;    // $A0DB
+L_A0DE:
+L_A0E1:
+    redraw_window(msg_sorry_no_credit);    // $A0E1
+    ui_helper_d759();    // $A0E5
 L_A0E8:
-        ui_helper_cc89();    // $A0E8
-        return 0;    // $A0EC
-    }
+    ui_helper_cc89();    // $A0E8
+    return 0;    // $A0EC
 }
 
 // $A0ED effect_subhandler_A113
@@ -1785,32 +1832,33 @@ word effect_subhandler_A113(word fief, word amount) {
 // (body @ $A118)
 
 word subhandler_A113(word arg1) {
-    if ((arg1->men <= 0)) {    // $A11E
-        message_display(msg_weapons_for_who);    // $A124
-        confirm_prompt();    // $A128
-        return 0;    // $A12C
-    } else {
-        message_display(subhandler_A113_data_bce9);    // $A130
-        local11 = ((arms_buy_price_rate + 9) / 10);    // $A13A
-        if (!((*(word*)(arg1) >= local11))) goto L_A1A0;    // $A13F
-        local11 = helper_8357(*(word*)(arg1), arms_buy_price_rate, (arg1->header - arg1->arms));    // $A158
-        if (helper_8357(*(word*)(arg1), arms_buy_price_rate, (arg1->header - arg1->arms))) {    // $A159
-            redraw_window(msg_how_many);    // $A15F
-            local10 = number_input(1, local11);    // $A169
-            if (!(number_input(1, local11))) goto L_A1AA;    // $A16A
-            *(word*)(arg1) = (*(word*)(arg1) - math32_muladddiv(arms_buy_price_rate, local10));    // $A17B
-            arg1->arms = (arg1->arms + effect_subhandler_A113(arg1, local10));    // $A18A
-            helper_82AC((arg1 + 22));    // $A18F
-            helper_8A4E(3);    // $A194
-            return 1;    // $A199
-        } else {
-            redraw_window(msg_we_merchants_deal_only_in_cash);    // $A1A3
-            ui_helper_d759();    // $A1A7
+    if (!((arg1->men <= 0))) goto L_A12D;    // $A11E
+    message_display(msg_weapons_for_who);    // $A124
+    confirm_prompt();    // $A128
+    return 0;    // $A12C
+L_A12D:
+    message_display(subhandler_A113_data_bce9);    // $A130
+    local11 = ((arms_buy_price_rate + 9) / 10);    // $A13A
+    if (!((*(word*)(arg1) >= local11))) goto L_A1A0;    // $A13F
+    local11 = helper_8357(*(word*)(arg1), arms_buy_price_rate, (arg1->header - arg1->arms));    // $A158
+    if (!(helper_8357(*(word*)(arg1), arms_buy_price_rate, (arg1->header - arg1->arms)))) goto L_A19A;    // $A159
+    redraw_window(msg_how_many);    // $A15F
+    local10 = number_input(1, local11);    // $A169
+    if (!(number_input(1, local11))) goto L_A1AA;    // $A16A
+    *(word*)(arg1) = (*(word*)(arg1) - math32_muladddiv(arms_buy_price_rate, local10));    // $A17B
+    arg1->arms = (arg1->arms + effect_subhandler_A113(arg1, local10));    // $A18A
+    helper_82AC((arg1 + 22));    // $A18F
+    helper_8A4E(3);    // $A194
+    return 1;    // $A199
+L_A19A:
+    goto L_A1A3;    // $A19D
+L_A1A0:
+L_A1A3:
+    redraw_window(msg_we_merchants_deal_only_in_cash);    // $A1A3
+    ui_helper_d759();    // $A1A7
 L_A1AA:
-            ui_helper_cc89();    // $A1AA
-            return 0;    // $A1AE
-        }
-    }
+    ui_helper_cc89();    // $A1AA
+    return 0;    // $A1AE
 }
 
 // $A1AF subhandler_A1AF
@@ -2486,13 +2534,13 @@ word effect_assign(word gold_cost) {
     units_delta = 0;    // $AC32
 L_AC33:
     switch (poll_input()) {    // $AC36
-    case 1: goto L_AD4B;    // $AC36
-    case 2: goto L_AD5D;    // $AC36
-    case 16: goto L_AC92;    // $AC36
-    case 32: goto L_ACFA;    // $AC36
-    case 64: goto L_AC53;    // $AC36
-    case 128: goto L_AC7B;    // $AC36
-    default: goto L_AC33;    // $AC36
+        case 1: goto L_AD4B;    // $AC36
+        case 2: goto L_AD5D;    // $AC36
+        case 16: goto L_AC92;    // $AC36
+        case 32: goto L_ACFA;    // $AC36
+        case 64: goto L_AC53;    // $AC36
+        case 128: goto L_AC7B;    // $AC36
+        default: goto L_AC33;    // $AC36
     }    // $AC36
 L_AC53:
     read_frame_timer(0);    // $AC54
@@ -2529,6 +2577,7 @@ L_ACE8:
     ui_helper_cc7b(4, cursor_row);    // $ACEE
     read_frame_timer(2);    // $ACF3
     goto L_AC33;    // $ACF7
+L_ACFA:
     if (!((*(word*)(((field_idx << 1) + &edit_buffer)) > (field_idx ? 0 : 1)))) goto L_AC33;    // $AD0F
     units_delta = (units_delta + 1);    // $AD14
     *(word*)(((field_idx << 1) + &edit_buffer)) = (*(word*)(((field_idx << 1) + &edit_buffer)) - 1);    // $AD20
@@ -2599,6 +2648,9 @@ word fief_select_input_loop(word arg1) {
 L_AE1D:
     if ((*(byte*)(cell_ptr) != 255)) goto L_AE56;    // $AE24
     goto L_AE77;    // $AE27
+L_AE2A:
+    ppu_blit_from_bank_wrap(local11, local10, min_word((local11 + 8), 29), local10, ((((selected_record_idx_9e3c * 0x01C0) + ((local10 + -4) * 28)) + local11) + fief_select_input_loop_data_8d5a), 4);    // $AE4F
+    goto L_AEA2;    // $AE53
 L_AE56:
     cell_ptr = (cell_ptr + 1);    // $AE59
     local11 = *(byte*)(((cell_ptr + 1) - 1));    // $AE5D
@@ -2607,10 +2659,7 @@ L_AE56:
     cell_ptr = (cell_ptr + 1);    // $AE69
     if (!((*(byte*)(((cell_ptr + 1) - 1)) == selected_province_idx))) goto L_AE1D;    // $AE71
     found_flag = 1;    // $AE75
-    goto L_AE78;    // $AE75
-L_AE2A:
-    ppu_blit_from_bank_wrap(local11, local10, min_word((local11 + 8), 29), local10, ((((selected_record_idx_9e3c * 0x01C0) + ((local10 + -4) * 28)) + local11) + fief_select_input_loop_data_8d5a), 4);    // $AE4F
-    goto L_AEA2;    // $AE53
+L_AE77:
 L_AE78:
     blink_phase = 0;    // $AE78
     if (!((found_flag == 1))) goto L_AEA2;    // $AE7E
@@ -2621,36 +2670,39 @@ L_AE78:
     blink_phase = 0;    // $AEA0
 L_AEA2:
     switch (poll_input()) {    // $AEA5
-        case 1:
-            arg1 = 10;    // $AEBF
+        case 1: goto L_AEBE;    // $AEA5
+        case 16: goto L_AEDD;    // $AEA5
+        case 32: goto L_AEEE;    // $AEA5
+        case 64: goto L_AEEE;    // $AEA5
+        case 128: goto L_AEDD;    // $AEA5
+        default: goto L_AECF;    // $AEA5
+    }    // $AEA5
+L_AEBE:
+    arg1 = 10;    // $AEBF
 L_AEC0:
-            return arg1;    // $AEC1
+    return arg1;    // $AEC1
 L_AEC2:
-            if ((arg1 != 2)) goto L_AECC;    // $AEC5
-            goto L_AECE;    // $AEC9
+    if ((arg1 != 2)) goto L_AECC;    // $AEC5
+    goto L_AECE;    // $AEC9
 L_AECC:
 L_AECE:
-            arg1 = (arg1 - 1);    // $AECE
-        default:
-            if ((fief_anchor != arg1)) goto L_AEC0;    // $AED4
-            goto L_AE78;    // $AEDA
-        case 16:
-        case 128:
-            if ((scenario_fief_count == 50)) goto L_AEC2;    // $AEE3
-            if (arg1) goto L_AECC;    // $AEE7
-            goto L_AECE;    // $AEEB
-        case 32:
-        case 64:
-            if ((scenario_fief_count != 50)) goto L_AF06;    // $AEF4
-            if ((arg1 != 8)) goto L_AF01;    // $AEFA
-            goto L_AECE;    // $AEFE
+    arg1 = (arg1 - 1);    // $AECE
+L_AECF:
+    if ((fief_anchor != arg1)) goto L_AEC0;    // $AED4
+    goto L_AE78;    // $AEDA
+L_AEDD:
+    if ((scenario_fief_count == 50)) goto L_AEC2;    // $AEE3
+    if (arg1) goto L_AECC;    // $AEE7
+    goto L_AECE;    // $AEEB
+L_AEEE:
+    if ((scenario_fief_count != 50)) goto L_AF06;    // $AEF4
+    if ((arg1 != 8)) goto L_AF01;    // $AEFA
+    goto L_AECE;    // $AEFE
 L_AF01:
-            goto L_AECE;    // $AF03
+    goto L_AECE;    // $AF03
 L_AF06:
-            if ((arg1 != 1)) goto L_AF01;    // $AF09
-            goto L_AECE;    // $AF0D
-    }
-    return arg1;    // $AEC1
+    if ((arg1 != 1)) goto L_AF01;    // $AF09
+    goto L_AECE;    // $AF0D
 }
 
 // $AF10 map_helper_af10
@@ -2843,13 +2895,14 @@ word submenu_prompt(word arg1) {
     local11 = 0;    // $B1BD
 L_B1BE:
     if (!(local11)) goto L_B1C4;    // $B1BF
+    return local10;    // $B1C3
 L_B1C4:
     switch (poll_input()) {    // $B1C7
-    case 1: goto L_B1DF;    // $B1C7
-    case 2: goto L_B1DC;    // $B1C7
-    case 16: goto L_B1EC;    // $B1C7
-    case 32: goto L_B21A;    // $B1C7
-    default: goto L_B1BE;    // $B1C7
+        case 1: goto L_B1DF;    // $B1C7
+        case 2: goto L_B1DC;    // $B1C7
+        case 16: goto L_B1EC;    // $B1C7
+        case 32: goto L_B21A;    // $B1C7
+        default: goto L_B1BE;    // $B1C7
     }    // $B1C7
 L_B1DC:
     local10 = (arg1 - 1);    // $B1DE
@@ -2864,6 +2917,8 @@ L_B1EC:
     if (!(((ui_cursor_row - 1) == 6))) goto L_B20A;    // $B1FA
     ui_helper_cc7b(21, (arg1 + 6));    // $B202
     goto L_B20B;    // $B207
+L_B20A:
+L_B20B:
 L_B20C:
     local10 = (local10 - 1);    // $B20C
     read_frame_timer(2);    // $B20E
@@ -2877,7 +2932,6 @@ L_B21A:
     goto L_B20C;    // $B236
 L_B239:
     goto L_B20C;    // $B23B
-    return local10;    // $B1C3
 }
 
 // $B23E driver_other
@@ -3220,7 +3274,7 @@ word ai_econ_action_state0(void) {
 
 word ai_per_fief_command_driver(void) {
     ui_input_mode = 1;    // $B8A1
-    goto L_B99E;    // $B8A1
+    goto L_B99E;    // $B8A7
 L_B8AA:
     ai_turn_flags = (ai_turn_flags & -2);    // $B8B1
     ai_turn_flags = (ai_turn_flags | ((unsigned)rng_mod(100) < (unsigned)(55 - (const_two * 5))));    // $B8CC
@@ -3245,13 +3299,13 @@ L_B90E:
 L_B939:
     if (rest_turns_remaining[ui_helper_d772(fief_idx)]) goto L_B97D;    // $B943
     switch (province_ai_state[fief_idx]) {    // $B94C
-    case 0: goto L_B95F;    // $B94C
-    case 1: goto L_B965;    // $B94C
-    case 2: goto L_B96B;    // $B94C
-    case 3: goto L_B971;    // $B94C
-    case 4: goto L_B977;    // $B94C
-    case 5: goto L_B988;    // $B94C
-    default: goto L_B98D;    // $B94C
+        case 0: goto L_B95F;    // $B94C
+        case 1: goto L_B965;    // $B94C
+        case 2: goto L_B96B;    // $B94C
+        case 3: goto L_B971;    // $B94C
+        case 4: goto L_B977;    // $B94C
+        case 5: goto L_B988;    // $B94C
+        default: goto L_B98D;    // $B94C
     }    // $B94C
 L_B95F:
     ai_econ_action_state0();    // $B95F
@@ -3277,6 +3331,7 @@ L_B98D:
     turn_idx = (turn_idx + 1);    // $B995
     ai_per_fief_loop_index = (turn_idx + 1);    // $B996
     goto L_B9A7;    // $B999
+L_B99C:
 L_B99E:
     turn_idx = (turn_idx + 1);    // $B99E
     if (((unsigned)turn_idx < (unsigned)scenario_fief_count)) goto L_B8AA;    // $B9A4

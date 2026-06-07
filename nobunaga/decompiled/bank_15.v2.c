@@ -337,8 +337,51 @@ word ui_get_menu_count_7fcf(void) {
 word char_classify(word arg1) {
     if (!((*(byte*)&arg1 >= 95))) goto L_CDF4;    // $CDD5
     if (!((*(byte*)&arg1 <= 122))) goto L_CDF4;    // $CDDE
+    goto L_CE11;    // $CDE3
+L_CDE6:
+    if (!((*(byte*)&arg1 <= 90))) goto L_CDFD;    // $CDEC
+    goto L_CE11;    // $CDF1
+L_CDF4:
+    if ((*(byte*)&arg1 >= 65)) goto L_CDE6;    // $CDFA
+L_CDFD:
+    if (!((*(byte*)&arg1 >= 45))) goto L_CE1D;    // $CE03
+    if (!((*(byte*)&arg1 <= 58))) goto L_CE1D;    // $CE0C
+L_CE11:
+L_CE16:
     *(byte*)&arg1 = (*(byte*)&arg1 - 40);    // $CE16
     return *(byte*)&arg1;    // $CE1C
+L_CE1D:
+    switch (*(byte*)&arg1) {    // $CE20
+        case 32: goto L_CE55;    // $CE20
+        case 33: goto L_CE55;    // $CE20
+        case 35: goto L_CE5A;    // $CE20
+        case 37: goto L_CE5F;    // $CE20
+        case 40: goto L_CE64;    // $CE20
+        case 41: goto L_CE64;    // $CE20
+        case 42: goto L_CE69;    // $CE20
+        case 43: goto L_CE69;    // $CE20
+        case 44: goto L_CE69;    // $CE20
+        case 60: goto L_CE73;    // $CE20
+        case 62: goto L_CE78;    // $CE20
+        case 63: goto L_CE78;    // $CE20
+        default: goto L_CE7D;    // $CE20
+    }    // $CE20
+L_CE55:
+    goto L_CE11;    // $CE57
+L_CE5A:
+    goto L_CE16;    // $CE5C
+L_CE5F:
+    goto L_CE16;    // $CE61
+L_CE64:
+    goto L_CE11;    // $CE66
+L_CE69:
+    goto L_CE16;    // $CE70
+L_CE73:
+    goto L_CE16;    // $CE75
+L_CE78:
+    goto L_CE11;    // $CE7A
+L_CE7D:
+    goto L_CE16;    // $CE7E
 }
 
 // $CE81 char_advance_width
@@ -457,7 +500,7 @@ word format_string(word arg1, word arg2) {
     arg1 = (arg1 + 2);    // $D003
     fmt_cursor = *(word*)(((arg1 + 2) + -2));    // $D007
     vararg_ptr = arg1;    // $D00A
-    goto L_D018;    // $D00A
+    goto L_D018;    // $D00C
 L_D00F:
     arg2 = (arg2 + 1);    // $D011
     *(byte*)(((arg2 + 1) - 1)) = ch;    // $D017
@@ -472,6 +515,9 @@ L_D018:
     ch = *(byte*)(fmt_cursor);    // $D03C
     if (!(is_digit(ch))) goto L_D055;    // $D047
     atoi_decimal(&fmt_cursor);    // $D04E
+    goto L_D056;    // $D052
+L_D055:
+L_D056:
     pad = 0;    // $D056
     fmt_cursor = (fmt_cursor + 1);    // $D05B
     ch = *(byte*)(((fmt_cursor + 1) - 1));    // $D05F
@@ -482,11 +528,11 @@ L_D018:
     ch = *(byte*)(((fmt_cursor + 1) - 1));    // $D07C
 L_D07F:
     switch (to_upper(ch)) {    // $D087
-    case 0: goto L_D12F;    // $D087
-    case 67: goto L_D0D0;    // $D087
-    case 68: goto L_D09C;    // $D087
-    case 83: goto L_D0B7;    // $D087
-    default: goto L_D00F;    // $D087
+        case 0: goto L_D12F;    // $D087
+        case 67: goto L_D0D0;    // $D087
+        case 68: goto L_D09C;    // $D087
+        case 83: goto L_D0B7;    // $D087
+        default: goto L_D00F;    // $D087
     }    // $D087
 L_D09C:
     vararg_ptr = (vararg_ptr + 2);    // $D0A0
@@ -754,10 +800,10 @@ word cursor_nav_loop(word arg1) {
     local4 = 0;    // $D3F3
     local6 = 0;    // $D3F5
     local5 = 1;    // $D3F7
-    do {    // $D3F8
-        *(word*)(((local5 << 1) + &local6)) = 255;    // $D404
-        local5 = (local5 + 1);    // $D407
-    } while ((local5 <= 5));    // $D3F8
+L_D3F8:
+    *(word*)(((local5 << 1) + &local6)) = 255;    // $D404
+    local5 = (local5 + 1);    // $D407
+    if ((local5 <= 5)) goto L_D3F8;    // $D40B
     ui_helper_d134(msg_fmt__d_f69e, local6);    // $D412
     ui_window_col = (ui_window_col - 1);    // $D41A
     read_frame_timer(1);    // $D41E
@@ -765,13 +811,13 @@ word cursor_nav_loop(word arg1) {
     local2 = 0;    // $D426
 L_D427:
     switch (poll_input()) {    // $D42A
-    case 1: goto L_D459;    // $D42A
-    case 2: goto L_D447;    // $D42A
-    case 16: goto L_D469;    // $D42A
-    case 32: goto L_D4AF;    // $D42A
-    case 64: goto L_D4DB;    // $D42A
-    case 128: goto L_D511;    // $D42A
-    default: goto L_D460;    // $D42A
+        case 1: goto L_D459;    // $D42A
+        case 2: goto L_D447;    // $D42A
+        case 16: goto L_D469;    // $D42A
+        case 32: goto L_D4AF;    // $D42A
+        case 64: goto L_D4DB;    // $D42A
+        case 128: goto L_D511;    // $D42A
+        default: goto L_D460;    // $D42A
     }    // $D42A
 L_D447:
     read_frame_timer(0);    // $D448
@@ -790,6 +836,7 @@ L_D469:
     *(word*)(((local4 << 1) + &local6)) = (*(word*)(((local4 << 1) + &local6)) + 1);    // $D474
     if (!(((unsigned)(*(word*)(((local4 << 1) + &local6)) + 1) >= (unsigned)10))) goto L_D485;    // $D477
     *(word*)(((local4 << 1) + &local6)) = 0;    // $D484
+L_D485:
 L_D492:
     ui_helper_d134(0xF6A1, *(word*)(((local4 << 1) + &local6)));    // $D492
     ui_window_col = (ui_window_col - 1);    // $D49A
@@ -962,9 +1009,22 @@ word math32_3arg(word arg1, word arg2, word arg3) {
 // (body @ $D6E3)
 
 word math32_2arg(word arg1, word arg2) {
-    if (arg1) return arg1;    // $D6E4
-    if (arg2) return arg1;    // $D6E8
-    return 0;    // $D6EB
+    if (arg1) goto L_D6ED;    // $D6E4
+    if (arg2) goto L_D6ED;    // $D6E8
+    return 0;    // $D6EC
+L_D6ED:
+    // ext_op clear_a_high16
+    // ext_op push_a32_to_vm_stack
+    // ext_op clear_a_high16
+    // ext_op pop_b32_from_vm_stack
+    // ext_op add32
+    // ext_op push_a32_to_vm_stack
+    // ext_op clear_a_high16
+    // ext_op umul32
+    // ext_op pop_b32_from_vm_stack
+    // ext_op sdiv32
+    // ext_op ext_op_nop
+    return arg1;    // $D70C
 }
 
 // $D70D pct_op
@@ -1460,13 +1520,15 @@ word combat_helper_dd3a(word match_enemy, word out_list) {
 word init_new_daimyo_province_stats(word arg1) {
     *(byte*)(fief_to_daimyo_record_addr(arg1)) = (rng_mod(20) + 20);    // $DD94
     local10 = (fief_to_daimyo_record_addr(arg1) + 1);    // $DD9B
-    while (((unsigned)local11 <= (unsigned)(local10 + 4))) {    // $DDC8
-        *(byte*)(local11) = pct_op(*(byte*)(local11), (rng_mod(20) + 50));    // $DDB0
-        *(byte*)(local11) = (*(byte*)(local11) + ((*(byte*)(local11) < 30) ? 30 : 0));    // $DDC5
-        local11 = (local11 + 1);    // $DDC8
-    }
+    goto L_DDC8;    // $DD9C
+L_DD9F:
+    *(byte*)(local11) = pct_op(*(byte*)(local11), (rng_mod(20) + 50));    // $DDB0
+    *(byte*)(local11) = (*(byte*)(local11) + ((*(byte*)(local11) < 30) ? 30 : 0));    // $DDC5
+L_DDC8:
+    local11 = (local11 + 1);    // $DDC8
+    if (((unsigned)local11 <= (unsigned)(local10 + 4))) goto L_DD9F;    // $DDCF
     local8 = ((arg1 * 26) + 0x7001);    // $DDDA
-    goto L_DE45;    // $DDDA
+    goto L_DE45;    // $DDDB
 L_DDDE:
     if (!((((arg1 * 26) + 0x7017) == local9))) goto L_DE0A;    // $DDE8
     *(word*)(local9) = pct_op(*(word*)(local9), (rng_mod(31) + 50));    // $DDFC
@@ -1474,8 +1536,13 @@ L_DDDE:
     goto L_DE3C;    // $DE07
 L_DE0A:
     if (!(fief_is_daimyo_capital[arg1])) goto L_DE1F;    // $DE11
+    goto L_DE27;    // $DE1C
+L_DE1F:
+L_DE27:
     *(word*)(local9) = pct_op(*(word*)(local9), (rng_mod(30) + 30));    // $DE2F
     if (!((*(word*)(local9) < 10))) goto L_DE3B;    // $DE34
+    goto L_DE3C;    // $DE38
+L_DE3B:
 L_DE3C:
     *(word*)(local9) = (*(word*)(local9) + 0);    // $DE42
 L_DE45:
@@ -1887,13 +1954,16 @@ word ui_helper_e510(word arg1) {
 // (body @ $E559)
 
 word find_record_9e3c(word arg1) {
-    if (!(((unsigned)selected_record_idx_9e3c <= (unsigned)8))) return ui_helper_cc7b(local11, local10);    // $E55E
+    if (!(((unsigned)selected_record_idx_9e3c <= (unsigned)8))) goto L_E594;    // $E55E
     local11 = ui_window_col;    // $E564
     local10 = ui_cursor_row;    // $E568
     syscall16_sram_wrap(4, ((selected_record_idx_9e3c * 34) + find_record_data_9e3c), &record_buf, 34);    // $E57B
     rec_cursor = &record_buf;    // $E582
 L_E584:
     if ((*(byte*)(rec_cursor) != 255)) goto L_E595;    // $E58B
+L_E58E:
+L_E594:
+    return ui_helper_cc7b(local11, local10);    // $E594
 L_E595:
     rec_cursor = (rec_cursor + 1);    // $E598
     ui_window_col = *(byte*)(((rec_cursor + 1) - 1));    // $E59C
@@ -1904,7 +1974,6 @@ L_E595:
     ppu_blit_from_bank_wrap(ui_window_col, ui_cursor_row, min_word((ui_window_col + 8), 29), ui_cursor_row, ((((selected_record_idx_9e3c * 0x01C0) + ((ui_cursor_row + -4) * 28)) + ui_window_col) + find_record_data_8d5a), 4);    // $E5E6
     draw_window_f706(arg1);    // $E5EB
     goto L_E58E;    // $E5EF
-    return ui_helper_cc7b(local11, local10);    // $E594
 }
 
 // $E5F2 map_helper_e5f2

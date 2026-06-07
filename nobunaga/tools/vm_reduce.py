@@ -1181,7 +1181,20 @@ def reduce(lines, instructions):
         # Re-anchor backward fall labels after (peephole's dead-label sweep may drop a goto-less one).
         peeled = _peephole(out, validate=lambda s: vm_cfg.structured_equivalent(lines, s, leaders)[0])
         peeled = _label_reordered_falls(peeled, block_of)
-        return peeled if vm_cfg.structured_equivalent(lines, peeled, leaders)[0] else out
+        final = peeled if vm_cfg.structured_equivalent(lines, peeled, leaders)[0] else out
+        # SAFETY NET (label-closure): the CFG gate checks branch ORIENTATION but not
+        # EMIT INTEGRITY — a fold that elides an off-spine block (e.g. char_classify's
+        # whole switch) still passes the gate while leaving a `goto L_X` whose `L_X:`
+        # was dropped => non-compilable C. Reject any candidate with an unresolved goto
+        # so reduce() falls through to _flat_emit (complete + label-closed by construction).
+        if not _label_closed(final):
+            return None
+        # SAFETY NET (content-coverage): catches the fall-through twin — an elided
+        # block with no goto into it (math32_2arg's ext_op body). Reject any candidate
+        # that dropped high-signal content vs the raw input -> fall through to _flat_emit.
+        if not _content_preserved(lines, final):
+            return None
+        return final
 
     # GLOBAL goto-count acceptance (atom 8). The whole-sub structuring and the region-level
     # fallback are BOTH computed and the fewest-goto VALIDATING one wins. A whole-sub fold that
@@ -1290,6 +1303,67 @@ def reduce(lines, instructions):
 
 
 _RE_GOTO_TGT = re.compile(r'goto L_([0-9A-Fa-f]{4})')
+_RE_LABEL_DEF = re.compile(r'^\s*L_([0-9A-Fa-f]{4}):')
+
+
+def _label_closed(out):
+    """True iff every `goto L_X` in the emitted line list has a matching `L_X:`
+    label. An unresolved goto => non-compilable C; reject such candidates."""
+    tgts, labs = set(), set()
+    for _a, _i, t in out:
+        m = _RE_GOTO_TGT.search(t)
+        if m:
+            tgts.add(m.group(1))
+        ml = _RE_LABEL_DEF.match(t)
+        if ml:
+            labs.add(ml.group(1))
+    return tgts <= labs
+
+
+# --- content-coverage invariant ---------------------------------------------
+# The gate (structured_equivalent) and _real_stmts both reason about decoded
+# statements; ext_op operations ($B7 prefix, 32-bit math) render as `// ext_op`
+# COMMENTS, so they are invisible to every integrity check — a fold can elide a
+# whole ext_op block (a fall-through block with no "real" stmts) and pass the
+# gate (math32_2arg $D6DE). This invariant makes the reducer SEE that content:
+# every high-signal line (call / assignment / ext_op marker) present in the raw
+# input must survive in the emit. Excludes control scaffolding that structuring
+# legitimately moves (returns, loop-tails, switch dispatch, gotos, labels, braces).
+_RE_SCAFFOLD = re.compile(r'^\s*(\}|\{|\}\s*else\s*\{|else\s*\{|do\s*\{|'
+                          r'L_[0-9A-Fa-f]+:|//\s*$|/\*|\*/)\s*$')
+_RE_CTRL = re.compile(r'^\s*(if|while|do|switch|for)\b')
+_RE_RESTRUCT = re.compile(r'^\s*(return\b|break;|continue;|\}\s*while)')
+_RE_GOTO_LINE = re.compile(r'^\s*goto\s+L_[0-9A-Fa-f]+;?\s*$')
+_RE_CASE_GOTO = re.compile(r'^(case\b.*?|default):\s*goto\s+L_[0-9A-Fa-f]+;?\s*$')
+_RE_ADDR_CMT = re.compile(r'\s*//\s*\$[0-9A-Fa-f]+.*$')
+
+
+def _content_lines(textlines):
+    """Multiset of high-signal content (calls/assignments/ext_op markers).
+    Accepts either raw strings or (addr, indent, text) emit tuples."""
+    import collections as _c
+    out = _c.Counter()
+    for item in textlines:
+        if isinstance(item, str):
+            l = item
+        elif isinstance(item, (tuple, list)) and item and isinstance(item[-1], str):
+            l = item[-1]
+        else:
+            continue
+        s = _RE_ADDR_CMT.sub('', l).strip()
+        if not s or s in ('{', '}', '} else {', 'else {', 'do {'):
+            continue
+        if (_RE_SCAFFOLD.match(l) or _RE_CTRL.match(l) or _RE_RESTRUCT.match(l)
+                or _RE_GOTO_LINE.match(l) or _RE_CASE_GOTO.match(s)):
+            continue
+        out[s] += 1
+    return out
+
+
+def _content_preserved(orig_lines, out):
+    """True iff no high-signal content line from the raw input was dropped by the
+    emit (duplication via inlining is allowed; loss is not)."""
+    return not bool(_content_lines(orig_lines) - _content_lines(out))
 
 
 def _honest_repair(out, cfg, leaders, block_of):

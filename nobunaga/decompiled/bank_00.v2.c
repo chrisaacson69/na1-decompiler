@@ -202,7 +202,7 @@ word apply_scenario_starting_stat_boosts(void) {
     gold_rice_exchange_rate = (rng_mod(6) + 20);    // $83EE
     local11 = 0;    // $83F2
     local9 = 0;    // $83F3
-    goto L_85B4;    // $83F3
+    goto L_85B4;    // $83F4
 L_83F7:
     if (get_province_ai_state(local11)) goto L_8593;    // $83FC
     stat_ptr = ((ui_helper_d772(local11) * 7) + 0x7530);    // $840A
@@ -318,48 +318,9 @@ word prompt_select_player_daimyo(word arg1) {
     ui_input_prompt_active_flag = 1;    // $86AD
     local11 = 2;    // $86B1
 L_86B2:
-    do {    // $86B2
-        display_prompt_message_b900(arg1);    // $86B3
-L_86F1:
-        while ((number_input(1, scenario_fief_count) <= 0)) {    // $86F1
+    display_prompt_message_b900(arg1);    // $86B3
+    goto L_86F1;    // $86B7
 L_86BA:
-            ui_cursor_row = (ui_cursor_row - 1);    // $86BE
-            if ((local10 != 1)) continue;    // $86C5
-            if ((scenario_fief_count == 50)) {    // $86CE
-                local11 = (local11 + 1);    // $86D3
-                if (((unsigned)(local11 + 1) >= (unsigned)9)) {    // $86D6
-                    local11 = 2;    // $86DA
-                }
-            } else {
-L_86DF:
-                local11 = (local11 + 1);    // $86E1
-                if (((unsigned)(local11 + 1) >= (unsigned)4)) {    // $86E4
-                    local11 = 2;    // $86E8
-                }
-            }
-L_86ED:
-            map_helper_e5f2((local11 + -2));    // $86ED
-            local10 = number_input(1, scenario_fief_count);    // $86F9
-        }
-        local10 = (local10 - 1);    // $8701
-        if ((*(byte*)(((local10 - 1) + 0x6CF7)) != 5)) {    // $8709
-            message_display(msg_is);    // $870F
-            redraw_window(((local10 * 9) + 0x77A8));    // $871B
-            ui_helper_d134(msg_of_fief_2d_ok, (local10 + 1));    // $8725
-            if (!(ui_helper_d3a7())) goto L_873E;    // $872C
-            local11 = 9;    // $8730
-        } else {
-            message_display(msg_that_daimyo_is_already_taken);    // $8737
-            confirm_prompt();    // $873B
-        }
-L_873E:
-    } while ((local11 != 9));    // $873E
-    ui_input_prompt_active_flag = 0;    // $8745
-    province_ai_state[local10] = 5;    // $874F
-    selected_province_idx = local10;    // $8751
-    selected_province_idx_latch_7fdd = local10;    // $8755
-    *(byte*)((arg1 + 0x7FD4)) = ui_helper_d77e();    // $8761
-    return ui_helper_d77e();    // $8762
     ui_cursor_row = (ui_cursor_row - 1);    // $86BE
     if ((local10 != 1)) goto L_86F1;    // $86C5
     if ((scenario_fief_count != 50)) goto L_86DF;    // $86CE
@@ -368,23 +329,28 @@ L_873E:
     local11 = 2;    // $86DA
 L_86DB:
     goto L_86ED;    // $86DC
+L_86DF:
     local11 = (local11 + 1);    // $86E1
     if (!(((unsigned)(local11 + 1) >= (unsigned)4))) goto L_86E9;    // $86E4
     local11 = 2;    // $86E8
+L_86E9:
+L_86ED:
     map_helper_e5f2((local11 + -2));    // $86ED
+L_86F1:
     local10 = number_input(1, scenario_fief_count);    // $86F9
     if ((number_input(1, scenario_fief_count) <= 0)) goto L_86BA;    // $86FC
     local10 = (local10 - 1);    // $8701
-    if ((*(byte*)(((local10 - 1) + 0x6CF7)) != 5)) {    // $8709
-        message_display(msg_is);    // $870F
-        redraw_window(((local10 * 9) + 0x77A8));    // $871B
-        ui_helper_d134(msg_of_fief_2d_ok, (local10 + 1));    // $8725
-        if (!(ui_helper_d3a7())) goto L_873E;    // $872C
-        local11 = 9;    // $8730
-    } else {
-        message_display(msg_that_daimyo_is_already_taken);    // $8737
-        confirm_prompt();    // $873B
-    }
+    if (!((*(byte*)(((local10 - 1) + 0x6CF7)) != 5))) goto L_8734;    // $8709
+    message_display(msg_is);    // $870F
+    redraw_window(((local10 * 9) + 0x77A8));    // $871B
+    ui_helper_d134(msg_of_fief_2d_ok, (local10 + 1));    // $8725
+    if (!(ui_helper_d3a7())) goto L_873E;    // $872C
+    local11 = 9;    // $8730
+    goto L_873E;    // $8731
+L_8734:
+    message_display(msg_that_daimyo_is_already_taken);    // $8737
+    confirm_prompt();    // $873B
+L_873E:
     if ((local11 != 9)) goto L_86B2;    // $8741
     ui_input_prompt_active_flag = 0;    // $8745
     province_ai_state[local10] = 5;    // $874F
@@ -1158,44 +1124,40 @@ word avg_daimyo_charisma_over_fief_list(void) {
 
 word announce_provinces_by_ai_state_mode(word arg1) {
     switch (arg1) {    // $94B7
-    case 1: goto L_94C4;    // $94B7
-    case 2: goto L_94E9;    // $94B7
-    default: goto L_94CE;    // $94B7
+        case 1: goto L_94C4;    // $94B7
+        case 2: goto L_94E9;    // $94B7
+        default: goto L_94CE;    // $94B7
     }    // $94B7
+L_94C4:
 L_94C7:
     message_display(msg_summer_this_year_brings_typhoo);    // $94C7
     confirm_prompt();    // $94CB
-L_94E9:
-    goto L_94C7;    // $94EC
 L_94CE:
     local11 = 0;    // $94CF
-L_951D:
-    while ((*(byte*)((((local11 + 1) - 1) + 0x7BAD)) != 255)) {    // $951D
+    goto L_951D;    // $94D0
 L_94D3:
-        if (!(get_province_ai_state(local10))) continue;    // $94D8
-        if (!(get_province_ai_state(local10))) goto L_951D;    // $94D8
-        switch (arg1) {    // $94DC
+    if (!(get_province_ai_state(local10))) goto L_951D;    // $94D8
+    switch (arg1) {    // $94DC
         case 1: goto L_94EF;    // $94DC
         case 2: goto L_9504;    // $94DC
         default: goto L_951D;    // $94DC
-        }    // $94DC
+    }    // $94DC
+L_94E9:
+    goto L_94C7;    // $94EC
 L_94EF:
-        message_display(announce_provinces_by_ai_data_bc2a);    // $94F2
-        daimyo_name_width(local10);    // $94F7
-        goto L_9516;    // $9501
+    message_display(announce_provinces_by_ai_data_bc2a);    // $94F2
+    daimyo_name_width(local10);    // $94F7
+    goto L_9516;    // $9501
 L_9504:
-        message_display(announce_provinces_by_ai_data_bc4b);    // $9507
-        daimyo_name_width(local10);    // $950C
+    message_display(announce_provinces_by_ai_data_bc4b);    // $9507
+    daimyo_name_width(local10);    // $950C
 L_9516:
-        ui_helper_d134(msg_plague_has_come_to_fief_2d, (local10 + 1));    // $9516
-        confirm_prompt();    // $951A
-        local11 = (local11 + 1);    // $951F
-        local10 = *(byte*)((((local11 + 1) - 1) + 0x7BAD));    // $9526
-        if ((*(byte*)((((local11 + 1) - 1) + 0x7BAD)) != 255)) goto L_94D3;    // $952B
-        return (*(byte*)((((local11 + 1) - 1) + 0x7BAD)) != 255);    // $952E
-        local11 = (local11 + 1);    // $951F
-        local10 = *(byte*)((((local11 + 1) - 1) + 0x7BAD));    // $9526
-    }
+    ui_helper_d134(msg_plague_has_come_to_fief_2d, (local10 + 1));    // $9516
+    confirm_prompt();    // $951A
+L_951D:
+    local11 = (local11 + 1);    // $951F
+    local10 = *(byte*)((((local11 + 1) - 1) + 0x7BAD));    // $9526
+    if ((*(byte*)((((local11 + 1) - 1) + 0x7BAD)) != 255)) goto L_94D3;    // $952B
     return (*(byte*)((((local11 + 1) - 1) + 0x7BAD)) != 255);    // $952E
 }
 
@@ -1326,7 +1288,7 @@ word scenario50_fief30_event_eligible(word arg1) {
 
 word revolt_spread_sweep_flip_fief_ownership(void) {
     local7 = 0;    // $977E
-    goto L_986E;    // $977E
+    goto L_986E;    // $9782
 L_9785:
     if (scenario50_fief30_event_eligible(*(byte*)(local11))) goto L_9878;    // $978C
     selected_province_idx = *(byte*)(local11);    // $9791
@@ -1360,6 +1322,7 @@ L_9819:
     *(word*)((local5 + 16)) = (*(word*)((local5 + 16)) - pct_op(*(word*)((local5 + 16)), (rng_mod(20) + 10)));    // $9868
 L_9869:
     confirm_prompt();    // $9869
+L_986C:
 L_986E:
     local11 = (local11 + 1);    // $986E
     if ((*(byte*)(local11) != 255)) goto L_9785;    // $9875
@@ -1466,6 +1429,7 @@ L_99DD:
     if (!((ui_helper_d772(local11) == 50))) goto L_99F6;    // $99E5
     fief_to_daimyo_map[local11] = 24;    // $99F0
     find_record_9e3c(local11);    // $99F2
+L_99F6:
 L_99F8:
     local11 = (local11 + 1);    // $99F8
     if (((unsigned)local11 < (unsigned)scenario_fief_count)) goto L_99DD;    // $99FE
@@ -1544,6 +1508,7 @@ L_9B5B:
 L_9B63:
     owner_cursor = (owner_cursor + 1);    // $9B63
     if ((*(byte*)(owner_cursor) != 255)) goto L_9B39;    // $9B6A
+L_9B6D:
 L_9B71:
     selected_province_idx = (selected_province_idx + 1);    // $9B71
     if (((unsigned)selected_province_idx < (unsigned)scenario_fief_count)) goto L_9B1B;    // $9B7B
@@ -1620,12 +1585,13 @@ word random_ravage_sweep_bounded_fiefs(void) {
 // (body @ $9C89)
 
 word random_event_type_dispatch(void) {
-    if (!(rng_mod(2))) return ai_event_marry_random_eligible_fief();    // $9C8E
+    if (!(rng_mod(2))) goto L_9CA6;    // $9C8E
     switch (rng_mod(4)) {    // $9C96
-    case 0: goto L_9CA3;    // $9C96
-    case 1: goto L_9CA7;    // $9C96
-    default: goto L_9CAD;    // $9C96
+        case 0: goto L_9CA3;    // $9C96
+        case 1: goto L_9CA7;    // $9C96
+        default: goto L_9CAD;    // $9C96
     }    // $9C96
+L_9CA3:
 L_9CA6:
     return ai_event_marry_random_eligible_fief();    // $9CA6
 L_9CA7:
