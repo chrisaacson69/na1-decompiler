@@ -1,0 +1,270 @@
+<title>NA1 Season Stepper</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;600&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: a war-room ledger. Controls on top, the season swimlane (fiefs x seasons) as the map of the game, the selected season's ledger below. */
+:root {
+  --bg: #f6f6f3; --panel: #ffffff; --ink: #1d2230; --muted: #646b7c; --rule: #d9dbe2;
+  --accent: #2f4aa8; --accent-soft: #c9d2f0;
+  --grow: #3f8f5a; --hire: #2f4aa8; --move: #1f8a8a; --attack: #c2412d; --other: #b9bfd0;
+  --coming: #c2412d; --hunt: #c98a12; --safe: #3f8f5a;
+  --clanL: 78%; --clanS: 22%;
+  --display: "Space Grotesk", "Segoe UI", system-ui, sans-serif;
+  --body: "Inter", "Segoe UI", system-ui, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #12141b; --panel: #1a1d26; --ink: #e6e8ef; --muted: #9aa1b3; --rule: #2c303d;
+  --accent: #8ea4ff; --accent-soft: #2c3765;
+  --grow: #5fbf7d; --hire: #8ea4ff; --move: #4cc4c4; --attack: #ff7a63; --other: #4a5064;
+  --coming: #ff7a63; --hunt: #f0b440; --safe: #5fbf7d; --clanL: 34%; --clanS: 18%; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #12141b; --panel: #1a1d26; --ink: #e6e8ef; --muted: #9aa1b3; --rule: #2c303d;
+  --accent: #8ea4ff; --accent-soft: #2c3765;
+  --grow: #5fbf7d; --hire: #8ea4ff; --move: #4cc4c4; --attack: #ff7a63; --other: #4a5064;
+  --coming: #ff7a63; --hunt: #f0b440; --safe: #5fbf7d; --clanL: 34%; --clanS: 18%; color-scheme: dark }
+body { background: var(--bg); color: var(--ink); font-family: var(--body); font-size: 14px; line-height: 1.45; }
+.wrap { padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 20px 40px; max-width: 1400px; margin: 0 auto; display: grid; gap: 16px; }
+h1 { font-family: var(--display); font-size: 22px; margin: 0; letter-spacing: -0.01em; }
+h2 { font-family: var(--display); font-size: 15px; margin: 0 0 8px; }
+.sub { color: var(--muted); }
+.bar { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; }
+select, button { font: inherit; color: var(--ink); background: var(--panel); border: 1px solid var(--rule); border-radius: 6px; padding: 5px 10px; }
+button { cursor: pointer; }
+button:hover, select:hover { border-color: var(--accent); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+input[type=range] { flex: 1 1 240px; min-width: 0; accent-color: var(--accent); }
+.when { font-family: var(--mono); font-weight: 600; min-width: 11ch; }
+.panel { background: var(--panel); border: 1px solid var(--rule); border-radius: 8px; padding: 12px; min-width: 0; }
+.scroll { overflow-x: auto; }
+canvas { display: block; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 14px; color: var(--muted); font-size: 12px; margin-top: 8px; }
+.sw { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 5px; vertical-align: -1px; }
+.grid2 { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 16px; }
+@media (max-width: 900px) { .grid2 { grid-template-columns: minmax(0, 1fr); } }
+table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
+th, td { text-align: left; padding: 5px 8px; border-bottom: 1px solid var(--rule); white-space: nowrap; }
+th { font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); font-weight: 600; }
+td.num { text-align: right; font-family: var(--mono); font-size: 12.5px; }
+tr.sel td { background: var(--accent-soft); }
+tbody tr { cursor: pointer; }
+.pill { display: inline-block; font-size: 11px; font-weight: 600; padding: 1px 7px; border-radius: 99px; border: 1px solid currentColor; }
+.SAFE { color: var(--safe); } .HUNTABLE { color: var(--hunt); } .COMING { color: var(--coming); }
+.short { color: var(--coming); font-weight: 600; }
+.blk { font-family: var(--mono); font-size: 12px; white-space: normal; }
+.stats { display: flex; flex-wrap: wrap; gap: 8px 22px; font-family: var(--mono); font-size: 13px; }
+.stats b { font-family: var(--body); font-weight: 600; color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: .06em; margin-right: 6px; }
+.note { color: var(--muted); font-size: 12.5px; max-width: 75ch; }
+.w-ok { color: var(--safe); } .w-price { color: var(--hunt); } .w-safety, .w-header, .w-staging { color: var(--coming); }
+.bar3 { display: inline-flex; height: 8px; width: 120px; border-radius: 2px; overflow: hidden; vertical-align: 0; margin-right: 8px; background: var(--rule); }
+.bar3 i { display: block; height: 100%; } .bar3 .bw { background: var(--attack); } .bar3 .bh { background: var(--hunt); } .bar3 .bk { background: var(--accent); }
+</style>
+
+<div class="wrap">
+  <div class="bar" style="justify-content: space-between">
+    <div><h1>NA1 Season Stepper</h1><div class="sub" id="gameline"></div></div>
+    <select id="game" aria-label="Game"></select>
+  </div>
+
+  <div class="panel">
+    <div class="bar">
+      <button id="prev" aria-label="Previous season">&#9664; Season</button>
+      <button id="next" aria-label="Next season">Season &#9654;</button>
+      <span class="when" id="when"></span>
+      <input type="range" id="slider" min="0" value="0" aria-label="Season">
+    </div>
+    <div class="stats" id="stats" style="margin-top:10px"></div>
+  </div>
+
+  <div class="panel">
+    <h2>Every fief, every season</h2>
+    <div class="scroll"><canvas id="lanes"></canvas></div>
+    <div class="legend">
+      <span>Player's fiefs, by the command taken:</span>
+      <span><i class="sw" style="background:var(--grow)"></i>grow</span>
+      <span><i class="sw" style="background:var(--hire)"></i>hire</span>
+      <span><i class="sw" style="background:var(--move)"></i>move / send</span>
+      <span><i class="sw" style="background:var(--attack)"></i>attack</span>
+      <span><i class="sw" style="background:var(--other)"></i>other</span>
+      <span>Rival clans: muted tints. Top strip: whole empire SAFE (green) or not (amber). A red tick above a cell: that fief was COMING.</span>
+    </div>
+    <div class="scroll" style="margin-top:12px"><canvas id="men"></canvas></div>
+    <div class="legend"><span><i class="sw" style="background:var(--accent)"></i>player's men</span><span><i class="sw" style="background:var(--attack)"></i>largest rival clan's men</span><span>Click either chart to jump to a season.</span></div>
+  </div>
+
+  <div class="grid2">
+    <div class="panel scroll">
+      <h2 id="ledgerh">The player's fiefs</h2>
+      <table><thead><tr><th>Fief</th><th>State</th><th>Men / line</th><th>Gold</th><th>Rice</th><th>Econ</th><th>Command</th><th>Cheapest target: send / short</th></tr></thead><tbody id="ledger"></tbody></table>
+      <p class="note">Econ is (wealth + loyalty) / 2 against the fief's header: 100% means topped out. The line is the men the fief keeps for itself (its share line +15%, or the capital line). The target's send is sized so the survivors hold the prize; short is the men it lacks beyond its own line.</p>
+    </div>
+    <div class="panel scroll">
+      <h2 id="fiefh">Fief</h2>
+      <div id="fiefdetail"></div>
+    </div>
+  </div>
+
+  <div class="panel scroll">
+    <h2 id="priceh">Attack pricing this season</h2>
+    <div id="pricing"></div>
+    <p class="note">Every pair of one of our fiefs and an enemy neighbour, as the empire ledger prices it at the season's first turn. The line is what the source must hold to strike: <b>win</b> (men to win), <b>hold</b> (extra so the survivors hold the prize), <b>keep</b> (what the source keeps against its other neighbours). The wall is the first test it fails: <b>price</b> (its MIRR is not above r, the best small gift's IRR in the empire), <b>safety</b> (a fief left COMING or the prize past its tolerance), <b>header</b> (the line exceeds the source's header), <b>staging</b> (not reachable within 8 seasons); <b>ok</b> passes. Rows of the selected fief are highlighted.</p>
+  </div>
+</div>
+
+<script type="application/json" id="data">__DATA__</script>
+<script>
+const GAMES = JSON.parse(document.getElementById('data').textContent);
+const SEASON = ['Spring', 'Summer', 'Fall', 'Winter'];
+const F = { owner: 0, men: 1, gold: 2, rice: 3, wealth: 4, loyalty: 5, town: 6, output: 7, header: 8, morale: 9, capital: 10 };
+let G, cur = 0, selFief = null;
+const sel = document.getElementById('game');
+GAMES.forEach((g, i) => { const o = document.createElement('option'); o.value = i; o.textContent = g.label; sel.appendChild(o); });
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+function clanColor(c) { return `hsl(${(c * 137.5) % 360} ${css('--clanS')} ${css('--clanL')})`; }
+function actColor(a) { return css({ grow: '--grow', hire: '--hire', stage: '--move', depot: '--move', combine: '--move', attack: '--attack', assign: '--attack' }[a] || '--other'); }
+function econ(b) { return Math.min(100, Math.round(50 * (b[F.wealth] + b[F.loyalty]) / Math.max(1, b[F.header]))); }
+function clanMen(row, c) { return row.board.reduce((s, b) => s + (b && b[F.owner] === c ? b[F.men] : 0), 0); }
+
+function load(i) {
+  G = GAMES[i]; cur = G.start || 0; selFief = G.focus ?? G.fief;
+  const out = G.unified ? `unified ${G.unified}` : G.fatal ? `lost: ${G.fatal.cause}, year ${G.fatal.year}` : 'not finished';
+  document.getElementById('gameline').textContent = `${G.names[G.fief]} (${G.clans[G.player]}), seed ${G.seed}, skill ${G.skill}. ${G.note}. Outcome: ${out}.`;
+  const sl = document.getElementById('slider'); sl.max = G.seasons.length - 1; sl.value = cur;
+  G.held = [...new Set(G.seasons.flatMap(r => r.board.map((b, k) => b && b[F.owner] === G.player ? k : -1)).filter(k => k >= 0))];
+  G.order = [...G.held, ...G.names.map((_, k) => k).filter(k => !G.held.includes(k))];
+  G.rival = G.seasons.map(r => { const cs = new Set(r.board.filter(b => b && b[F.owner] !== G.player).map(b => b[F.owner])); let m = 0; cs.forEach(c => m = Math.max(m, clanMen(r, c))); return m; });
+  G.mine = G.seasons.map(r => clanMen(r, G.player));
+  draw();
+}
+
+const CW = 6, RH = 15, LW = 76, TOP = 12;
+function drawLanes() {
+  const cv = document.getElementById('lanes'), n = G.seasons.length, rows = G.order.length;
+  const W = LW + n * CW + 4, H = TOP + rows * RH + 18, dpr = window.devicePixelRatio || 1;
+  cv.width = W * dpr; cv.height = H * dpr; cv.style.width = W + 'px'; cv.style.height = H + 'px';
+  const x = cv.getContext('2d'); x.scale(dpr, dpr); x.clearRect(0, 0, W, H);
+  x.font = '11px ' + css('--body'); x.textBaseline = 'middle';
+  G.order.forEach((k, r) => {
+    const y = TOP + r * RH;
+    x.fillStyle = G.held.includes(k) ? css('--ink') : css('--muted');
+    x.fillText(G.names[k].slice(0, 10), 0, y + RH / 2);
+    G.seasons.forEach((row, s) => {
+      const b = row.board[k]; if (!b) return;
+      const t = row.turns[k];
+      x.fillStyle = b[F.owner] === G.player ? (t ? actColor(t.act) : css('--other')) : clanColor(b[F.owner]);
+      x.fillRect(LW + s * CW, y + 1, CW - 1, RH - 3);
+      if (t && t.state === 'COMING') { x.fillStyle = css('--coming'); x.fillRect(LW + s * CW, y - 1, CW - 1, 2); }
+    });
+  });
+  G.seasons.forEach((row, s) => {
+    const ts = Object.values(row.turns); if (!ts.length) return;
+    x.fillStyle = ts.some(t => t.allsafe) ? css('--safe') : css('--hunt');
+    x.fillRect(LW + s * CW, 2, CW - 1, 5);
+  });
+  x.fillStyle = css('--muted');
+  G.seasons.forEach((row, s) => { if (row.s === 0 && row.y % 5 === 0) x.fillText(String(row.y), LW + s * CW, TOP + rows * RH + 9); });
+  x.strokeStyle = css('--ink'); x.lineWidth = 1.5; x.strokeRect(LW + cur * CW - 1, 0.5, CW + 1, TOP + rows * RH);
+  if (selFief !== null) { const r = G.order.indexOf(selFief); x.strokeStyle = css('--accent'); x.strokeRect(LW - 2, TOP + r * RH, n * CW + 3, RH - 1); }
+}
+function drawMen() {
+  const cv = document.getElementById('men'), n = G.seasons.length;
+  const W = LW + n * CW + 4, H = 120, dpr = window.devicePixelRatio || 1;
+  cv.width = W * dpr; cv.height = H * dpr; cv.style.width = W + 'px'; cv.style.height = H + 'px';
+  const x = cv.getContext('2d'); x.scale(dpr, dpr); x.clearRect(0, 0, W, H);
+  const mx = Math.max(1, ...G.mine, ...G.rival), Y = v => H - 14 - (H - 24) * v / mx;
+  x.font = '11px ' + css('--mono'); x.fillStyle = css('--muted'); x.textBaseline = 'middle';
+  x.strokeStyle = css('--rule'); x.lineWidth = 1;
+  [0, 0.5, 1].forEach(f => { const v = Math.round(mx * f); x.beginPath(); x.moveTo(LW, Y(v)); x.lineTo(W, Y(v)); x.stroke(); x.fillText(String(v), 0, Y(v)); });
+  [['--accent', G.mine], ['--attack', G.rival]].forEach(([c, s]) => {
+    x.strokeStyle = css(c); x.lineWidth = 1.8; x.beginPath();
+    s.forEach((v, i) => { const px = LW + i * CW + CW / 2; i ? x.lineTo(px, Y(v)) : x.moveTo(px, Y(v)); }); x.stroke();
+  });
+  x.strokeStyle = css('--ink'); x.beginPath(); x.moveTo(LW + cur * CW + CW / 2, 6); x.lineTo(LW + cur * CW + CW / 2, H - 12); x.stroke();
+}
+function seasonAt(ev) { const r = ev.target.getBoundingClientRect(); return Math.max(0, Math.min(G.seasons.length - 1, Math.floor((ev.clientX - r.left - LW) / CW))); }
+document.getElementById('lanes').addEventListener('click', ev => {
+  const r = ev.target.getBoundingClientRect(), row = Math.floor((ev.clientY - r.top - TOP) / RH);
+  if (ev.clientX - r.left < LW && G.order[row] !== undefined) selFief = G.order[row]; else cur = seasonAt(ev);
+  draw();
+});
+document.getElementById('men').addEventListener('click', ev => { cur = seasonAt(ev); draw(); });
+
+function cmd(t) {
+  if (!t) return '';
+  if (t.act === 'attack' && t.war) return `attack ${G.names[t.war.tgt]} with ${t.war.men}: ${t.war.won ? 'won, ' + t.war.prize : 'lost'}`;
+  let s = t.act + (t.tag ? ' (' + t.tag + ')' : '');
+  if (t.to !== undefined && t.to !== null) s += ' to ' + G.names[t.to];
+  return s;
+}
+function blockText(t) {
+  if (!t || !t.block) return t && t.allsafe === false ? 'No attack considered: the empire is not all SAFE.' : '';
+  const e = Object.entries(t.block); if (!e.length) return 'No enemy neighbours.';
+  const say = w => w === 'ok' ? 'an attack passes' : w === 'no-win' ? 'no split of its men wins' : w === 'capital' ? 'the capital would be under its line'
+    : w === 'rice-shield' ? 'it would leave home rice under men' : w.startsWith('prize') ? 'the prize would be ' + w.split('-')[1]
+    : w.startsWith('other') ? `${G.names[+w.split('-')[1]]} would be ${w.split('-')[2]}` : w === 'no-min' ? 'not winnable within its war cap' : w;
+  return e.map(([k, w]) => `${G.names[k]}: ${say(w)}`).join('; ');
+}
+function draw() {
+  const row = G.seasons[cur];
+  document.getElementById('slider').value = cur;
+  document.getElementById('when').textContent = `${row.y} ${SEASON[row.s]}`;
+  const mine = row.board.map((b, k) => b && b[F.owner] === G.player ? k : -1).filter(k => k >= 0);
+  const clans = new Set(row.board.filter(b => b).map(b => b[F.owner]));
+  const ts = Object.values(row.turns);
+  document.getElementById('stats').innerHTML =
+    `<span><b>Fiefs</b>${mine.length} of ${row.board.filter(b => b).length}</span><span><b>Clans left</b>${clans.size}</span>` +
+    `<span><b>Men</b>${G.mine[cur]}</span><span><b>Largest rival</b>${G.rival[cur]}</span>` +
+    `<span><b>Empire</b>${ts.length ? (ts.some(t => t.allsafe) ? 'all SAFE' : 'not all SAFE') : '-'}</span>`;
+  const tb = document.getElementById('ledger'); tb.innerHTML = '';
+  mine.forEach(k => {
+    const b = row.board[k], t = row.turns[k] || {}, tg = t.tgt;
+    const tr = document.createElement('tr'); if (k === selFief) tr.className = 'sel';
+    tr.innerHTML = `<td>${G.names[k]}${b[F.capital] ? ' &#9733;' : ''}</td><td>${t.state ? `<span class="pill ${t.state}">${t.state}</span>` : ''}</td>` +
+      `<td class="num">${b[F.men]} / ${t.need ?? ''}</td><td class="num">${b[F.gold]}</td><td class="num">${b[F.rice]}</td><td class="num">${econ(b)}%</td>` +
+      `<td>${cmd(t)}</td><td>${tg ? `${G.names[tg[0]]}: ${tg[1]} / <span class="${tg[3] ? 'short' : ''}">${tg[3]}</span>` : ''}</td>`;
+    tr.onclick = () => { selFief = k; draw(); };
+    tb.appendChild(tr);
+  });
+  const k = selFief, b = row.board[k], t = row.turns[k];
+  document.getElementById('fiefh').textContent = G.names[k] + (b ? ` (${G.clans[b[F.owner]]})` : ' (empty)');
+  const nb = (G.neighbors[k] || []).filter(j => row.board[j]);
+  let h = '';
+  if (t) h += `<p class="blk"><b>Why no attack:</b> ${blockText(t) || '-'}</p>`;
+  if (b) h += `<p class="stats"><span><b>Men</b>${b[F.men]}</span><span><b>Morale</b>${b[F.morale]}</span><span><b>Header</b>${b[F.header]}</span><span><b>Town</b>${b[F.town]}</span><span><b>Output</b>${b[F.output]}</span></p>`;
+  h += '<table><thead><tr><th>Neighbour</th><th>Clan</th><th>Men</th><th>Gold</th><th>Econ</th></tr></thead><tbody>' +
+    nb.map(j => { const q = row.board[j], ours = q[F.owner] === G.player; return `<tr data-k="${j}"><td>${G.names[j]}</td><td>${ours ? '<b>player</b>' : G.clans[q[F.owner]]}</td><td class="num">${q[F.men]}</td><td class="num">${q[F.gold]}</td><td class="num">${econ(q)}%</td></tr>`; }).join('') + '</tbody></table>';
+  const fd = document.getElementById('fiefdetail'); fd.innerHTML = h;
+  fd.querySelectorAll('tr[data-k]').forEach(tr => tr.onclick = () => { selFief = +tr.dataset.k; draw(); });
+  drawPricing(row);
+  drawLanes(); drawMen();
+}
+// #123: the season's attack pricing (na1sim.walls.probe). pair = [S, T, wall, mirr, line, win, send, keep, menS, menT, k40]
+function drawPricing(row) {
+  const el = document.getElementById('pricing'), w = row.walls;
+  if (!w) { el.innerHTML = '<p class="note">Not recorded for this season.</p>'; return; }
+  const ps = [...w.pairs].sort((a, b) => (b[3] ?? -1) - (a[3] ?? -1));
+  const mx = Math.max(1, ...ps.map(p => Math.max(p[4], p[8])));
+  document.getElementById('priceh').textContent = `Attack pricing this season: r = ${(100 * w.r).toFixed(1)}% a season` + (w.gate ? ' (gate shut: a fief is COMING)' : '');
+  if (!ps.length) { el.innerHTML = '<p class="note">No enemy neighbours.</p>'; return; }
+  el.innerHTML = '<table><thead><tr><th>From</th><th>Target</th><th>Wall</th><th>MIRR</th><th>Line = win + hold + keep</th><th>Our men</th><th>Short</th><th>Target men</th></tr></thead><tbody>' +
+    ps.map(p => {
+      const [S, T, wall, m, line, win, send, keep, menS, menT] = p, hold = send - win, short = Math.max(0, line - menS);
+      const bar = `<span class="bar3" title="win ${win}, hold ${hold}, keep ${keep}"><i class="bw" style="width:${100 * win / mx}%"></i><i class="bh" style="width:${100 * hold / mx}%"></i><i class="bk" style="width:${100 * keep / mx}%"></i></span>`;
+      return `<tr class="${S === selFief ? 'sel' : ''}" data-k="${S}"><td>${G.names[S]}</td><td>${G.names[T]}</td><td><span class="pill w-${wall}">${wall}</span></td>` +
+        `<td class="num">${m == null ? '-' : (100 * m).toFixed(1) + '%'}</td><td class="num">${bar}${line} = ${win} + ${hold} + ${keep}</td>` +
+        `<td class="num">${menS}</td><td class="num ${short ? 'short' : ''}">${short}</td><td class="num">${menT}</td></tr>`;
+    }).join('') + '</tbody></table><div class="legend"><span><i class="sw" style="background:var(--attack)"></i>win</span><span><i class="sw" style="background:var(--hunt)"></i>hold</span><span><i class="sw" style="background:var(--accent)"></i>keep</span><span>bars on one scale per season</span></div>';
+  el.querySelectorAll('tr[data-k]').forEach(tr => tr.onclick = () => { selFief = +tr.dataset.k; draw(); });
+}
+sel.onchange = () => load(+sel.value);
+document.getElementById('slider').oninput = e => { cur = +e.target.value; draw(); };
+document.getElementById('prev').onclick = () => { cur = Math.max(0, cur - 1); draw(); };
+document.getElementById('next').onclick = () => { cur = Math.min(G.seasons.length - 1, cur + 1); draw(); };
+document.addEventListener('keydown', e => {
+  if (e.target.tagName === 'SELECT' || e.target.tagName === 'INPUT') return;
+  if (e.key === 'ArrowLeft') document.getElementById('prev').click();
+  if (e.key === 'ArrowRight') document.getElementById('next').click();
+});
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', draw);
+load(0);
+</script>

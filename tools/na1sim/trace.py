@@ -12,7 +12,9 @@ record, at each of the player's turns:
     stage/combine/depot move or send, strike/gate/topped hire, else the reader's season: grow, hire,
     other), and its cheapest target: the men sent to take it and hold it (hold-sized, as #62/#63), the
     line with its own line on top, the shortfall in men, and the gold to close it (hire + the War gold).
-The output is one JSON file; `trace_view.html` (or any reader) steps through it.
+  - once a season (#123, na1sim.walls.probe): r and every (our fief, enemy neighbour) pair's wall (price,
+    safety, ok, header, staging), MIRR, and its line split into win (men to win), send (to hold the prize) and keep.
+The output is one JSON file; the "NA1 Season Stepper" artifact (claude.ai, private) steps through it.
 """
 import argparse
 import json
@@ -126,6 +128,12 @@ def record(job):
             cur["row"] = dict(y=key[0], s=key[1], board=_board(m), turns={})
             seasons.append(cur["row"])
         me = m.fief_owner(idx)
+        if "walls" not in cur["row"]:           # #123: the season's attack pricing, read-only (walls.probe)
+            from . import walls
+            p = walls.probe(m, me)
+            cur["row"]["walls"] = dict(r=p["r"], gate=p["gate"], pairs=[
+                [q["S"], q["T"], q["w"], q.get("mirr"), q["line"], q["win"], q["send"], q["keep"], q["menS"], q["menT"],
+                 q.get("k40")] for q in p["pairs"]])
         f = m.fief(idx)
         f0 = [m.r16(f + k) for k in FIELDS]
         tgt = _cheapest(m, idx)
