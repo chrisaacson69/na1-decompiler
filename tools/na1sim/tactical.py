@@ -1481,7 +1481,8 @@ def apply_conquest_outcome(m: "M.Memory", rng) -> None:
             bit7 = m.r8(M.WAR_SIDE_STATE_FLAG) >> 7
             m.w8(M.FIEF_IS_CAPITAL + dp, bit7)
             m.w8(M.FIEF_IS_CAPITAL + sp, m.r8(M.FIEF_IS_CAPITAL + sp) ^ m.r8(M.FIEF_IS_CAPITAL + dp))
-        m.w8(M.FIEF_TAX_RATE + dp, min(m.r8(M.FIEF_TAX_RATE + dp), 30))
+        from . import game
+        game.cap_honganji_tax(m)                         # $E1D1 -> $DFBC: Honganji's fiefs only
     P.cap_fief_stats(m, dp)
     if not uprising:
         P.cap_fief_stats(m, sp)

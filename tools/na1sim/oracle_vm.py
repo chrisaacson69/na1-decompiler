@@ -690,6 +690,9 @@ def combat_conquest_check():
         m.w16(M.WAR_DEFENDER_GOLD, 20); m.w16(M.WAR_DEFENDER_RICE, 15); m.w16(M.WAR_DEFENDER_MEN, 18)
         m.w8(M.WAR_SIDE_STATE_FLAG + 0, 0x80 if cap_fell else 0x01)   # bit7 -> capital fell
         m.w8(M.WAR_SIDE_STATE_FLAG + 1, 0x80 if cap_fell else 0x01)
+        for i in range(17):                            # every fief taxed over 30: $DFBC caps only Honganji's
+            m.w8(M.FIEF_TAX_RATE + i, 55)
+        m.w8(M.FIEF_TO_DAIMYO_MAP + 3, 3)              # Kaga to Honganji (owner 3): his tax is the one capped
         fd = m.fief(8)
         for off, v in [(M.F_MORALE, 50), (M.F_SKILL, 60), (M.F_ARMS, 55), (M.F_HEADER, 1900),
                        (M.F_OUTPUT, 200), (M.F_MEN, 18)]:
@@ -716,6 +719,7 @@ def combat_conquest_check():
         addrs += [(M.FIEF_TO_DAIMYO_MAP + i, 1, f"owner{i}") for i in range(17)]     # every fief: faction transfers
         addrs += [(M.PROVINCE_AI_STATE + i, 1, f"state{i}") for i in range(17)]
         addrs += [(M.FIEF_IS_CAPITAL + i, 1, f"cap{i}") for i in range(17)]
+        addrs += [(M.FIEF_TAX_RATE + i, 1, f"tax{i}") for i in range(17)]
         for off, n in [(M.D_DRIVE, "Dwin"), (M.D_CHARISMA, "Chwin"), (M.D_IQ, "IQwin")]:
             addrs.append((mp.daimyo(1) + off, 1, n))
             addrs.append((mp.daimyo(2) + off, 1, n + "L"))

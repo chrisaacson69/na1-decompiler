@@ -97,13 +97,25 @@ def _shift_lords(m: "M.Memory", winner_d: int, loser_d: int):
         m.w8(loser_d + off, max(0, m.r8(loser_d + off) - 1))
 
 
+def cap_honganji_tax(m: "M.Memory") -> None:
+    """cap_honganji_fief_tax_rate_at_30 $DFBC, at the end of every apply_conquest_outcome ($E1D1): each fief
+    Honganji owns (owner 3 in the 17-fief scenario, 20 in the 50, defender_owner_is_honganji $DB12) has its tax held
+    to 30. No one else's: until 2026-12-01 the sim capped the defending fief at 30 for every owner, won or lost
+    (chapter 21's "conquered daimyo's tax capped at 30"), so every conquest, and every defence we won, cost our
+    tax rate (Suruga 6001, 1567: 55 -> 30 after holding off Hojo). Checked by oracle_vm.combat_conquest_check."""
+    n = m.r16(M.SCENARIO_FIEF_COUNT)
+    key = 3 if n == 17 else 20
+    for i in range(n):
+        if m.fief_owner(i) == key and m.r8(M.FIEF_TAX_RATE + i) > 30:
+            m.w8(M.FIEF_TAX_RATE + i, 30)
+
+
 def _reassign_faction(m: "M.Memory", loser_owner: int, winner_owner: int, winner_state: int):
     n = m.r16(M.SCENARIO_FIEF_COUNT)
     for i in range(n):
         if m.fief_owner(i) == loser_owner:
             m.w8(M.FIEF_TO_DAIMYO_MAP + i, winner_owner)
             m.w8(M.PROVINCE_AI_STATE + i, winner_state)
-            m.w8(M.FIEF_TAX_RATE + i, min(m.r8(M.FIEF_TAX_RATE + i), 30))
 
 
 def _conquest(m, atk, deff, c_men, c_gold, c_rice, a_arms, a_skill, a_mor, rng):
@@ -123,7 +135,7 @@ def _conquest(m, atk, deff, c_men, c_gold, c_rice, a_arms, a_skill, a_mor, rng):
     m.w8(M.FIEF_TO_DAIMYO_MAP + deff, al)
     m.w8(M.PROVINCE_AI_STATE + deff, winner_state)
     m.w8(M.FIEF_IS_CAPITAL + deff, 0)
-    m.w8(M.FIEF_TAX_RATE + deff, min(m.r8(M.FIEF_TAX_RATE + deff), 30))
+    cap_honganji_tax(m)
     _shift_lords(m, m.fief_daimyo(atk), m.fief_daimyo(deff))
     if capital_fell:
         # capital escape ($8F6C): relocate the seat unless a 1/(drive//10) roll hits
@@ -171,6 +183,7 @@ def resolve_siege(m: "M.Memory", rng: random.Random = None):
     else:
         m.w16(fd + M.F_MEN, d_men + c_men // 2)        # defender absorbs half; rest lost
         _shift_lords(m, m.fief_daimyo(deff), m.fief_daimyo(atk))
+        cap_honganji_tax(m)
 
 
 # ===========================================================================
