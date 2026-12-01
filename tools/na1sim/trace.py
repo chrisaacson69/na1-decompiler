@@ -12,6 +12,8 @@ record, at each of the player's turns:
     stage/combine/depot move or send, strike/gate/topped hire, else the reader's season: grow, hire,
     other), and its cheapest target: the men sent to take it and hold it (hold-sized, as #62/#63), the
     line with its own line on top, the shortfall in men, and the gold to close it (hire + the War gold).
+  - the commands the turn actually issued (`cmd`, Spy: give, tax, train, buy/sell rice, hire, grow, build, dam,
+    loan, send, move, assign), so "other" is spelled out;
   - once a season (#123, na1sim.walls.probe): r and every (our fief, enemy neighbour) pair's wall (price,
     safety, ok, header, staging), MIRR, and its line split into win (men to win), send (to hold the prize) and keep.
 The output is one JSON file; the "NA1 Season Stepper" artifact (claude.ai, private) steps through it.
@@ -22,6 +24,67 @@ import json
 from . import long_game as L, expand as X, memmap as M, loader, deaths
 
 FIELDS = (M.F_MEN, M.F_GOLD, M.F_RICE, M.F_WEALTH, M.F_LOYALTY, M.F_TOWN, M.F_OUTPUT, M.F_HEADER, M.F_MORALE)
+
+
+class Spy:
+    """The commands a player turn actually issued (Chris, 2026-12-01: *too many "other" commands; spell them
+    out*). The command primitives are wrapped where every caller looks them up (vmprims as P, policy, expand),
+    and a call counts only while the player's turn is running and no forecast.held is open (the pricing and
+    the forecasts run the same primitives on a board they throw away). -> `cmd`: the turn's commands as text."""
+
+    def __init__(self):
+        from . import forecast, policy, vmprims as P
+        self.on, self.depth, self.log, self.undo = False, 0, [], []
+        o_held = forecast.held
+
+        import contextlib
+
+        @contextlib.contextmanager
+        def held(m):
+            self.depth += 1
+            try:
+                with o_held(m) as x:
+                    yield x
+            finally:
+                self.depth -= 1
+        self._patch(forecast, "held", held)
+        name = lambda m, j: (getattr(self, "names", None) or {}).get(j, str(j))
+        give = lambda m, to_p, gold, amount: f"give {amount} {'gold' if gold else 'rice'} to {'peasants' if to_p else 'men'}"
+        self._spy(P, "driver_give", give, ok=lambda r: r)
+        self._spy(P, "driver_train", lambda m: "train", ok=lambda r: r)
+        self._spy(P, "driver_assign", lambda m, i, split: f"assign {list(split)}", ok=lambda r: r)
+        self._spy(P, "effect_sell_rice_for_gold", lambda m, rice: f"sell {rice} rice")
+        self._spy(P, "effect_buy_rice", lambda m, f, amount: f"buy rice ({amount} gold)")
+        self._spy(P, "effect_hire_men", lambda m, f, amount: f"hire {amount}", ok=lambda r: r)
+        self._spy(P, "effect_grow", lambda m, f, amount: f"grow {amount}")
+        self._spy(P, "effect_build", lambda m, f, amount: f"build {amount}")
+        self._spy(P, "effect_dam", lambda m, f: "dam")
+        self._spy(policy, "set_tax", lambda m, i, t: f"tax {m.r8(M.FIEF_TAX_RATE + i)} to {t}")
+        self._spy(policy, "take_loan", lambda m, i, amount=None: "loan", ok=lambda r: r)
+        self._spy(X, "send", lambda m, s, d, rice, gold: f"send {rice} rice {gold} gold to {name(m, d)}", ok=lambda r: any(r))
+        self._spy(X, "player_war", lambda m, i, t, men, rice, led=False, rng=None, fought=None:
+                  f"attack {name(m, t)} with {men}")
+        self._spy(X, "move_men", lambda m, s, d, men, lead=False: f"move {men} men to {name(m, d)}", ok=lambda r: r)
+
+    def _patch(self, mod, attr, fn):
+        self.undo.append((mod, attr, getattr(mod, attr)))
+        setattr(mod, attr, fn)
+
+    def _spy(self, mod, attr, say, ok=lambda r: True):
+        orig = getattr(mod, attr)
+
+        def wrapped(*a, **k):
+            live = self.on and not self.depth
+            text = say(*a, **k) if live else None     # read before the call (the tax shows its old rate)
+            r = orig(*a, **k)
+            if live:
+                self.log.append(text if ok(r) else text + " (refused)")
+            return r
+        self._patch(mod, attr, wrapped)
+
+    def close(self):
+        for mod, attr, fn in reversed(self.undo):
+            setattr(mod, attr, fn)
 
 
 def _board(m):
@@ -116,6 +179,8 @@ def record(job):
     seasons = []
     cur = {}
     orig = X.expand_policy
+    spy = Spy()
+    spy.names = {p.idx: getattr(p, "name", str(p.idx)) for p in loader.load_provinces()}
 
     def lens():
         return dict(attack=len(X.LOG), assign=len(X.ASSIGNS), stage=sum(1 for e in X.STAGE_LOG if e[2] in ("move", "send", "hire")),
@@ -144,7 +209,12 @@ def record(job):
             info["warcap"] = X.war_cap(m, idx)
         l0 = lens()
         nconq = len(X.CONQ)
-        orig(m, idx, rng)
+        spy.on, spy.log = True, []
+        try:
+            orig(m, idx, rng)
+        finally:
+            spy.on = False
+        info["cmd"] = "; ".join(spy.log) or "nothing"
         f1 = [m.r16(f + k) for k in FIELDS]
         act, _ = _act(l0, lens(), f0, f1)
         info["act"] = act
@@ -171,6 +241,7 @@ def record(job):
         res = L.one(job)
     finally:
         X.expand_policy = orig
+        spy.close()
     return res, seasons
 
 

@@ -85,7 +85,7 @@ tbody tr { cursor: pointer; }
       <span><i class="sw" style="background:var(--hire)"></i>hire</span>
       <span><i class="sw" style="background:var(--move)"></i>move / send</span>
       <span><i class="sw" style="background:var(--attack)"></i>attack</span>
-      <span><i class="sw" style="background:var(--other)"></i>other</span>
+      <span><i class="sw" style="background:var(--other)"></i>other (train, give to the men, tax, send, move; spelled out in the ledger, refused commands in red)</span>
       <span>Rival clans: muted tints. Top strip: whole empire SAFE (green) or not (amber). A red tick above a cell: that fief was COMING.</span>
     </div>
     <div class="scroll" style="margin-top:12px"><canvas id="men"></canvas></div>
@@ -194,6 +194,10 @@ function cmd(t) {
   if (t.act === 'attack' && t.war) return `attack ${G.names[t.war.tgt]} with ${t.war.men}: ${t.war.won ? 'won, ' + t.war.prize : 'lost'}`;
   let s = t.act + (t.tag ? ' (' + t.tag + ')' : '');
   if (t.to !== undefined && t.to !== null) s += ' to ' + G.names[t.to];
+  if (t.cmd) {                                // the commands the turn issued (trace's Spy); refused ones in red
+    const said = t.cmd.split('; ').map(c => c.endsWith('(refused)') ? `<span class="short">${c}</span>` : c).join('; ');
+    s = t.act === 'other' ? said : `${s}: ${said}`;
+  }
   return s;
 }
 function blockText(t) {
