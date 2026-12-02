@@ -48,6 +48,15 @@ class Spy:
             finally:
                 self.depth -= 1
         self._patch(forecast, "held", held)
+        o_after = policy.harvest_after             # snapshots memory itself (not forecast.held): its trial
+
+        def harvest_after(*a, **k):                # rice buys are asks, not commands (Mikawa 7001, Fall 1561)
+            self.depth += 1
+            try:
+                return o_after(*a, **k)
+            finally:
+                self.depth -= 1
+        self._patch(policy, "harvest_after", harvest_after)
         name = lambda m, j: (getattr(self, "names", None) or {}).get(j, str(j))
         give = lambda m, to_p, gold, amount: f"give {amount} {'gold' if gold else 'rice'} to {'peasants' if to_p else 'men'}"
         self._spy(P, "driver_give", give, ok=lambda r: r)
