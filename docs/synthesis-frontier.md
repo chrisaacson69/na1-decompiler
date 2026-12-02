@@ -91,6 +91,18 @@ Scenario-start values in `17Diamyo.txt`; the strongest assassins by the entry-#1
 
 ## Ledger (newest first)
 
+### #126 — The Fall hire budgeted to the threat: the men are strike capital, not only insurance (Chris, 2026-12-02)
+
+Chris: *fall-hire should not kill growth unless we spend too much gold on it; maybe a Fall hire leaves no gold for the peasants; budget the buy properly.* #114's `fall_hire` hires the whole gap to the fief's own line (`own_need`). Budgeted (`FALL_BUDGET`, raced and removed): the fewest men at which the AI's own war choice (`aimed_state`, with the look-ahead) reads **1** SAFE / **2** not COMING; the gold left waits for the next turn's gift; the old gap when no affordable hire reaches it.
+
+| `--preset best` (#124), seeds 6000-6019 + 7000-7019, 4 dice streams | won | vs #124 | old age | invaded after year 1 | 2nd fief |
+|---|---|---|---|---|---|
+| #124 (the whole gap) | 1,587 of 1,920 | | 105 | 69 | |
+| 1: to SAFE | 1,560 | −27, z −2.0 (−16, −11) | 135 | 71 | −0.18 years (z −3.6) |
+| 2: out of COMING | 1,507 | **−80, z −4.9** (−35, −45) | 149 | 103 | −0.06 (z −1.1) |
+
+The gold saved reaches the economy (the second fief a little sooner) and the game still slows: old age rises by 30-44, so the later conquests come later. The men the whole-gap hire buys stand ready when an attack line opens; a hire priced as defence alone undervalues them, and "not COMING" also leaves a fief that one neighbour's hire turns COMING (later invasions 69 → 103). Any calculated hire (Chris: *this should be predictable; can it not be calculated?*) has to price the men as both: the defence they buy and the next strike's line they fill.
+
 ### #125 — The first turn under a COMING neighbour: hire, tax on T2 (Chris, 2026-12-02; kept, off)
 
 Chris, stepping Musashi 7000 (the #124 player): COMING from the first turn, it raised the tax 20 → 51 and was taken that Spring by Takeda, 107 men against 19. #87's threat-first hire reads the old share-and-budget threat, not #113's aim, so it did not fire. **It was a dogpile:** the attack log shows two attacks that Spring, the first (share 54, 55 committed) won by us at the cost of 70 → 19 men, and Takeda then picked a 19-man fief at an 89% share (the turn-order cascade of #114, on turn 1); no hire buys 107 men. Musashi was invaded on 9 of seeds 7000-7019, nearly all in year 1. `expand.T1_HIRE` (`@expand.T1_HIRE=1` in `na1sim.dicerace`; off): on the first turn (Spring 1560) a fief COMING by `aimed_state` hires with all its gold; the tax waits for the second turn; searched openings (Noto) are untouched.
