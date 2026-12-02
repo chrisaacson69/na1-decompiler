@@ -91,6 +91,24 @@ Scenario-start values in `17Diamyo.txt`; the strongest assassins by the entry-#1
 
 ## Ledger (newest first)
 
+### #124 — The tax bug, and the Summer rice by the AI's aim: 80% → 82% (Chris, 2026-12-01)
+
+Chris, stepping through Suruga 6001 (now that `na1sim.trace` spells out each command, `Spy`): *in Spring 1567 it says tax from 30 to 55: what happened?* **A sim bug.** In Winter 1566 Suruga held off Hojo, and the won defence reset its tax to 30. `apply_conquest_outcome` $E03C ends in `cap_honganji_fief_tax_rate_at_30` $DFBC, which holds only the fiefs Honganji owns (owner 3, `defender_owner_is_honganji` $DB12) at 30. The sim capped the defending fief for every owner, won or lost, in the tactical path, the off-screen resolver and the faction handover (chapter 21's stale line), so every conquest and every won defence cost the player its tax and the turns, loyalty and charisma to raise it again. `game.cap_honganji_tax`; `oracle_vm.combat_conquest_check` now compares every fief's tax (MISMATCH tax8 in all six cases before, MATCH after; `oracle_vm` 21/21). **Every result before #124 was measured with the bug in.** The fixed baseline: **768 of 960** against 736 on the same boards and dice (seeds 6000-6019, 4 streams; +32, z +2.6; old age 105 → 74).
+
+Chris's three opening points from the same game: **A**, the tax raised 20 → 53 (loyalty held at the cliff) and spent the next turn on 53 → 55; straight to the cap in one raise: 769 (+1, z +0.1), dropped. **B**, the Summer rice (Suruga gave 0 / 8 / 43 / 60 / 0 of 64 / 111 / 146 / 193 / 132 rice in its first five Summers, SAFE in four): *if you are SAFE you can give the Summer rice down to 1; if hunted you have to match men; we can calculate it.* `reaction.SUMMER_AIM` (`--summer-aim`): a fief SAFE by `expand.aimed_state` (the AI's own war choice, now and after the look-ahead, which harvests first in Summer) keeps only the least rice at which it still reads SAFE, and this Fall's upkeep, not a year's; a fief that is not SAFE keeps the shield's (mode 6) amount. **C**, the Fall order (gift in the Fall, hire in Winter; a neighbour fresh from its Fall hire attacks in Winter): the closest existing rule, #114's `--fall-hire`.
+
+| `--preset best`, 12 starts, 4 dice streams | won | vs fixed baseline | 2nd fief (year) | invaded | old age |
+|---|---|---|---|---|---|
+| fixed baseline, seeds 6000-6019 | 768 | | 9.57 | 108 | 74 |
+| B | 785 | +17, z +1.5 | **9.05** | 108 | 61 |
+| C | 777 | +9, z +1.0 | 9.76 | 95 | 79 |
+| A + B + C | 789 | +21, z +1.7 | 9.16 | 103 | 60 |
+| fixed baseline, seeds 7000-7019 | 756 | | | 123 | 74 |
+| B | 769 | +13, z +1.4 | | 128 | 58 |
+| **B + C** | **788** | **+32, z +3.1** | | 117 | 49 |
+
+B over both sets: +30 of 1,920 (z +2.0), the second fief **0.50 years sooner** (paired, z −9.1). C defends (later invasions 39 → 28) and costs tempo (the second fief +0.15 years, z +2.5), because it hires the whole gap to the fief's own line and leaves no gold for the peasants (Chris: *budget the hire properly*; next). **Promoted: `--preset best` adds `--summer-aim 1 --fall-hire 1`** (82% on seeds 7000-7019); the preset reproduces the raced B + C arm game for game, and with both flags at 0 the fixed baseline. `na1sim.dicerace` arms may set module flags (`@module.ATTR=VALUE`). Also seen stepping: 588 of the 16 stepper games' 5,728 player turns were a Train refused for no men (empty interior fiefs), open.
+
 ### #123 — What stops expansion: the price wall, and behind it the line (Chris, 2026-12-01)
 
 Chris: *the main question is whether we are pricing invasion against growth properly, or if such a thing is possible; picking max MIRR is completing in the shortest time, so it is the lever against old age; the enemy growth rate is the interest, the pace of the game; the goal is to beat it.* **The pace** (`traces/fork/pace.py`, 36 games): enemy neighbours' men grow 3.6 / 3.9 / 2.5% a year (pooled, at 1 / 2-5 / 6+ fiefs), our harvest 30 / 12 / 9%, and r (MIRR's finance, reinvestment and terminal rate: the best small gift's IRR anywhere in the empire) 97 / 73 / 66% a year; at r = 0.15 a season a fief's income forever is worth 1.34 years of it. **The pace as the terminal discount** (lasting income at 4% a year, or for the lord's years left; `expand.PACE`, removed): 724 and 729 of 960 against the baseline's 736 (z −1.1, −0.65; the second fief 9.71, 9.72 against 9.64). A common rate rescales a gift's terminal value and a conquest's alike, so the ranking held.

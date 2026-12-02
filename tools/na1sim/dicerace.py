@@ -11,6 +11,7 @@ from the seed) and reseeds the play rng and the machine rng from d.
 From tools/:
   py -3.14 -m na1sim.dicerace OUT.jsonl --seeds 6000:20 --dice 4 --arm base= --arm r3="--mirr-risk 3"
   py -3.14 -m na1sim.dicerace OUT.jsonl --report [--vs base]
+An arm may set module flags with @module.ATTR=VALUE (e.g. "@reaction.SUMMER_AIM=1"), restored before every game.
 Every arm gets --skill 2 --preset best first (an arm's own flags override, the preset keeps an explicit 0).
 Rows (one per game) are appended, so a run resumes; --report reads them.
 """
@@ -50,11 +51,30 @@ def run(t):
         _init()
     _st["d"] = d
     from . import long_game as L
-    a = L.parser().parse_args([str(f), "1", "70"] + BASE + shlex.split(flags))
+    toks = shlex.split(flags)
+    _set([t[1:] for t in toks if t.startswith("@")])
+    a = L.parser().parse_args([str(f), "1", "70"] + BASE + [t for t in toks if not t.startswith("@")])
     job = list(L.jobs_from(a)[0])
     job[1] = s
     r = L.one(tuple(job))
     return dict(arm=name, flags=flags, d=d, f=f, s=s, won=any(y[1] == y[2] for y in r[3]), fatal=r[2], yr=r[3])
+
+
+_DEFAULTS = {}
+
+
+def _set(sets):
+    """@module.ATTR=VALUE settings for an experiment's module flags (no long_game argument needed); every flag
+    an arm has ever set is put back to its default first, since a pool worker runs many arms' games."""
+    import importlib
+    for (mod, attr), v in _DEFAULTS.items():
+        setattr(importlib.import_module("na1sim." + mod), attr, v)
+    for kv in sets:
+        key, val = kv.split("=", 1)
+        mod, attr = key.rsplit(".", 1)
+        m = importlib.import_module("na1sim." + mod)
+        _DEFAULTS.setdefault((mod, attr), getattr(m, attr))
+        setattr(m, attr, type(_DEFAULTS[(mod, attr)])(int(val)) if isinstance(_DEFAULTS[(mod, attr)], (bool, int)) else val)
 
 
 def cause(g):

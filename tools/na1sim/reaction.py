@@ -310,6 +310,32 @@ def reader_policy(m, idx, rng):
     economy(m, idx)                                                                     # 4
 
 
+# Summer rice by the AI's own aim (Chris, 2026-12-01, stepping through Suruga 6001: *if you are SAFE you can give the
+# Summer rice down to 1; if hunted you have to match men*; and the case that made the shield: *we gave in Summer, the
+# harvest was low, a neighbour bought men, it went HUNTED and the low rice made it COMING; but we can calculate it*).
+# The shield (mode 6) keeps rice so min(rice, men) stays over every unmoved neighbour's share line, and then a year's
+# upkeep beyond this Fall's: Suruga 6001 gave 0 / 8 / 43 / 60 / 0 of 64 / 111 / 146 / 193 / 132 rice in its first five
+# Summers, SAFE in four. SUMMER_AIM: a fief SAFE by expand.aimed_state (the AI's own war choice, now and after the
+# look-ahead, which runs the harvest first in Summer) keeps only the least rice at which it still reads SAFE, and
+# this Fall's upkeep; a fief that is not SAFE keeps the shield's amount.
+SUMMER_AIM = False
+
+
+def summer_aim_keep(m, idx, rice, keep):
+    from . import expand as X, forecast, memmap as M
+    if X.aimed_state(m, idx) != X.SAFE:
+        return keep
+    f = m.fief(idx)
+    lo, hi = 1, rice                            # the least rice that still reads SAFE (more rice is never less safe)
+    while lo < hi:
+        mid = (lo + hi) // 2
+        with forecast.held(m):
+            m.w16(f + M.F_RICE, mid)
+            ok = X.aimed_state(m, idx) == X.SAFE
+        lo, hi = (lo, mid) if ok else (mid + 1, hi)
+    return lo
+
+
 def economy(m, idx):
     """reader_policy's step 4, shared with ev.ev_policy: tax to 55 as loyalty bears it; Summer gives
     the rice above what the upkeep keeps (above the men while hunted), Spring gives the gold, else train."""
@@ -363,7 +389,11 @@ def economy(m, idx):
             acted = getattr(m, "acted", ())
             keep = min(men, max([m.fief_men_if_provisioned(n) * 52 // 48 + 1
                                  for n in enemy_neighbours(m, idx) if n not in acted] or [0]))
-        keep = max(keep, rice - max(0, policy._rice_slack(m, idx, False, sustain=True)))
+        if SUMMER_AIM:
+            keep = summer_aim_keep(m, idx, rice, keep)
+            keep = max(keep, rice - max(0, policy._rice_slack(m, idx, False)))     # this Fall's upkeep only
+        else:
+            keep = max(keep, rice - max(0, policy._rice_slack(m, idx, False, sustain=True)))
         if rice > keep + 1 and not (EMPTY_MORALE and capped and not men):   # no men to give the rice to
             (policy.give_men if capped else policy.give_peasants)(m, idx, rice - keep - 1)
             return
