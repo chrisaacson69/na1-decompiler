@@ -91,6 +91,17 @@ Scenario-start values in `17Diamyo.txt`; the strongest assassins by the entry-#1
 
 ## Ledger (newest first)
 
+### #125 — The first turn under a COMING neighbour: hire, tax on T2 (Chris, 2026-12-02; kept, off)
+
+Chris, stepping Musashi 7000 (the #124 player): COMING from the first turn, it raised the tax 20 → 51 and was taken that Spring by Takeda, 107 men against 19. #87's threat-first hire reads the old share-and-budget threat, not #113's aim, so it did not fire. **It was a dogpile:** the attack log shows two attacks that Spring, the first (share 54, 55 committed) won by us at the cost of 70 → 19 men, and Takeda then picked a 19-man fief at an 89% share (the turn-order cascade of #114, on turn 1); no hire buys 107 men. Musashi was invaded on 9 of seeds 7000-7019, nearly all in year 1. `expand.T1_HIRE` (`@expand.T1_HIRE=1` in `na1sim.dicerace`; off): on the first turn (Spring 1560) a fief COMING by `aimed_state` hires with all its gold; the tax waits for the second turn; searched openings (Noto) are untouched.
+
+| `--preset best` (#124), 12 starts, 4 dice streams | won | vs #124 | year-1 invasions |
+|---|---|---|---|
+| #124, seeds 6000-6019 + 7000-7019 | 1,587 of 1,920 (82.7%) | | 144 |
+| + T1_HIRE | 1,594 | +7, z +1.0 (+3 and +4 on the two sets) | 131 |
+
+229 games changed (Musashi 107, Echigo 56). Echigo's −3 (Chris: *the easiest fief to defend; maybe the hire leaves too many men to upkeep after a win*) is a hire of 1-8 men on its first-turn gold; 46 of its 56 changed games are wins either way, and the 9 that flip go both ways (3 saved; 3 old age at year 41, 2 revolts, 1 year-2 invasion), so it reads as the dice after a small change. Without Echigo +10 (z +1.6), an exclusion chosen after the fact. Kept off, to combine with whatever else turns a first-turn survivor into a win.
+
 ### #124 — The tax bug, and the Summer rice by the AI's aim: 80% → 82% (Chris, 2026-12-01)
 
 Chris, stepping through Suruga 6001 (now that `na1sim.trace` spells out each command, `Spy`): *in Spring 1567 it says tax from 30 to 55: what happened?* **A sim bug.** In Winter 1566 Suruga held off Hojo, and the won defence reset its tax to 30. `apply_conquest_outcome` $E03C ends in `cap_honganji_fief_tax_rate_at_30` $DFBC, which holds only the fiefs Honganji owns (owner 3, `defender_owner_is_honganji` $DB12) at 30. The sim capped the defending fief for every owner, won or lost, in the tactical path, the off-screen resolver and the faction handover (chapter 21's stale line), so every conquest and every won defence cost the player its tax and the turns, loyalty and charisma to raise it again. `game.cap_honganji_tax`; `oracle_vm.combat_conquest_check` now compares every fief's tax (MISMATCH tax8 in all six cases before, MATCH after; `oracle_vm` 21/21). **Every result before #124 was measured with the bug in.** The fixed baseline: **768 of 960** against 736 on the same boards and dice (seeds 6000-6019, 4 streams; +32, z +2.6; old age 105 → 74).

@@ -3295,6 +3295,29 @@ def cascade(m, idx):
     return False
 
 
+# The first turn under a COMING neighbour (Chris, 2026-12-02, Musashi 7000: COMING from the first turn, it raised the tax
+# 20 -> 51 and was taken that season by Takeda, 107 men against 19; Hojo was invaded on 9 of seeds 7000-7019, nearly all
+# in year 1). #87's threat-first hire reads the old share-and-budget threat, not #113's aim, so it did not fire. T1_HIRE:
+# on the player's first turn (Spring 1560), a fief COMING by the AI's own war choice hires with all its gold; the tax
+# waits for the second turn. Starts with a searched opening (long_game.OPENINGS, Noto) play that instead.
+T1_HIRE = False
+
+
+def t1_hire(m, idx):
+    from . import policy
+    if m.r16(M.CURRENT_GAME_YEAR) != 1560 or m.season != 0 or len(owned(m, m.fief_owner(idx))) != 1:
+        return False
+    gold = m.r16(m.fief(idx) + M.F_GOLD)
+    if gold <= 1 or aimed_state(m, idx) != COMING:
+        return False
+    men = m.r16(m.fief(idx) + M.F_MEN)
+    policy.hire_men(m, idx, gold - 1)
+    if m.r16(m.fief(idx) + M.F_MEN) > men:
+        HIRES.append((m.r16(M.CURRENT_GAME_YEAR), m.season, idx, "t1"))
+        return True
+    return False
+
+
 def expand_policy(m, idx, rng):
     """Attack when a move keeps everything SAFE; else, once the economy has topped out, buy men with
     half the gold (Chris: when wealth tops out, buy men; the other half pays the War command's gold
@@ -3302,6 +3325,8 @@ def expand_policy(m, idx, rng):
     from . import policy
     if STRIKE:
         record_men(m)
+    if T1_HIRE and t1_hire(m, idx):
+        return
     if PLANNER:
         pm = plan_move(m, idx, rng)
         if pm:
