@@ -3200,6 +3200,32 @@ def rice_sell(m, idx):
 FALL_HIRE = False
 
 
+# Men before rice in the Fall (Chris, 2026-12-02, Mikawa 7001: Fall 1561 bought rice for the hire, Winter hired to 82 men
+# and read SAFE; *if 82 men is enough to be SAFE, that is the better Fall buy, as the rice gate does not matter; it frees
+# turns to gift gold, train and give the Summer rice*). Fall's harvest and upkeep are paid before the Fall turns, so rice
+# short of the men only weakens the gate (min(rice, men)) and next year's upkeep, which the Summer rice step buys.
+# FALL_MEN_FIRST: when the rice cannot feed the hire, hire the men now (rice as it is) if that reads SAFE by the AI's own
+# war choice (aimed_state, with the look-ahead); else the rice first, as before.
+FALL_MEN_FIRST = False
+
+
+def fall_men_first(m, idx, men, want, gold):
+    from . import policy
+    f = m.fief(idx)
+    rate = (m.r16(M.GOLD_MEN_HIRE_RATE) or 50) / 10
+    n = min(want, int((gold - 1) / rate))
+    if n < 1:
+        return False
+    with forecast.held(m):
+        m.w16(f + M.F_MEN, men + n)
+        if aimed_state(m, idx) != SAFE:
+            return False
+    if policy._hire_up_to(m, idx, men + n):
+        HIRES.append((m.r16(M.CURRENT_GAME_YEAR), m.season, idx, "fall-men-first"))
+        return True
+    return False
+
+
 def fall_hire(m, idx):
     from . import policy
     if m.season != 2 or fief_state(m, idx) == SAFE:
@@ -3211,6 +3237,8 @@ def fall_hire(m, idx):
         return False
     want = need - men
     room = _feedable(m, idx)
+    if FALL_MEN_FIRST and room < want and fall_men_first(m, idx, men, want, gold):
+        return True
     if room < want and policy.buy_rice_to(m, idx, lambda s: policy._rice_slack(m, idx, False, s, sustain=True) - want):
         LADDER_LOG.append((m.r16(M.CURRENT_GAME_YEAR), m.season, idx, "fall-rice"))
         return True

@@ -91,6 +91,12 @@ Scenario-start values in `17Diamyo.txt`; the strongest assassins by the entry-#1
 
 ## Ledger (newest first)
 
+### #127 — Men before rice in the Fall; and a won game that was only the dice (Chris, 2026-12-02)
+
+Chris, stepping Mikawa 7001 (the #124 player): *Fall 1561 bought rice, Winter hired to 82 men and read SAFE; if 82 men is enough to be SAFE, that is the better Fall buy, as the rice gate does not matter.* `fall_hire` buys the rice first when the rice cannot feed the hire, and hires a turn later. Fall's harvest and upkeep are paid before the Fall turns, so the rice only weakens the gate (min(rice, men)) and next year's upkeep. `expand.FALL_MEN_FIRST` (off): hire now, rice as it is, if that reads SAFE by `aimed_state`; else the rice first. Race (seeds 6000-6019 + 7000-7019, 4 streams): **1,595 of 1,920** against #124's 1,587 (+8, z +1.3; +4 on each set; 147 games changed), later invasions 69 → 61, the second fief unchanged (+0.02 years).
+
+The same game, two lessons in reading one board. **The loss:** Spring 1566 a second plague (106 → 58 men) before anyone moved, then Oda's 38 (morale 221, skill 852, arms 85; 60% in his commander's unit) killed our lord's unit (outcome 5), our 58 split 20/20/20/20/20. On the same dice, Winter 1565's Train spent on Assign 100/0 (30 gold) holds the battle (outcome 6) and the game is won; from that Winter on 8 other dice streams Train and Assign each win 7 of 8 (the plague and the attack together are rare), so the Assign is priced out by staying SAFE, as Chris expected. **The win under men-first:** the rule fired once (Fall 1561), and the different command drew different rolls: the 1566 plague never came. A board that flips says nothing about the rule; the race does. The trace's command log showed eight rice buys in Fall 1561: `harvest_after`'s trial buys (it snapshots memory itself, not `forecast.held`), now ignored; one buy was made.
+
 ### #126 — The Fall hire budgeted to the threat: the men are strike capital, not only insurance (Chris, 2026-12-02)
 
 Chris: *fall-hire should not kill growth unless we spend too much gold on it; maybe a Fall hire leaves no gold for the peasants; budget the buy properly.* #114's `fall_hire` hires the whole gap to the fief's own line (`own_need`). Budgeted (`FALL_BUDGET`, raced and removed): the fewest men at which the AI's own war choice (`aimed_state`, with the look-ahead) reads **1** SAFE / **2** not COMING; the gold left waits for the next turn's gift; the old gap when no affordable hire reaches it.
