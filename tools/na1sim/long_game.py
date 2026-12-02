@@ -167,6 +167,8 @@ def one(job):
     X.CASCADE = bool(len(job) > 76 and job[76])                              # #116
     X.MIRR_RISK = int(job[77]) if len(job) > 77 and job[77] else 0           # #118: 1 base, +2 attack rival, +4 size hazard
     reaction.SUMMER_AIM = bool(len(job) > 78 and job[78])                    # #124: Summer rice by the AI's own aim
+    X.T1_HIRE = bool(len(job) > 79 and job[79])                              # #125/#128: a COMING first turn hires
+    X.FALL_MEN_FIRST = bool(len(job) > 80 and job[80])                       # #127/#128: the Fall hire before its rice
     X.FLEE_ON = bool(len(job) > 60 and job[60])
     X.RISK_HIRE_LOG.clear()
     X.CASCADE_LOG.clear()
@@ -304,6 +306,8 @@ def parser():
     ap.add_argument("--loss", type=int, help="1: an attack's MIRR weights the losing branch by the battle lab's odds (#71)")
     ap.add_argument("--hub", type=int, help="W: an attack also counts the rise in the AI's army bill, at W%% of the hire rate (#71)")
     ap.add_argument("--coord", type=int, help="1: an attack that leaves a fief past the gate is accepted if unacted fiefs can Move men in this season; 2: also attack the threat (#76)")
+    ap.add_argument("--t1-hire", type=int, help="1: on the first turn a fief COMING by the AI's own aim hires with all its gold; the tax waits (#125)")
+    ap.add_argument("--fall-men-first", type=int, help="1: the Fall hire hires before buying its rice when that reads SAFE (#127)")
     ap.add_argument("--summer-aim", type=int, help="1: a SAFE fief (the AI's own war choice, look-ahead) gives the Summer rice down to the least that keeps it SAFE, keeping this Fall's upkeep (#124)")
     ap.add_argument("--mirr-risk", type=int, help="1: MIRR prices risk: survival-weighted gifts, and the hire toward the line as an option (#118); +2: the hire's rival includes the best attack line; +4: hazard by empire size")
     ap.add_argument("--cascade", type=int, help="1: a fief aimed at by an enemy yet to move this season, short of its line, is reinforced first (Move if adjacent, else Send gold) (#116)")
@@ -369,7 +373,8 @@ def jobs_from(a):
                          flee=1,                                 # #99: the capital's lord Flees when outmatched
                          tax_min_step=5,                         # #101: no two-point tax creep
                          aim=4,                                  # #113: the states off the AI's own war choice, look-ahead
-                         summer_aim=1, fall_hire=1).items():     # #124: Summer rice by the AI's aim; the flagged Fall hire
+                         summer_aim=1, fall_hire=1,              # #124: Summer rice by the AI's aim; the flagged Fall hire
+                         t1_hire=1, fall_men_first=1).items():   # #128: the COMING first turn hires; men before rice
             if getattr(a, k) is None or (k == "strike" and not a.strike):   # a flag given, even 0, is kept
                 # (--aim 0 replays #101); --strike defaults to 0, not None
                 setattr(a, k, v)
@@ -377,7 +382,7 @@ def jobs_from(a):
     jobs = [(f, s, a.years, a.topped, a.war_at, a.fought, a.need, a.merchant, a.skill, a.ev, a.gate_hire,
              a.pocket, a.pocket_strict, a.staging,
              [int(x) for x in a.line.split(',') if x], a.strike, a.strike_share,
-             a.hold, tuple(a.tol.split(",")) if a.tol else None, a.keep_q, a.combine, a.stage, a.capital_first, a.capital_guard, a.secure, a.ladder, a.empire, a.empire_attack, a.mirr, a.hold_all, a.rescue, a.loss, a.hub, a.empty_morale, a.donor_mirr, a.mirr_turns, a.hire_move, a.safety_donors, a.local_gate, a.assign_ahead, a.coord, a.coord_min, a.coord_margin, a.coord_wall, a.dump, a.waves, a.plan, a.rice_days, a.rice_logistics, a.morale_guard, a.shield, a.threat_first, a.clamp_spend, a.siege, a.shield_line, a.capital_min, a.prize_tax, a.risk, a.capital_need, a.striker_morale, a.flee, a.burn, a.recover, a.def_assign, a.tax_min_step, a.threat_coming, a.tax_jump, a.opening, a.keep_excl_t, a.march_safety, a.rice_sell, a.secure_first, a.aim, a.aim_min, a.fall_hire, a.gift_reserve, a.cascade, a.mirr_risk, a.summer_aim)
+             a.hold, tuple(a.tol.split(",")) if a.tol else None, a.keep_q, a.combine, a.stage, a.capital_first, a.capital_guard, a.secure, a.ladder, a.empire, a.empire_attack, a.mirr, a.hold_all, a.rescue, a.loss, a.hub, a.empty_morale, a.donor_mirr, a.mirr_turns, a.hire_move, a.safety_donors, a.local_gate, a.assign_ahead, a.coord, a.coord_min, a.coord_margin, a.coord_wall, a.dump, a.waves, a.plan, a.rice_days, a.rice_logistics, a.morale_guard, a.shield, a.threat_first, a.clamp_spend, a.siege, a.shield_line, a.capital_min, a.prize_tax, a.risk, a.capital_need, a.striker_morale, a.flee, a.burn, a.recover, a.def_assign, a.tax_min_step, a.threat_coming, a.tax_jump, a.opening, a.keep_excl_t, a.march_safety, a.rice_sell, a.secure_first, a.aim, a.aim_min, a.fall_hire, a.gift_reserve, a.cascade, a.mirr_risk, a.summer_aim, a.t1_hire, a.fall_men_first)
             for f in fiefs for s in range(a.first, a.first + a.seeds)]
     return jobs
 
