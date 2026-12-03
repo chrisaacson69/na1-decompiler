@@ -91,6 +91,28 @@ Scenario-start values in `17Diamyo.txt`; the strongest assassins by the entry-#1
 
 ## Ledger (newest first)
 
+### #130 — The logistics ceiling, and a capital at output 0: the recovery rung promoted (Chris, 2026-12-02)
+
+Chris: *logistics will close the games we do not win early; required was larger than cap, so we never chipped at a fief by attrition; send everything from a fief and refill it before anyone can use the empty fief (turn order); grind even at 10:1; graph theory (Shinano, once it has Echigo and Musashi, takes Echizen or Suruga with no new front).* (#62: a lost attack feeds the defender nothing if it goes in 100/0, so grinding is possible.) **The ceiling** (`traces/fork/logistics.py`, the #128 player, seeds 7000-7019, stock dice; war seasons with 2+ fiefs; optimistic, every Move and Send landing in time): the best (our fief, enemy neighbour) pair classed **A** men(S) + its owned neighbours' spare ≥ send + keep; **B** ≥ send only (strike, then refill S); **W** our fiefs bordering T together ≥ win (waves); **C** ≥ win only; **D** a season's hire at S reaches A; **E** none.
+
+| games | fiefs | A (attacked) | B (attacked) | C | D + E |
+|---|---|---|---|---|---|
+| won (203) | 2-5 / 6-10 / 11+ | 31% (47%) / 54% (53%) / 74% (61%) | 49% (20%) / 34% (27%) / 19% (27%) | 14 / 8 / 3% | 6 / 4 / 3% |
+| old age (10) | 2-5 / 6-10 / 11+ | 20% (45%) / 62% (39%) / 90% (34%) | 64% (13%) / 33% (15%) / 8% | 6 / 3 / 0% | 9 / 1 / 1% |
+
+W is ~0 (one of our fiefs borders the best target); D and E are rare. **In 9 of the 10 old-age games the longest spell without an attack is mostly B: the men to win and hold are in reach, the striker's own keep on top is not** (Takeda 7009: win 69, keep 368, 425 in reach; Suruga 7019, 33 war seasons: send 779, keep 456, 873 in reach): Chris's empty-and-refill.
+
+**The tenth, Hida 7019: 78 war seasons (1586-1612) in class A at 10-13 fiefs, no attack.** Every attack failed `capital_ok`: the capital, Hida, held about 120 men under a line of 343-729 for 25 years. Its output fell 52 → 0 in seven events (typhoons 1561, 1569, 1586; plagues 1564 twice, 1571, 1580; dams 61 cover only the typhoons, and near 0 the rounding takes the rest, 1 × 90% = 0) while loyalty and wealth sat at the 1,820 cap and no turn Grew it; at 0 the cartridge wiped both, and every capital turn after was a gift to the peasants refused for no output; 60 gold a Winter could not pay the upkeep (386 → 120 men). Chris: *we do not notice when a fief gets hammered economically until it is too late; early, they do not expand; later, they stall.* #98's recovery rung (`--recover 1`: an output-0 fief Grows first, donors fund it through the ledger) against an output floor (`OUTPUT_FLOOR` N: a fief under N output Grows first; raced and removed):
+
+| `--preset best` (#128), seeds 6000-6019 + 7000-7019, 4 streams | won | vs #128 | games changed | old age |
+|---|---|---|---|---|
+| #128 | 1,603 of 1,920 | | | 109 |
+| **recovery rung** | **1,610** | **+7, z +2.7** (+3, +4) | 26 | 104 |
+| floor 10 | 1,599 | −4, z −0.6 | 453 | 116 |
+| floor 20 | 1,586 | −17, z −1.6 | 979 | 124 |
+
+The floor saves 6 of the 7 games the rung saves, and pays for it in hundreds of others (#121 again: insurance everywhere against a rare event). **Promoted: `--preset best` adds `--recover 1`** (83.9%); the preset reproduces the raced arm, `--recover 0` #128. Next: empty-and-refill.
+
 ### #129 — The backfield census: what the late empire throws away (Chris, 2026-12-02)
 
 Chris: *a maxed fief has max loyalty, gold and rice, so more output or dams buys little; maxed fiefs end up in the backfield where no army is needed; maybe build a large army in Summer to absorb the Fall harvest, move it to the front, and rebuild with the extra gold while sending the rice away. This is late-game logistics, where most growth is expansion.* `traces/fork/factory.py` (48 games of the #128 player, seeds 7000-7003, counted until unification): each Fall, every one of our fiefs' harvest with no treasury cap minus what it kept, and every turn's command. **The clamp grows with the empire:** at 1 / 2-5 / 6-10 / 11+ fiefs, 2 / 17 / 30 / 44% of fief-Falls clamp, losing 0 / 12 / 41 / 88 gold and 0 / 4 / 57 / 211 rice a fief-Fall; at 11+ fiefs about **1,200 gold and 2,900 rice an empire-Fall**. By distance to the front (fief-Falls; gold; rice): on it 685; 99,000; 49,000, one step back 402; 68,000; 209,000, two or more 542; 107,000; 313,000. Topped-out fiefs took 1,773 of 20,323 player turns, mostly busy (hire 637, give to the men 362, send 345, move 243, refused 122): the refused Trains are mostly in fiefs with no men whose peasants still have room, not in topped-out ones. 44% of 11+ fief-Falls clamp but only 19% are topped out, so some treasuries fill while the peasants could still take gold. Chris: *we can close games when we get out ahead early; logistics will close the ones where we do not.* Next: the ceiling for a logistics planner, measured in the stalled games.

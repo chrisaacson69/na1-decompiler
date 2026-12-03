@@ -374,7 +374,8 @@ def jobs_from(a):
                          tax_min_step=5,                         # #101: no two-point tax creep
                          aim=4,                                  # #113: the states off the AI's own war choice, look-ahead
                          summer_aim=1, fall_hire=1,              # #124: Summer rice by the AI's aim; the flagged Fall hire
-                         t1_hire=1, fall_men_first=1).items():   # #128: the COMING first turn hires; men before rice
+                         t1_hire=1, fall_men_first=1,            # #128: the COMING first turn hires; men before rice
+                         recover=1).items():                     # #130: an output-0 fief Grows first, donors fund it
             if getattr(a, k) is None or (k == "strike" and not a.strike):   # a flag given, even 0, is kept
                 # (--aim 0 replays #101); --strike defaults to 0, not None
                 setattr(a, k, v)
