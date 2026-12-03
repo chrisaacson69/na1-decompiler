@@ -91,6 +91,25 @@ Scenario-start values in `17Diamyo.txt`; the strongest assassins by the entry-#1
 
 ## Ledger (newest first)
 
+### #131 — Empty-and-refill measured, the gate scoped, Assign ahead: all null; the dice-race overwrite trap (Chris, 2026-12-03)
+
+Chris: *refill this season; drop only the keep against enemies that have already acted; grinding is a separate arm. Empty-and-refill is mainly a late-game tactic, for when the caps stop one fief from holding the gold and rice to send directly. The intent to attack is known, which gives a turn to assign, but not too soon: the 30 gold has a price for a fief just starting development or one that has to stay SAFE. The gate should not be "all SAFE" but more like "not COMING", and a fief that cannot act (too far away), or one already handled by another fief, should not block. The capital matters only if it is not connected to any of our fiefs (the daimyo can flee). A Send lands on the receiver's turn; a Move is immediate, with a reach of 1.*
+
+**`expand.REFILL`** (off) prices a walled strike (send + keep over the header) at send + the keep against enemies still to act, where a refill this season covers the rest. Moves come from owned neighbours that have not acted, and after the strike `score`'s own test must pass. **It almost never applies: in the old-age games the header wall rarely binds.** Priced attacks under / over the wall: fief 15 seed 7009 2,782 / 19; fief 6 seed 7000 1,645 / 0; fief 4 seed 7012 2,521 / 0; fief 7 seed 7012 3,030 / 104 (2 ledger wall seasons). The rare refill strike also failed `split_ready` and spent its turn on Assign, which closed the window. #130's class B is men in reach, not men over the cap. Parked behind its flag.
+
+**What blocks a striker that holds its ledger line** (war seasons; fiefs 15/7009, 6/7000, 4/7012): another of our fiefs not quiet 6 / 16 / 7; split not ready, so it Assigns 3 / 3 / 2; struck 6 / 7 / 20. **`expand.GATE_SCOPE`** (off; the gate already reads "not COMING", since `quiet` passes HUNTABLE). Before the strike, a not-quiet fief blocks only (a) a striker it neighbours, unless it is handled, or (b) the striker itself; or it is a capital with no owned neighbour. Handled means quiet against enemies still to act, or, if it hasn't acted, quiet after hiring to its header. After the strike, the gate asks only "no worse than before", with the capital checked only if it was fine before. This applies in `best_attack`, `strike_plan`, `wave_strike` and the ledger. **`--assign-ahead 3`** (new) assigns at the full line in any season; `expand.ASSIGN_SAFE` skips a striker that is not quiet.
+
+| `--preset best` (#130), seeds 6000-6019 + 7000-7019, 4 streams | won | vs #130 | games changed | won-game unification year |
+|---|---|---|---|---|
+| #130 | 1,610 of 1,920 | | | |
+| `GATE_SCOPE` | 1,610 | +0, z 0.0 (45 old-age losses won, 46 wins lost) | 1,652 | **−0.78 years, z −7.9** |
+| assign ahead 3 + safe | 1,612 | +2, z +0.2 | 1,235 | −0.02 |
+| assign ahead 2 (Summer) + safe | 1,607 | −3, z −0.6 | 671 | −0.04 |
+
+**`GATE_SCOPE` reaches unification about a year sooner in the games both win, but doesn't win more:** the old-age losses end at the same depth (8.93 fiefs at death against 8.95). The stalls that end in old age are not the gate's. Nothing is promoted; the flags stay off.
+
+**The trap:** the first assign race was identical to #130 in 1,920 of 1,920 games. `dicerace`'s `@expand.ASSIGN_AHEAD=…` is set before `long_game.one`, which then assigns the job's own `ASSIGN_AHEAD` / `ASSIGN_AT` / `ASSIGN_SUMMER` from its flags, so the arm raced as the preset. Its own docstring example, `@reaction.SUMMER_AIM`, had been the same trap since #124. **`dicerace` now refuses any `@module.ATTR` that `long_game.py` assigns** and names the long_game flag to use instead. Next: per-target formation (100/0 through a chokepoint, 4/24×4 on open ground; no chokepoint classifier yet), and grinding as its own arm.
+
 ### #130 — The logistics ceiling, and a capital at output 0: the recovery rung promoted (Chris, 2026-12-02)
 
 Chris: *logistics will close the games we do not win early; required was larger than cap, so we never chipped at a fief by attrition; send everything from a fief and refill it before anyone can use the empty fief (turn order); grind even at 10:1; graph theory (Shinano, once it has Echigo and Musashi, takes Echizen or Suruga with no new front).* (#62: a lost attack feeds the defender nothing if it goes in 100/0, so grinding is possible.) **The ceiling** (`traces/fork/logistics.py`, the #128 player, seeds 7000-7019, stock dice; war seasons with 2+ fiefs; optimistic, every Move and Send landing in time): the best (our fief, enemy neighbour) pair classed **A** men(S) + its owned neighbours' spare ≥ send + keep; **B** ≥ send only (strike, then refill S); **W** our fiefs bordering T together ≥ win (waves); **C** ≥ win only; **D** a season's hire at S reaches A; **E** none.

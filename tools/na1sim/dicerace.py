@@ -11,7 +11,8 @@ from the seed) and reseeds the play rng and the machine rng from d.
 From tools/:
   py -3.14 -m na1sim.dicerace OUT.jsonl --seeds 6000:20 --dice 4 --arm base= --arm r3="--mirr-risk 3"
   py -3.14 -m na1sim.dicerace OUT.jsonl --report [--vs base]
-An arm may set module flags with @module.ATTR=VALUE (e.g. "@reaction.SUMMER_AIM=1"), restored before every game.
+An arm may set module flags with @module.ATTR=VALUE (e.g. "@expand.GATE_SCOPE=1"), restored before every game;
+one that long_game assigns per game (a flag it has a --switch for) is refused, as long_game would overwrite it.
 Every arm gets --skill 2 --preset best first (an arm's own flags override, the preset keeps an explicit 0).
 Rows (one per game) are appended, so a run resumes; --report reads them.
 """
@@ -61,6 +62,21 @@ def run(t):
 
 
 _DEFAULTS = {}
+
+
+def _check_sets(arms):
+    """Refuse an @module.ATTR the game itself assigns: long_game.one sets its job's flags on the modules after
+    _set runs, so such a setting is silently overwritten and the arm races as the preset (#131: --assign-ahead's
+    ASSIGN_AHEAD / ASSIGN_AT / ASSIGN_SUMMER gave two arms identical to base, game for game, 1,920 of 1,920)."""
+    import re
+    src = open(os.path.join(os.path.dirname(__file__), "long_game.py"), encoding="utf-8").read()
+    for spec in arms:
+        for tok in shlex.split(spec.split("=", 1)[1]):
+            if tok.startswith("@"):
+                attr = tok[1:].split("=", 1)[0].rsplit(".", 1)[1]
+                if re.search(rf"\b\w+\.{attr}\s*=(?!=)", src):
+                    raise SystemExit(f"{tok}: long_game assigns {attr} per game, so this setting would be overwritten; "
+                                     f"use its long_game flag")
 
 
 def _set(sets):
@@ -125,6 +141,7 @@ def main():
     a = ap.parse_args()
     rows = [json.loads(x) for x in open(a.out)] if os.path.exists(a.out) else []
     if not a.report:
+        _check_sets(a.arm)
         s0, n = map(int, a.seeds.split(":"))
         done = {(g["arm"], g["d"], g["f"], g["s"]) for g in rows}
         jobs = [(name, flags, d, f, s) for spec in a.arm for name, flags in [spec.split("=", 1)]

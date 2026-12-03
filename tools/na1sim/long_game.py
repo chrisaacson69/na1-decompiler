@@ -125,7 +125,7 @@ def one(job):
     X.LOCAL_GATE = bool(len(job) > 38 and job[38])
     X.ASSIGN_AHEAD = bool(len(job) > 39 and job[39])
     X.ASSIGN_SUMMER = bool(len(job) > 39 and job[39] == 2)
-    X.ASSIGN_AT = 100 if X.ASSIGN_SUMMER else 80
+    X.ASSIGN_AT = 100 if len(job) > 39 and job[39] in (2, 3) else 80     # 3 (#131): the full line, any season
     X.COORD = int(job[40]) if len(job) > 40 and job[40] else 0
     X.COORD_MIN = int(job[41]) if len(job) > 41 and job[41] else 0
     X.COORD_MARGIN = int(job[42]) if len(job) > 42 and job[42] else 100
@@ -178,7 +178,9 @@ def one(job):
     X.WAVE_LOG.clear()            # #79: the held-back commander bribes away spare gold
     X.COORD_LOG.clear()
     X._PLEDGE.clear()
-    X.STAGE = bool(len(job) > 21 and job[21])            # set every job: the pool reuses workers
+    X._REFILL.clear()             # #131: empty-and-refill's pledges
+    X.REFILL_LOG.clear()
+    X.STAGE =bool(len(job) > 21 and job[21])            # set every job: the pool reuses workers
     if X.STAGE:
         X.STAGE_MAX = int(job[21])
     tol = job[18] if len(job) > 18 and job[18] else ("SAFE", "SAFE", 0)
@@ -258,7 +260,7 @@ def one(job):
     tally = dict(conq=[list(c) for c in X.CONQ], losses=losses, combine=[list(c) for c in X.COMBINE_LOG],
                  stage=[list(c) for c in X.STAGE_LOG], empire=[list(c) for c in X.EMPIRE_LOG],
                  roi=[list(c) for c in X.ROI_LOG], mirr=[list(c) for c in X.MIRR_LOG],
-                 rate=[list(c) for c in X.R_LOG], coord=[list(c) for c in X.COORD_LOG], rice=[list(c) for c in X.RICE_LOG], guard=[list(c) for c in X.GUARD_LOG], clamp=[list(c) for c in X.CLAMP_LOG], recover=[list(c) for c in X.RECOVER_LOG], sell=[list(c) for c in X.SELL_LOG], defassign=[list(c) for c in X.DEF_LOG], siege=[list(c) for c in X.SIEGE_LOG], waves=[list(c) for c in X.WAVE_LOG])    # per-game events (#61's walk)
+                 rate=[list(c) for c in X.R_LOG], coord=[list(c) for c in X.COORD_LOG], rice=[list(c) for c in X.RICE_LOG], guard=[list(c) for c in X.GUARD_LOG], clamp=[list(c) for c in X.CLAMP_LOG], recover=[list(c) for c in X.RECOVER_LOG], sell=[list(c) for c in X.SELL_LOG], defassign=[list(c) for c in X.DEF_LOG], siege=[list(c) for c in X.SIEGE_LOG], waves=[list(c) for c in X.WAVE_LOG], refill=[list(c) for c in X.REFILL_LOG])    # per-game events (#61's walk)
     return fief, seed, rec["fatal"], yearly, len(X.LOG), round(time.time() - t0), tally
 
 
@@ -347,7 +349,7 @@ def parser():
     ap.add_argument("--coord-wall", type=int, help="1: follow-ups only for a target past the header wall, and the planner prices such targets at the capped line (#76)")
     ap.add_argument("--coord-min", type=int, help="N: follow-ups only for an empire of N+ fiefs (#76)")
     ap.add_argument("--coord-margin", type=int, help="P: the follow-ups must mend the prize at P%% of its forecast men (#76)")
-    ap.add_argument("--assign-ahead", type=int, help="1: the attack line's striker reshapes its army for the target on any turn it holds 80%% of its line; 2: only in Summer at the full line (#75)")
+    ap.add_argument("--assign-ahead", type=int, help="1: the attack line's striker reshapes its army for the target on any turn it holds 80%% of its line; 2: only in Summer at the full line (#75); 3: the full line, any season (#131)")
     ap.add_argument("--safety-donors", type=int, help="1: any SAFE fief Sends to the unsafe fiefs' lines first (#74)")
     ap.add_argument("--local-gate", type=int, help="1: an attack leaves the source and the prize as allowed and no other fief worse, instead of needing the whole empire SAFE (#74)")
     ap.add_argument("--mirr-turns", type=int, help="1: the attack's MIRR plays out the striker's hire turns before the strike (#73)")

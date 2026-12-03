@@ -46,3 +46,10 @@
 - Hire *more* in the Fall, toward the next attack's line (#126: those men are strike capital).
 - Refused Trains in empty fiefs with room to grow (#123/#129).
 - `T1_HIRE` stays in the preset; Echigo flagged as worth a second look only in combination (#125).
+
+## Outcome (2026-12-03, ledger #131)
+- Chris's answers: refill this season; drop only the keep against enemies that have acted; grinding as a separate arm; the capital only matters when it has no owned neighbour; the gate should read "not COMING" and skip fiefs the striker cannot affect.
+- `expand.REFILL`: built, but parked off. The header wall almost never binds in the old-age games, so class B is men in reach, not men over the cap.
+- `expand.GATE_SCOPE`: unifies 0.78 years sooner in won games (z -7.9), with no change in wins (1,610). `--assign-ahead 3` + `ASSIGN_SAFE` is null. Nothing promoted; the preset is still #130 (re-checked: flags off gives 48 of 48 games identical).
+- `dicerace` now refuses `@module.ATTR` settings that long_game overwrites.
+- Open: per-target formation (needs a chokepoint classifier), grinding as an arm, and what actually stalls the old-age games if neither the wall nor the gate does.

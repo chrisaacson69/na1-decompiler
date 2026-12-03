@@ -218,16 +218,19 @@ def owned(m, owner):
     return [i for i in range(n) if m.province_ai_state(i) != M.EMPTY and m.fief_owner(i) == owner]
 
 
-def fief_state(m, i):
+def fief_state(m, i, skip=()):
     """SAFE / HUNTABLE / COMING for one fief (the dashboard's three states): share of provisioned
-    men > 47, then whether that neighbour's budget reaches the shield."""
+    men > 47, then whether that neighbour's budget reaches the shield. skip: enemy neighbours left out
+    (REFILL: the ones that have already acted this season)."""
     if AIM in (3, 4) and (not AIM_MIN or len(owned(m, m.fief_owner(i))) >= AIM_MIN):
-        return aimed_state(m, i)
+        return aimed_state(m, i, skip)
     if AIM == 5 and AIM_MIN and len(owned(m, m.fief_owner(i))) >= AIM_MIN:
-        return aimed_state(m, i)                # #117: the old local states only in the opening
+        return aimed_state(m, i, skip)          # #117: the old local states only in the opening
     me = reaction.live_side(m, i)
     worst = SAFE
     for n in reaction.enemy_neighbours(m, i):
+        if n in skip:
+            continue
         if ai_vm.fief_men_ratio_pct(m, n, i) > SHARE:
             st = COMING if reaction.budget(reaction.live_side(m, n)) >= reaction.shield(me) else HUNTABLE
             if AIM and st == COMING and ai_vm.ai_war_aim(m, n) != (i, True):
@@ -237,7 +240,7 @@ def fief_state(m, i):
     return worst
 
 
-def aimed_state(m, i):
+def aimed_state(m, i, skip=()):
     """#113, Chris's definitions read off the cartridge's own war choice (ai_vm.ai_war_aim): SAFE, no neighbour
     picks this fief; HUNTABLE, one picks it but a gate (commit ratio, budget, its men/rice) holds; COMING, one
     picks it and every gate clears, only the dice hold it back. AIM 4, the look-ahead (Chris: "the flip between
@@ -247,7 +250,7 @@ def aimed_state(m, i):
     A harvest alone never moved a label (the gates bind on men); in Summer it runs first, since its gold is what the
     hire spends (Echizen 4/3010: SAFE in Summer, hit twice in the Fall by neighbours fresh from harvest and hire)."""
     worst = SAFE
-    nbs = reaction.enemy_neighbours(m, i)
+    nbs = [n for n in reaction.enemy_neighbours(m, i) if n not in skip]
     for n in nbs:
         t, ok = ai_vm.ai_war_aim(m, n)
         if t == i and ok:
@@ -1063,6 +1066,169 @@ def coord_after_win(m, idx, t, may=True):
         COORD_LOG.append((*key, idx, t, None, "unmended"))
 
 
+# Empty-and-refill (Chris, 2026-12-03, #131; #130's logistics ceiling: in 9 of the 10 old-age games the longest spell
+# without an attack is class B, the men to win and hold in reach but not the striker's own keep on top): *strike with
+# everything, then refill before the enemy's next turn.* The source may drop the keep it holds against enemy neighbours
+# that have already acted this season (m.acted; the order is shuffled each season, #62), never against those still to
+# move; and owned fiefs that have not acted must Move it back to its full line THIS season, because next season's
+# shuffle may put any enemy first (the AI's War has no season gate). The capital qualifies only when every enemy
+# within two steps (capital_line's set) has acted. The refills are pledged in their own table and made at the start
+# of the donor's turn, ahead of every other rule (COORD's and the waves' pledges wait behind morale_guard and friends).
+REFILL = 0                              # 1: on
+REFILL_LOG = []                         # (year, season, source, target, plan or None, event)
+_REFILL = {}                            # owner -> {"key": (year, season), "do": {donor: (src, men)}}
+
+
+def _refill_src_ok(m, S):
+    """Right after the strike: S holds against every enemy still to act (the capital: no enemy within two steps
+    is still to act)."""
+    acted = getattr(m, "acted", set())
+    if m.is_capital(S) and len(owned(m, m.fief_owner(S))) > 1:
+        e = enemies_within(m, S) or (enemies_within(m, S, 3) if CAPITAL_GUARD else set())
+        if any(x not in acted for x in e):
+            return False
+    return grade(fief_state(m, S, skip=acted)) == 0
+
+
+def _refill_short(m, owner, S):
+    """Is S under its full line (its gate against every enemy, and the capital's line)?"""
+    if grade(fief_state(m, S)) > 0:
+        return True
+    return (m.is_capital(S) and len(owned(m, owner)) > 1
+            and m.fief_men_if_provisioned(S) < capital_line(m, S))
+
+
+def refill_fix(m, owner, S, allow, exclude=()):
+    """On the map as it stands (inside forecast.held): Moves into S by owned neighbours that have not acted, each
+    of its spare men over its own line (_coord_move), until S is back at its full line and every owned fief is
+    within allow and capital_ok holds -> [(donor, men)] or None."""
+    acted = getattr(m, "acted", set())
+    plan, used = [], set(exclude)
+    for _ in range(COORD_MAX + 1):
+        if not _refill_short(m, owner, S):
+            if (any(grade(st) > allow(i) for i, st in gate_empire(m, owner).items())   # score's own test
+                    or not capital_ok(m, owner)):
+                return None
+            return plan
+        if len(plan) >= COORD_MAX:
+            return None
+        step = _coord_move(m, owner, [S], acted, used)
+        if step is None:
+            return None
+        c, _, _, men = step
+        used.add(c)
+        men = move_men(m, c, S, men)
+        if not men:
+            return None
+        plan.append((c, men))
+    return None
+
+
+def refill_ok(m, owner, S, states, allow):
+    """score's fallback, on the post-strike forecast: the only fief past the gate is the source (or the capital's
+    line, when the source is the capital), the source holds against every enemy still to act, and a refill plan
+    exists. Changes the forecast map (score's forecast.held undoes it)."""
+    if any(grade(st) > allow(i) for i, st in states.items() if i != S):
+        return False
+    if not capital_ok(m, owner) and not m.is_capital(S):
+        return False
+    if not _refill_src_ok(m, S):
+        return False
+    return refill_fix(m, owner, S, allow, _pledged(m, owner)) is not None
+
+
+def _pledged(m, owner):
+    """Fiefs already pledged this season (waves, COORD): a refill does not count on them."""
+    pl = _PLEDGE.get(owner)
+    return set(pl["do"]) if pl and pl["key"] == (m.r16(M.CURRENT_GAME_YEAR), m.season) else set()
+
+
+def walled(m, owner, S, T):
+    """Chris (#131): empty-and-refill is the header wall's tactic. Below it S can hold send + keep, and the depots
+    Move men or Send gold and rice to it first (a plain attack); past it no single fief can. -> line > header."""
+    return _stage_line(m, S, T, owner)[1] > m.r16(m.fief(S) + M.F_HEADER)
+
+
+def _refill_pool(m, owner, S, acted=()):
+    """The spare men (over their own lines) of S's owned SAFE neighbours not in `acted`."""
+    pool = 0
+    for c in m.neighbor_rows.get(S, []):
+        if c == S or c in acted or m.fief_owner(c) != owner or m.province_ai_state(c) == M.EMPTY:
+            continue
+        ck = own_need(m, c)
+        if m.is_capital(c):
+            ck = max(ck, capital_line(m, c))
+        pool += max(0, m.r16(m.fief(c) + M.F_MEN) - ck)
+    return pool
+
+
+def refill_keep(m, owner, S, T, send, keep, now):
+    """attack_mirr's keep for a line past the header wall (send + keep > header) -> the keep to price. The intent
+    (a future season, `now` False): 0, the striker sends all, if the depots' spare men cover the keep; the window
+    is score's to find. This season (S not yet acted): the keep against the enemies still to act, if the depots
+    that have not acted cover the rest; the capital only when no enemy within two steps is still to act."""
+    if send + keep <= m.r16(m.fief(S) + M.F_HEADER):
+        return keep
+    if not now:
+        return 0 if _refill_pool(m, owner, S) >= keep else keep
+    acted = getattr(m, "acted", set())
+    if S in acted:
+        return keep
+    if m.is_capital(S) and len(owned(m, owner)) > 1:
+        e = enemies_within(m, S) or (enemies_within(m, S, 3) if CAPITAL_GUARD else set())
+        if any(x not in acted for x in e):
+            return keep
+    live = [e for e in reaction.enemy_neighbours(m, S) if e != T and e not in acted]
+    low = max([m.fief_men_if_provisioned(e) * 52 // 48 + 1 for e in live] or [0]) * MARGIN // 100
+    if low >= keep:
+        return keep
+    return low if _refill_pool(m, owner, S, acted) >= keep - low else keep
+
+
+def refill_after(m, idx, t, won):
+    """After the real battle (won or lost): pledge the refill the real map needs."""
+    owner = m.fief_owner(idx)
+    key = (m.r16(M.CURRENT_GAME_YEAR), m.season)
+    if not _refill_short(m, owner, idx):
+        REFILL_LOG.append((*key, idx, t, None, "full"))
+        return
+    now = {i: grade(st) for i, st in gate_empire(m, owner).items()}   # the real map: no other fief made worse
+    allow = lambda i: 0 if i == idx else now.get(i, 0)
+    with forecast.held(m):
+        plan = refill_fix(m, owner, idx, allow, _pledged(m, owner))
+    if plan:
+        _REFILL[owner] = {"key": key, "do": {c: (idx, n) for c, n in plan}}
+        REFILL_LOG.append((*key, idx, t, [list(p) for p in plan], "pledged"))
+    else:
+        REFILL_LOG.append((*key, idx, t, None, "unmended"))
+
+
+def refill_act(m, idx):
+    """A pledged refill on this fief's turn -> True if it took the turn."""
+    owner = m.fief_owner(idx)
+    pl = _REFILL.get(owner)
+    key = (m.r16(M.CURRENT_GAME_YEAR), m.season)
+    if not pl or pl["key"] != key or idx not in pl["do"]:
+        return False
+    src, men = pl["do"].pop(idx)
+    if m.fief_owner(src) != owner:
+        REFILL_LOG.append((*key, idx, src, None, "lost before"))
+        return False
+    n = move_men(m, idx, src, men)
+    REFILL_LOG.append((*key, idx, src, n, "moved"))
+    return bool(n)
+
+
+def refill_strike(m, idx, mv):
+    """Would score accept this move only through the refill?"""
+    global REFILL
+    REFILL, was = 0, REFILL
+    try:
+        return not score(m, idx, mv)[0]
+    finally:
+        REFILL = was
+
+
 SHIELD_LINE = False                     # #90: the source keeps rice to its enemies' share line, not to all its men
                                         # (16/3005 y44: Kaga, 1,081 men and 596 rice, could not strike a 102-man last fief)
 RICE_DAYS = 0                           # #82: an attack carries at least this many days of ration (rice >= days x
@@ -1130,24 +1296,29 @@ def score(m, idx, move):
     owner = m.fief_owner(idx)
     if RICE_DAYS and min(rice, m.r16(m.fief(idx) + M.F_RICE), men) < rice_for(min(men, war_cap(m, idx))):
         return False, None
-    before = gate_empire(m, owner) if LOCAL_GATE else {}
+    before = gate_empire(m, owner) if LOCAL_GATE or GATE_SCOPE else {}
+    cap_before = GATE_SCOPE and capital_ok(m, owner)   # #131: the capital's line binds if it held, or S is it
     may = COORD and _coord_ok(m, owner, t)
     risky = RISK and risk_ok(m, idx, t)
+    wall = REFILL and walled(m, owner, idx, t)     # #131: only past the header wall (the pre-strike map)
     with forecast.held(m):
         if not player_war(m, idx, t, men, rice, led):
             return False, None
         states = gate_empire(m, owner)
         tol = RANK[tolerance(m, owner)]                # the prize may be left up to the tolerance; the rest SAFE
         # LOCAL_GATE (#74): the source and the prize as before; every other fief no worse than it was
-        allow = (lambda i: tol if i == t else 0 if i == idx else RANK[before.get(i, SAFE)]) if LOCAL_GATE             else (lambda i: tol if i == t else 0)
+        allow = (lambda i: tol if i == t else 0 if i == idx else RANK[before.get(i, SAFE)]) if LOCAL_GATE or GATE_SCOPE             else (lambda i: tol if i == t else 0)
         clean = 1
         if risky and grade(states.get(t, SAFE)) > tol:  # #94: the prize's risk is in the price
             allow = (lambda a: (lambda i: RANK[COMING] if i == t else a(i)))(allow)
         if (any(grade(st) > allow(i) for i, st in states.items())
-                or not capital_ok(m, owner)):
-            if not may or coord_fix(m, owner, allow, prize=t) is None:
+                or (not capital_ok(m, owner) and (not GATE_SCOPE or cap_before or m.is_capital(idx)))):
+            if wall and refill_ok(m, owner, idx, states, allow):
+                clean = 0                       # #131: the source refilled this season (forecast; undone on exit)
+            elif not may or coord_fix(m, owner, allow, prize=t) is None:
                 return False, None
-            clean = 0                           # mended by pledged follow-ups (forecast; undone on exit)
+            else:
+                clean = 0                       # mended by pledged follow-ups (forecast; undone on exit)
         # the fief the army left keeps a full shield (rice >= men): carrying its rice away left
         # Tokugawa's capital at rice 1 beside 276 men, and a 6-man attack took the faction
         fh = m.fief(idx)
@@ -1158,7 +1329,7 @@ def score(m, idx, move):
         if m.r16(fh + M.F_RICE) < shield:
             return False, None
         inner = sum(1 for i in states if interior(m, i))
-        return True, ((clean,) if COORD else ()) + (inner, ev.income_capacity(m, t), rice, -men)
+        return True, ((clean,) if COORD or REFILL else ()) + (inner, ev.income_capacity(m, t), rice, -men)
 
 
 LOOKAHEAD = True
@@ -1203,7 +1374,10 @@ def best_attack(m, idx):
     best two-conquest outcome leaves the smallest army bill; its split is the greedy best."""
     if getattr(m, "season", 0) not in SEASONS or not war_cap(m, idx):
         return None
-    if not LOCAL_GATE and any(not quiet(s) for s in gate_empire(m, m.fief_owner(idx)).values()):
+    if GATE_SCOPE:
+        if gate_blocks(m, idx):
+            return None
+    elif not LOCAL_GATE and any(not quiet(s) for s in gate_empire(m, m.fief_owner(idx)).values()):
         return None
     if LOCAL_GATE and fief_state(m, idx) != SAFE:
         return None
@@ -1344,7 +1518,10 @@ def strike_plan(m, idx):
     or None. The fief itself need not be SAFE (its line includes its own gate); every other owned
     fief must be."""
     me = m.fief_owner(idx)
-    if not LOCAL_GATE and any(not quiet(s) for i, s in gate_empire(m, me).items() if i != idx):
+    if GATE_SCOPE:
+        if gate_blocks(m, idx, self_too=False):
+            return None
+    elif not LOCAL_GATE and any(not quiet(s) for i, s in gate_empire(m, me).items() if i != idx):
         return None
     f = m.fief(idx)
     men, gold, header = m.r16(f + M.F_MEN), m.r16(f + M.F_GOLD), m.r16(f + M.F_HEADER)
@@ -2197,6 +2374,8 @@ def attack_mirr(m, owner, S, T, bill0, r):
             proj = int(m.r16(ft + M.F_MEN) + growth(m, T) * ka)
             m.w16(ft + M.F_MEN, proj)
             send, line = _stage_line(m, S, T, owner)
+            if REFILL:                          # #131: past the header wall, empty-and-refill's line
+                line = send + refill_keep(m, owner, S, T, send, line - send, ka == 0 and S not in m.acted)
             if COORD and COORD_WALL and line > m.r16(fs + M.F_HEADER) and _coord_ok(m, owner, T):
                 # the header wall: S sends what its header allows over its own keep; the survivors
                 # and the neighbours' follow-up Moves must reach the prize's hold line
@@ -2388,7 +2567,10 @@ def wave_strike(m, idx, rng):
     if getattr(m, "season", 0) not in SEASONS:
         return False
     owner = m.fief_owner(idx)
-    if not LOCAL_GATE and any(not quiet(st) for st in gate_empire(m, owner).values()):
+    if GATE_SCOPE:
+        if gate_blocks(m, idx):
+            return False
+    elif not LOCAL_GATE and any(not quiet(st) for st in gate_empire(m, owner).values()):
         return False
     if fief_state(m, idx) != SAFE:
         return False
@@ -2434,7 +2616,11 @@ def attack_line_mirr(m, owner, r):
             if p and p["mirr"] > r:
                 priced.append((p["mirr"], S, T, p))
     priced.sort(key=lambda x: -x[0])
-    best = next(((S, T, p) for x, S, T, p in priced if not allsafe or strike_ok(m, S, T, p["line"])), None)
+    if GATE_SCOPE:                              # #131: the line is checked wherever the striker's own gate is open
+        open_ = {S: not gate_blocks(m, S) for S in {x[1] for x in priced}}
+        best = next(((S, T, p) for x, S, T, p in priced if not open_[S] or strike_ok(m, S, T, p["line"])), None)
+    else:
+        best = next(((S, T, p) for x, S, T, p in priced if not allsafe or strike_ok(m, S, T, p["line"])), None)
     old = e.get("attack")
     if best and old and (old[0], old[1]) != best[:2]:
         o = next((x for x in priced if (x[1], x[2]) == old), None)
@@ -2787,6 +2973,49 @@ def _mirr_donor(m, idx, e, spare):
 SAFETY_DONORS = False
 LOCAL_GATE = False
 
+# The gate scoped to what the striker controls (Chris, 2026-12-03, #131: *if a fief can't act because it is too far
+# away, or another fief has already solved the problem and we are just waiting for it to resolve, that is out of the
+# current fief's control and should not restrict it*). The whole-empire gate (every owned fief quiet, i.e. not COMING
+# under AIM 3+) held 16 of 23 ready-striker war seasons in 6/7000. GATE_SCOPE: an owned fief X that is not quiet
+# blocks S only if S could help it (X is S's neighbour: a Move lands at once, reach 1; a Send waits for X's own turn)
+# and X is not handled: every enemy making X COMING has acted this season, or X has not acted and its own treasury
+# hires it quiet on its turn. The capital is a fief like any other unless no owned fief borders it (Chris: the daimyo
+# can Flee otherwise). After the strike every other fief is no worse than before (LOCAL_GATE's rule), and the
+# capital's line binds only if it held before or the source is the capital.
+GATE_SCOPE = False
+
+
+def _handled(m, X):
+    acted = getattr(m, "acted", set())
+    if quiet(fief_state(m, X, skip=acted)):
+        return True
+    if X in acted:
+        return False
+    from . import policy
+    sel = m.selected
+    with forecast.held(m):
+        policy._hire_up_to(m, X, m.r16(m.fief(X) + M.F_HEADER))
+        ok = quiet(fief_state(m, X))
+    m.selected = sel
+    return ok
+
+
+def gate_blocks(m, S, self_too=True):
+    """GATE_SCOPE's pre-strike gate for a strike from S -> True if blocked."""
+    owner = m.fief_owner(S)
+    st = gate_empire(m, owner)
+    if self_too and not quiet(st.get(S, SAFE)):
+        return True
+    near = m.neighbor_rows.get(S, [])
+    for X, s in st.items():
+        if X == S or quiet(s):
+            continue
+        if m.is_capital(X) and not any(b in st for b in m.neighbor_rows.get(X, []) if b != X):
+            return True                         # an isolated capital: no Flee
+        if X in near and not _handled(m, X):
+            return True
+    return False
+
 
 def _safety_send(m, idx, e, spare):
     f = m.fief(idx)
@@ -2806,6 +3035,9 @@ def _safety_send(m, idx, e, spare):
 ASSIGN_AHEAD = False
 ASSIGN_AT = 80
 ASSIGN_SUMMER = False                   # only in Summer (the down turn before Fall's War), at the full line
+ASSIGN_SAFE = False                     # #131 (Chris: *not too soon, the 30 gold has a price: not for a fief just
+                                        # starting development or one that has to be SAFE*): only a quiet striker;
+                                        # a threatened one spends on men (#127)
 
 
 def _hire_for_striker(m, idx, e, men, keep):
@@ -2860,7 +3092,8 @@ def empire_move(m, idx):
     f = m.fief(idx)
     mine = next((d for d in e["lines"] if d["kind"] == "attack" and d["fief"] == idx), None)
     if mine:                                    # the striker builds its own line and gives nothing away
-        if ASSIGN_AHEAD and FOUGHT and CHARGE and m.r16(f + M.F_MEN) * 100 >= mine["line"] * ASSIGN_AT                 and not (ASSIGN_SUMMER and m.season != 1) and not split_ready(m, idx, mine["T"]):
+        if ASSIGN_AHEAD and FOUGHT and CHARGE and m.r16(f + M.F_MEN) * 100 >= mine["line"] * ASSIGN_AT                 and not (ASSIGN_SUMMER and m.season != 1) and not split_ready(m, idx, mine["T"]) \
+                and not (ASSIGN_SAFE and grade(fief_state(m, idx))):
             from . import vmprims
             if vmprims.driver_assign(m, idx, desired_split(m, idx, mine["T"])):
                 ASSIGNS.append((m.r16(M.CURRENT_GAME_YEAR), m.season, idx, mine["T"]))
@@ -3353,6 +3586,8 @@ def expand_policy(m, idx, rng):
     from . import policy
     if STRIKE:
         record_men(m)
+    if REFILL and refill_act(m, idx):       # #131: a pledged refill first, before anything else spends the turn
+        return
     if T1_HIRE and t1_hire(m, idx):
         return
     if PLANNER:
@@ -3394,9 +3629,12 @@ def expand_policy(m, idx, rng):
                 return
         LOG.append((m.r16(M.CURRENT_GAME_YEAR), m.season, idx, *mv))
         may = COORD and _coord_ok(m, m.fief_owner(idx), mv[0])
+        refill = REFILL and refill_strike(m, idx, mv)
         won = player_war(m, idx, *mv, rng=rng)
         if COORD and won:
             coord_after_win(m, idx, mv[0], may)
+        if refill:
+            refill_after(m, idx, mv[0], won)
         CONQ.append((m.r16(M.CURRENT_GAME_YEAR), m.season, idx, mv[0], mv[1], bool(won),
                      fief_state(m, mv[0]) if won else None, len(owned(m, m.fief_owner(idx)))))
         return
