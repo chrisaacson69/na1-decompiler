@@ -4,7 +4,7 @@ The page (stepper_template.html: the swimlane of every fief x season, the ledger
 panel, and since #123 the season's attack pricing) carries its games as one JSON array. A case list says which
 traces go in and how each is introduced:
 
-  [{"trace": "PATH.json", "label": "...", "note": "...", "focus": FIEF, "start": [YEAR, SEASON] or INDEX,
+  [{"trace": "PATH.json", "label": "...", "note": "...", "focus": FIEF, "start": [YEAR, SEASON] or INDEX, "flags": "long_game flags past the preset, if any",
     "fief": START, "seed": SEED, "skill": N}, ...]
 
 From tools/:  py -3.14 -m na1sim.stepper CASES.json OUT.html
