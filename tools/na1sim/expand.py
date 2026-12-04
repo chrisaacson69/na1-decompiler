@@ -148,6 +148,31 @@ def targets(m, idx):
     return reaction.enemy_neighbours(m, idx)
 
 
+# The AI's battle bribe in the planner's what-if (Chris, 2026-12-03, Suruga 7013: the same 165 men and split won
+# Shinano in Winter and lost it in Fall, 426 unspent harvest gold against 62 men). ai_rng_resolve_combat_apply_
+# casualties $A721: the defending commander bribes our STRONGEST unit when its gold > its men, its men <= half ours
+# and our fief's morale <= 100 x skill; $9E73 pays its gold - men (>= 1 a man of that unit), and if its morale +
+# charisma + rng(6 - skill) beats ours + 2 x skill, (att - def) / att of that unit defects to its commander. One
+# shot a battle (paid, its gold no longer exceeds its men). A heavy split puts the army in that one unit. Checked
+# against 200-dice refights of both battles (traces/s7013): it calls every bribed heavy/solo loss, never a loss a win.
+BRIBE_AWARE = False
+
+
+def bribe_defectors(m, idx, tgt, men):
+    """The men of `men` sent from idx that the defender of tgt is expected to bribe away (mean roll)."""
+    ft, fs = m.fief(tgt), m.fief(idx)
+    dmen, dgold = m.r16(ft + M.F_MEN), m.r16(ft + M.F_GOLD)
+    if dgold <= dmen or dmen > men // 2 or m.r16(fs + M.F_MORALE) > 100 * m.skill:
+        return 0
+    split = [m.r8(M.PROVINCE_UNIT_TYPE_PCT + idx * 5 + i) for i in range(5)]
+    unit = men * max(split) // max(1, sum(split))
+    if not unit or (dgold - dmen) // unit < 1:
+        return 0
+    att = (5 - m.skill) / 2 + m.r16(ft + M.F_MORALE) + m.r8(m.fief_daimyo(tgt) + M.D_CHARISMA)
+    deff = m.r16(fs + M.F_MORALE) + m.r8(m.fief_daimyo(idx) + M.D_CHARISMA) + 2 * m.skill
+    return int(unit * (att - deff) / att) if att > deff else 0
+
+
 def player_war(m, idx, tgt, men, rice, led=False, rng=None, fought=None):
     """Fight it: commit as driver_war does, resolve with the calculated battle. -> True if won."""
     f = m.fief(idx)
@@ -167,10 +192,14 @@ def player_war(m, idx, tgt, men, rice, led=False, rng=None, fought=None):
         # a what-if (the planner's checks): no battle, the measured outcome. A win leaves the fief
         # with the measured share of the men sent; a loss leaves half of them to the defender.
         ft = m.fief(tgt)
+        b = bribe_defectors(m, idx, tgt, men) if BRIBE_AWARE else 0
+        if b:                                   # the defectors join the defender before the fight
+            m.w16(ft + M.F_MEN, m.r16(ft + M.F_MEN) + b)
+            men -= b
         dmen = m.r16(ft + M.F_MEN)
         if men >= fought_need(m, tgt):
             left = int(men * fought_keep(men / max(1, dmen), skill_scale(m), m.skill))
-            game._conquest(m, idx, tgt, max(0, left - dmen // 2), men, rice,
+            game._conquest(m, idx, tgt, max(0, left - dmen // 2), men + b, rice,
                            m.r16(f + M.F_ARMS), m.r16(f + M.F_SKILL), m.r16(f + M.F_MORALE), random.Random(0))
         else:
             m.w16(ft + M.F_MEN, dmen + men // 2)
@@ -1426,6 +1455,9 @@ MORALE_FLOOR = 55                       # under it, that gold raises morale inst
 # (develop until topped). Context sensitivity is the price itself: a weak neighbour is cheap.
 STRIKE = 0                              # horizon in seasons (0: off)
 STRIKE_SHARE = 100                      # percent of the gold a season may put into men toward the strike
+STRIKE_HARVEST = False                  # Chris, 2026-12-03 (Suruga 7013, Spring 1569: 93 men bought of 689 gold's 164):
+                                        # in Spring/Summer the War gold need not be held back when this Fall's harvest
+                                        # covers it; there is no War before the Fall (SEASONS)
 STRIKES = []
 
 # Earliest-X (Chris, 2026-11-16): "we know the growth rate of all neighbours and what we can afford;
@@ -1517,6 +1549,7 @@ def strike_plan(m, idx):
     """-> (target, line, X, plan) for the earliest strike within STRIKE seasons, plan "save"/"grow";
     or None. The fief itself need not be SAFE (its line includes its own gate); every other owned
     fief must be."""
+    from . import policy
     me = m.fief_owner(idx)
     if GATE_SCOPE:
         if gate_blocks(m, idx, self_too=False):
@@ -1531,7 +1564,7 @@ def strike_plan(m, idx):
     g_keep = max([growth(m, e) for e in targets(m, idx)] or [0])
     tol_safe = tolerance(m, me) == SAFE
     now, live = gold_income(m, idx, reset=False), gold_income(m, idx)
-    spend = max(0, gold - 1)
+    spend = policy.spendable(gold)
     grown = gold_income(m, idx, gift=spend) if spend else live
     plans = {"save": (gold, _harvests(season, STRIKE, now, live, 1)),
              # a Spring gift is in this Fall's marks; any later one waits for next Fall
@@ -1923,8 +1956,8 @@ def ladder(m, idx):
     for low, give, name in ((morale if men else 100, policy.give_men, "morale"),
                             (min(loyalty, wealth), policy.give_peasants, "peasants")):
         if low < cliff:
-            if gold > 1:
-                give(m, idx, min(60, gold - 1), gold=True)
+            if gold > policy.GOLD_RESERVE:
+                give(m, idx, min(60, policy.spendable(gold)), gold=True)
             elif rice - men // 2 - 1 > 0:
                 give(m, idx, min(60, rice - men // 2 - 1))
             else:
@@ -2916,7 +2949,7 @@ def risk_hire(m, idx):
     room = _feedable(m, idx)
     best = None
     for goal in sorted({-(-need * 4 // 5), need}):
-        n = min(goal - men, int((gold - 1) / rate), room)
+        n = min(goal - men, int(policy.spendable(gold) / rate), room)
         if n < 1 or goal <= men:
             continue
         h1 = hazard(m, idx, men + n)
@@ -3075,11 +3108,11 @@ def empire_gift(m, idx):
     e = _EMPIRE.get(m.fief_owner(idx))
     g = e and e["gift"].pop(idx, 0)
     f = m.fief(idx)
-    if not g or capped(m, idx) or m.r16(f + M.F_GOLD) <= 1:
+    if not g or capped(m, idx) or m.r16(f + M.F_GOLD) <= policy.GOLD_RESERVE:
         return False
     if EMPIRE_MIRR:
         g = max(g, own_gift(m, idx))
-    policy.give_peasants(m, idx, min(g, m.r16(f + M.F_GOLD) - 1), gold=True)
+    policy.give_peasants(m, idx, min(g, policy.spendable(m.r16(f + M.F_GOLD))), gold=True)
     EMPIRE_LOG.append((m.r16(M.CURRENT_GAME_YEAR), m.season, "gift", idx, idx, 0, g, 0))
     return True
 
@@ -3446,7 +3479,7 @@ def fall_men_first(m, idx, men, want, gold):
     from . import policy
     f = m.fief(idx)
     rate = (m.r16(M.GOLD_MEN_HIRE_RATE) or 50) / 10
-    n = min(want, int((gold - 1) / rate))
+    n = min(want, int(policy.spendable(gold) / rate))
     if n < 1:
         return False
     with forecast.held(m):
@@ -3569,12 +3602,36 @@ def t1_hire(m, idx):
     if m.r16(M.CURRENT_GAME_YEAR) != 1560 or m.season != 0 or len(owned(m, m.fief_owner(idx))) != 1:
         return False
     gold = m.r16(m.fief(idx) + M.F_GOLD)
-    if gold <= 1 or aimed_state(m, idx) != COMING:
+    if gold <= policy.GOLD_RESERVE or aimed_state(m, idx) != COMING:
         return False
     men = m.r16(m.fief(idx) + M.F_MEN)
-    policy.hire_men(m, idx, gold - 1)
+    policy.hire_men(m, idx, policy.spendable(gold))
     if m.r16(m.fief(idx) + M.F_MEN) > men:
         HIRES.append((m.r16(M.CURRENT_GAME_YEAR), m.season, idx, "t1"))
+        return True
+    return False
+
+
+# Summer's turn on the strike's Assign (Chris, 2026-12-03, Suruga 7013): Summer has no War, so a striker that would
+# strike in the Fall spent Summer 1569 on an 8-man top-up (striker_hire: the gold over the War gold), Assigned in
+# the Fall and struck in Winter, a season late. SUMMER_ASSIGN: in Summer, if best_attack read as Fall picks a target
+# (men do not change at the harvest; gold and rice only grow) and the split is not ready, Assign now.
+SUMMER_ASSIGN = False
+
+
+def summer_assign(m, idx):
+    if m.season != 1 or not (FOUGHT and CHARGE):
+        return False
+    m.season = 2
+    try:
+        mv = best_attack(m, idx)
+    finally:
+        m.season = 1
+    if not mv or split_ready(m, idx, mv[0]):
+        return False
+    from . import vmprims
+    if vmprims.driver_assign(m, idx, desired_split(m, idx, mv[0])):
+        ASSIGNS.append((m.r16(M.CURRENT_GAME_YEAR), m.season, idx, mv[0]))
         return True
     return False
 
@@ -3637,6 +3694,8 @@ def expand_policy(m, idx, rng):
             refill_after(m, idx, mv[0], won)
         CONQ.append((m.r16(M.CURRENT_GAME_YEAR), m.season, idx, mv[0], mv[1], bool(won),
                      fief_state(m, mv[0]) if won else None, len(owned(m, m.fief_owner(idx)))))
+        return
+    if SUMMER_ASSIGN and summer_assign(m, idx):
         return
     if WAVES and wave_strike(m, idx, rng):
         return
@@ -3704,6 +3763,8 @@ def expand_policy(m, idx, rng):
             if plan == "save":
                 gold, rate = m.r16(f + M.F_GOLD), m.r16(M.GOLD_MEN_HIRE_RATE) or 50
                 war_gold = fought_need(m, t)            # War costs a gold per man sent: keep it
+                if STRIKE_HARVEST and m.season in (0, 1) and gold_income(m, idx, reset=False) >= war_gold:
+                    war_gold = 0                        # the Fall harvest pays it before the first War season
                 budget = min(gold - war_gold, gold * STRIKE_SHARE // 100)
                 if (m.r16(f + M.F_MEN) < line and budget * 10 // rate >= 1
                         and m.r16(f + M.F_MORALE) >= MORALE_FLOOR

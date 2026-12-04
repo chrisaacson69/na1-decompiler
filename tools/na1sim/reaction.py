@@ -231,9 +231,9 @@ def reaction_policy(m, idx, rng):
              and getattr(m, "season", 0) in ((1,) if policy.OPENING["tax_first"] == 2 else (0, 1))
              and morale >= policy.CLIFF)
     if morale >= policy.CLIFF and (loyalty >= policy.CLIFF or early) and threats(m, idx):
-        if m.r16(f + M.F_GOLD) > 1:         # all of it: the neighbours move after this, so an exact
+        if m.r16(f + M.F_GOLD) > policy.GOLD_RESERVE:   # all of it: the neighbours move after this, so an exact
             ROWS["shut" if men_line(m, idx) is not None else "absorb"] += 1     # fit goes stale
-            policy.hire_men(m, idx, m.r16(f + M.F_GOLD) - 1)
+            policy.hire_men(m, idx, policy.spendable(m.r16(f + M.F_GOLD)))
             return
     if early and m.r8(M.FIEF_TAX_RATE + idx) < (30 if m.fief_owner(idx) == 3 else 55):
         ROWS["tax"] += 1
@@ -290,8 +290,8 @@ def reader_policy(m, idx, rng):
                 m, idx, lambda s: policy._rice_slack(m, idx, False, s, sustain=True)):
             return
         if low < policy.CLIFF:
-            if gold > 1:
-                give(m, idx, min(60, gold - 1), gold=True)
+            if gold > policy.GOLD_RESERVE:
+                give(m, idx, min(60, policy.spendable(gold)), gold=True)
                 return
             floor = men if policy.OPENING.get("shield_rice") else men // 2
             if rice - floor - 1 > 0:
@@ -394,11 +394,11 @@ def economy(m, idx):
             keep = max(keep, rice - max(0, policy._rice_slack(m, idx, False)))     # this Fall's upkeep only
         else:
             keep = max(keep, rice - max(0, policy._rice_slack(m, idx, False, sustain=True)))
-        if rice > keep + 1 and not (EMPTY_MORALE and capped and not men):   # no men to give the rice to
-            (policy.give_men if capped else policy.give_peasants)(m, idx, rice - keep - 1)
+        if rice > policy.rice_left(keep) and not (EMPTY_MORALE and capped and not men):   # no men to give it to
+            (policy.give_men if capped else policy.give_peasants)(m, idx, rice - policy.rice_left(keep))
             return
-    if season == 0 and gold > 1 and not capped:
-        policy.give_peasants(m, idx, gold - 1, gold=True)
+    if season == 0 and gold > policy.GOLD_RESERVE and not capped:
+        policy.give_peasants(m, idx, policy.spendable(gold), gold=True)
         return
     policy.train(m, idx)
 

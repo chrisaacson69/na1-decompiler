@@ -91,6 +91,35 @@ Scenario-start values in `17Diamyo.txt`; the strongest assassins by the entry-#1
 
 ## Ledger (newest first)
 
+### #132 — The reserves spent, the bribe and the formation, and a rule right about one battle and wrong about tempo; measuring a decision (Chris, 2026-12-03/04)
+
+Chris (Suruga 7013, old age at year 30 on 2 fiefs): *it always kept 1 gold in reserve; when giving rice, 2 were held back. I am not aware of any mechanism where 1 gold was needed … at 0 rice they don't even count your men. Keeping 1 rice at the Summer give is fine, but not 2, and maybe we can spend all the gold? … I don't want to leave anything on the table.* And on that board: *Spring 1569, hire 93 (gold 691), Summer, hire 8, Fall, assign 4/24×4, Winter, attack Shinano with 165: won, then lost on the crackback … this early an attack has to go well.*
+
+**The reserves, promoted.** The ROM needs no gold kept (a defender at 0 gold is clamped, not beaten); 0 rice is the instant loss. `policy.GOLD_RESERVE` (now 0) and `policy.RICE_EXACT` (now on: the Summer give leaves max(keep, 1), not keep + 1) replace the `gold - 1` / `keep + 1` sites in policy, reaction and expand (the AI model's own `gold - 1` lines are untouched). Raced: G0 −11 (z −0.82), R1 −5 (z −0.47), both −17 (z −1.36) of 1,920. `diverge` (below) finds no mechanism behind it: the first difference is the opening's give, one unit more, and the bad endings are symmetric (the arm's in 9 of its losses, base's in 12 of its gains). Adopted on the ROM, Fishtest-style (a change correct in principle passes if not shown worse). **The preset is now #132 = #130 + both: the GR rows, 1,593 of 1,920 (83.0%)**; flags off reproduce GR 16 of 16 sampled games. New base for races: `traces/refill/base132.jsonl`.
+
+**Suruga 7013's Shinano battle, replayed** (`traces/s7013/`, 200 dice per cell). In Winter, with the defender at 62 gold, every split wins 200 of 200 at 165 men; survivors: spread 61, heavy 108, solo 82. In Fall, with the defender at 426 gold after the harvest, heavy and solo win 0 of 200 at every size up to 330; spread wins 113 of 200 at 165 and 200 of 200 at 265. The cause is the defender's gold alone: re-run with only Shinano's gold set back to Winter's, Fall plays like Winter; with only its rice, it does not. **The AI bribe** (`ai_rng_resolve_combat_apply_casualties` $A721 → $9E73): gate AI gold > AI men, AI men ≤ half ours, our morale ≤ 100 × skill, rng_mod(skill + 1) ≠ 0; it targets our strongest unit and needs gold − men ≥ that unit; the defectors are unit × (att − def) / att and join the AI. A heavy or solo split puts the army in one unit, so a bribe takes most of it; at skill 2 morale must pass 200 to close the gate. **Split lab** (68 pairs, 4,896 battles): survivors favour heavy for Shinano, Yamato, Yamashiro, Mino, Suruga, Kaga, and spread for Noto, Hida, Iga, Iseshima; those boards rarely open the bribe gate.
+
+| `--preset best` (#130), 1,920 games | won | vs #130 | games identical | gained / lost |
+|---|---|---|---|---|
+| `expand.BRIBE_AWARE` (the what-if adds the defectors) | 1,595 | −15, z −1.18 | 202 | 76 / 91 |
+| `SUMMER_ASSIGN` (Assign the split in Summer for the Fall target) + BA | 1,594 | −16, z −1.26 | 196 | 76 / 92 |
+| `STRIKE_HARVEST` (a Spring/Summer strike hire spends the War gold the harvest will refill) | 1,598 | −12, z −1.18 | 692 | 42 / 54 |
+| all three | 1,605 | −5, z −0.39 | 195 | 71 / 76 |
+
+SA + BA unified Suruga 7013 (1589); across the benchmark it is −16. All flags off. Of the 10 arms raced across #131-#132, 8 are negative, 1 zero, 1 +2, and old age rises in each (104 → 111-124): likely **the winner's curse**, since the preset was chosen as the best of many arms on these same 1,920 games, so any perturbation re-rolls toward the mean. A holdout seed set (8000+) is the check; not run.
+
+**Measurement.** One changed decision re-rolls the rest of a game: G0 changes 1,808 of 1,920 games, though it spends one gold. A race flip is one draw; the sign test is net / √(gained + lost). Two tools, both from `tools/`:
+- **`na1sim.diverge`** replays each flipped pair and reports the first turn whose board differs, the command each side gave (`trace.Spy`), when the dice part, and the attacks after. BA's first change is a train where base hired (35% of losses, 36% of gains) or gave; the dice part at that turn in 72 of 91 losses. GR's dice part ~20 turns after its first difference. In every set, the side that won the pair attacked more, whichever arm it was: attack counts after a flip are the outcome, not the rule.
+- **`na1sim.rulefork`** (#118's fork, generalized): per board, the first turn the rule chooses differently is the site; the site is played both ways, then the base player continues both over K dice, stopping at unification. `--reseed 1` reseeds the three rngs (play, machine, merchant) each season; `--reseed 2` also each fief's turn and the season's tail.
+
+| BA, 40 sites × 10 dice | pairs whose result differs | BA's decision − base | next attack, BA − base (seasons) | sites with BA's next attack later / earlier |
+|---|---|---|---|---|
+| stock dice after the site | 13% | −3.75%, z −2.09 | +0.77 | 21 / 13 |
+| reseed per season (same sites) | 10% | +2.25%, z +1.37 | +0.04 | 14 / 17 |
+| reseed per turn (its own sites) | 9% | −3.50%, z −2.51 | +0.70 (later in 146 pairs, earlier in 55) | 23 / 10 |
+
+**Quieting the dice buys little: about 9-10% of pairs still differ.** That floor is the game, not the rng: once two boards differ, both sides choose differently. The fork's value is isolation and mechanism, not lower noise. **BA pooled is about −1.5% per decision**, and two of three readings say how: it trains or hires less where base would strike sooner, so the next attack slips most of a season. It is right about one battle and wrong about tempo. Not airtight: the sites where BA struck earlier also lost slightly in two modes. Chris: *we are fighting time, and we need to know what costs us tempo.* Next: what costs tempo as a macro pattern (Chris is thinking on it); the fork as the test for a fix (e.g. BA, but never delay a ready strike).
+
 ### #131 — Empty-and-refill measured, the gate scoped, Assign ahead: all null; the dice-race overwrite trap (Chris, 2026-12-03)
 
 Chris: *refill this season; drop only the keep against enemies that have already acted; grinding is a separate arm. Empty-and-refill is mainly a late-game tactic, for when the caps stop one fief from holding the gold and rice to send directly. The intent to attack is known, which gives a turn to assign, but not too soon: the 30 gold has a price for a fief just starting development or one that has to stay SAFE. The gate should not be "all SAFE" but more like "not COMING", and a fief that cannot act (too far away), or one already handled by another fief, should not block. The capital matters only if it is not connected to any of our fiefs (the daimyo can flee). A Send lands on the receiver's turn; a Move is immediate, with a reach of 1.*

@@ -35,6 +35,20 @@ OPENING = {"tax_jump": True, "gold_gift": True, "picker": False, "picker_slack":
            "extend_x": 0, "extend_stop": 1, "extend_floor": 1,   # tactical._extend_won_defence
            "shield_rice": 0}                                      # reaction.economy (off; #48 runs 4)
 UPKEEP_MARGIN = 5
+# The player's spend reserve (Chris, 2026-12-03, stepping Suruga 7013: every gold spend left 1, the Summer rice 2).
+# The cartridge needs no gold: Give and Hire cap at the whole store, and a defender at 0 gold is clamped, not
+# beaten (battle_init_defender $92CA; only 0 rice or 0 men is). Rice keeps 1 (#40: at 0 the pick gate reads 0 men).
+GOLD_RESERVE = 0                        # #132: the ROM needs no gold kept (a 0-gold defender is clamped); 1 = the old reserve
+RICE_EXACT = True                       # #132: Summer gives down to max(keep, 1), not keep + 1 (0 rice is the instant loss)
+
+
+def spendable(gold):
+    return max(0, gold - GOLD_RESERVE)
+
+
+def rice_left(keep):
+    """The rice a Summer give leaves behind, `keep` being the shield or upkeep it must keep."""
+    return max(keep, 1) if RICE_EXACT else keep + 1
 
 
 MERCHANT = True      # Trade needs the merchant game.roll_merchant found this turn ($B8CC; 50% of turns at
@@ -59,9 +73,9 @@ def _upkeep_rice(m, idx):
     f = m.fief(idx)
     need = m.r16(f + M.F_MEN) // 2 + UPKEEP_MARGIN
     rice, gold = m.r16(f + M.F_RICE), m.r16(f + M.F_GOLD)
-    if rice >= need or gold <= 1 or not merchant_here(m, idx):
+    if rice >= need or gold <= GOLD_RESERVE or not merchant_here(m, idx):
         return False
-    spend = min(-(-(need - rice) * m.r16(M.GOLD_RICE_EXCHANGE) // 10) + 1, gold - 1)
+    spend = min(-(-(need - rice) * m.r16(M.GOLD_RICE_EXCHANGE) // 10) + 1, spendable(gold))
     buy_rice(m, idx, spend)
     return True
 
@@ -106,9 +120,9 @@ def buy_rice_to(m, idx, slack):
     already passes. Buying moves gold to rice, so when gold is then the short one the upkeep cuts
     the army to what it can pay: the dismissal (Chris, #40). -> True if it bought."""
     gold = m.r16(m.fief(idx) + M.F_GOLD)
-    if gold <= 1 or not merchant_here(m, idx) or slack(0) >= 0:
+    if gold <= GOLD_RESERVE or not merchant_here(m, idx) or slack(0) >= 0:
         return False
-    lo, hi = 1, gold - 1
+    lo, hi = 1, spendable(gold)
     if slack(hi) >= 0:
         while lo < hi:
             mid = (lo + hi) // 2
@@ -421,10 +435,10 @@ def _guards(m, idx):
     # An emergency gift must not starve the army: Gold gives like rice, and rice below a season of
     # upkeep (men/2) costs men at the harvest (Hatakeyama: rice 40 to 1, then men 56 to 28).
     spare_rice = max(0, rice - men // 2 - 1)
-    use_gold = OPENING["gold_gift"] and gold > 1
+    use_gold = OPENING["gold_gift"] and gold > GOLD_RESERVE
     if not OPENING["gold_gift"]:
         spare_rice = rice_free                  # the June form: the rice goes, down to 1
-    gift = (lambda give, amount: give(m, idx, min(60, gold - 1), gold=True) if use_gold
+    gift = (lambda give, amount: give(m, idx, min(60, spendable(gold)), gold=True) if use_gold
             else give(m, idx, min(60, amount)))
     if morale < CLIFF and (use_gold or spare_rice > 0):
         gift(give_men, spare_rice); return True
@@ -515,8 +529,8 @@ def peasant_policy(m, idx, rng):
     f = m.fief(idx)
     season = getattr(m, "season", 0)
     gold, rice = m.r16(f + M.F_GOLD), m.r16(f + M.F_RICE)
-    if season == 2 and gold > 1:                # FALL: the harvest has just landed
-        give_peasants(m, idx, gold - 1, gold=True)
+    if season == 2 and gold > GOLD_RESERVE:     # FALL: the harvest has just landed
+        give_peasants(m, idx, spendable(gold), gold=True)
     elif season == 3 and rice > 1:              # WINTER: keep the 1 rice
         give_peasants(m, idx, rice - 1)
     else:
@@ -590,10 +604,10 @@ def _season_plan(m, idx, rng, expand=False, slack=0, big_buy=False, gold_season=
             return
         if _hire_up_to(m, idx, line):
             return
-    if season == gold_season and not capped and gold > 1:
-        give_peasants(m, idx, gold - 1, gold=True)
-    elif season == 1 and rice > keep + 1:       # SUMMER: rice out, and the harvest is next
-        (give_men if capped else give_peasants)(m, idx, rice - keep - 1)
+    if season == gold_season and not capped and gold > GOLD_RESERVE:
+        give_peasants(m, idx, spendable(gold), gold=True)
+    elif season == 1 and rice > rice_left(keep):  # SUMMER: rice out, and the harvest is next
+        (give_men if capped else give_peasants)(m, idx, rice - rice_left(keep))
     elif season == 0 and morale < 100 and rice > keep + 2:
         give_men(m, idx, min(rice // 2, rice - keep - 1))   # SPRING: morale, as the old sequence did
     else:
@@ -640,8 +654,8 @@ OPENING_ACTIONS = {
     "rice>peasants": _all_but_one(give_peasants, False),
     "gold>men": _all_but_one(give_men, True),
     "rice>men": _all_but_one(give_men, False),
-    "hire": lambda m, idx: hire_men(m, idx, m.r16(m.fief(idx) + M.F_GOLD) - 1),
-    "rice": lambda m, idx: buy_rice(m, idx, m.r16(m.fief(idx) + M.F_GOLD) - 1),
+    "hire": lambda m, idx: hire_men(m, idx, spendable(m.r16(m.fief(idx) + M.F_GOLD))),
+    "rice": lambda m, idx: buy_rice(m, idx, spendable(m.r16(m.fief(idx) + M.F_GOLD))),
     "train": train,
     "loan": lambda m, idx: take_loan(m, idx),          # the most it lends (#54); no merchant -> the tail
     "loan_cheap": lambda m, idx: m.r16(M.LOAN_RATE) <= 3 and take_loan(m, idx),   # only at rate 1-3
