@@ -91,6 +91,28 @@ Scenario-start values in `17Diamyo.txt`; the strongest assassins by the entry-#1
 
 ## Ledger (newest first)
 
+### #136 — The stories of the losses: the early invasions are plague and dogpiles, old age is the east; the race reads by start and by year (Chris, 2026-12-08)
+
+Chris: *the non-starts that die of old age or late invasions are possibly ones that got hit over and over by disaster, or had a large neighbour where they were bogged down in defense men ... we might be able to remeasure to get better stories on our losses; and the full races take too long to go after micro-improvements.*
+
+**Hojo (start 2, Musashi): no exit.** He starts with 70 men on every seed (the player's fief takes no setup roll), yet holds a median 34 when the fatal year-1 attack commits, even before our first turn. Replayed (`timeline.play`): in Spring 1560, before we move, Imagawa (Suruga) attacks with 47-67 men; either it wins, or we hold with 34-42 left and Uesugi (Echigo, 66-168 men) finishes us that season or the next. The year-1 deaths "after 1-4 turns" are mostly that second attack. Turn order and the neighbours' coins: the no-exit class.
+
+**`na1sim.stories`** replays every loss of a class (`timeline.play`, the race row's player, board and dice) beside a matched control, a won game on the same start, and compares years 1-10: the start, disasters on our fiefs (plague / typhoon / uprising, as the timeline labels them: plague cuts men and output, typhoon output and wealth, the ROM's events, appendix D), the AI's attacks, the largest rival against us, the keep against our men, growth, churn, and what hit us in the two seasons before a fatal invasion. On #134 (main and holdout): the 55 year 2-3 invasions, the 23 later ones and the 51 old-age losses, 258 replays, all ending as their race rows.
+
+| years 1-10, medians | invaded y2-3 (55) | invaded y4+ (23) | old age (51) |
+|---|---|---|---|
+| plague on our fiefs, per fief-year | **0.57** / 0.07 | 0.21 / 0.00 | 0.10 / 0.06 |
+| men lost to plague a year | 12 / 1.9 | 7.8 / 0 | 2.1 / 1.3 |
+| keep / men | 1.88 / 1.04 | 1.57 / 1.00 | 1.18 / 1.06 |
+| fiefs at year 10 | | 1.5 / 2 | **1 / 2** |
+| largest rival's harvest / ours | | 2.6 / 1.7 | **2.0 / 1.3** |
+
+(loss / matched win). **The early invasions are disasters.** In the three seasons ending at the fatal attack a disaster hit our fief in **40 of the 55** year 2-3 losses, against 1 of 55 matched wins in the same seasons and 2 of the 55 losses a year earlier; year 4+: 15 of 23 against 3 and 7. Of the 55 so hit, 24 had no turn of ours between the disaster and the attack, 19 one, 12 two or more, and those mostly faced 2-4x our men on little gold (45 men against 162 on 0 gold; 42 against 144 on 2): plague, then a dogpile, mostly no exit (the 15% over the share line already insures the battle, horizon census). **Old age is the east:** Takeda (Shinano) 24 and Imagawa (Suruga) 17 of the 51; disasters barely above the wins; still one fief at year 10 against two, beside a rival of 3 fiefs out-harvesting us 2.0x against 1.3x (Chris: *the east is the tough part of the map; most fiefs are relatively strong*). A special start is the candidate there.
+
+**The race reads closer.** `dicerace --report` pairs each arm with the base on the games both won and reports the **unification year** (a continuous outcome: a change in tempo shows on far fewer games), and `--by-start` splits wins, causes and year by start; `--fiefs` limits a report (as it already limited a run). Checked by an independent recomputation on the round-3 race (+6 of 1,920, z +0.89; unified −0.109 years, se 0.087, z −1.25, 516 sooner, 502 later; the starts sum to +6): round 3's gain was start 6's old age (16 → 12), and the year resolves about a fifth of a year on a full race. Race a start-specific change on its own start first, then confirm it on all twelve; never select games by the base's outcome.
+
+Tools from `tools/`: `py -3.14 -m na1sim.stories OUT.json --race RACE.jsonl [--race ...] [--classes ...]`, `--report [--window N]`; `py -3.14 -m na1sim.dicerace RACE.jsonl --report --by-start [--fiefs 6,15]`.
+
 ### #135 — The switch point, calculated: the boom-to-army turnover on the cartridge's formulas, and MIRR was already there; where the losses are (Chris, 2026-12-08)
 
 **Chris's idea** (*the lookahead should not be simmed, it should be calculated; the whole point is to see when a fief should switch over from economy to army; if the target is 300 men and the economy buys 30 a year, that is 10 years, but grow 5 years and hire 4 and you attack in 9 ... we were asking "can we hire enough over 2 years?" and grew if not*). The code agrees on the question asked: `strike_plan` (STRIKE 8) prices "save from now" against "give this one season, then save", and with no strike in 8 seasons the fief grows; `attack_line_mirr` prices an attack as funded now and stands when its MIRR beats the Give's rate. Neither has a plan that booms for years and then hires, so a longer horizon (#133: 4, 12, 16) only searched further along the same two plans.

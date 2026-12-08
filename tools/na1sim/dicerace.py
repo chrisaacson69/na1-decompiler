@@ -10,7 +10,12 @@ from the seed) and reseeds the play rng and the machine rng from d.
 
 From tools/:
   py -3.14 -m na1sim.dicerace OUT.jsonl --seeds 6000:20 --dice 4 --arm base= --arm r3="--mirr-risk 3"
-  py -3.14 -m na1sim.dicerace OUT.jsonl --report [--vs base]
+  py -3.14 -m na1sim.dicerace OUT.jsonl --report [--vs base] [--by-start] [--fiefs 2,6,15]
+The report pairs each arm with --vs game by game: the wins (se clustered by board) and, over the games both won, the
+unification year (#135, Chris: *the full races take too long to go after micro-improvements*; a year is a continuous
+outcome, so a change in tempo shows on far fewer games than a change in wins). --by-start splits both by start, and
+--fiefs limits a run or a report to some starts (race a start-specific change on its own start first, then confirm it
+on all twelve; never select games by the base's outcome, which only measures the regression to the mean).
 An arm may set module flags with @module.ATTR=VALUE (e.g. "@expand.GATE_SCOPE=1"), restored before every game;
 one that long_game assigns per game (a flag it has a --switch for) is refused, as long_game would overwrite it.
 Every arm gets --skill 2 --preset best first (an arm's own flags override, the preset keeps an explicit 0).
@@ -104,7 +109,22 @@ def cause(g):
     return c or "other"
 
 
-def report(rows, vs):
+def unified(g):
+    """The year the game was won (the first year all live fiefs were held), or None."""
+    return next((y[0] for y in g["yr"] if y[1] == y[2]), None)
+
+
+def _paired(pairs):
+    """pairs: {(f, s): [x, ...]} -> (n, mean, se clustered by board)."""
+    n = sum(map(len, pairs.values()))
+    if not n:
+        return 0, 0.0, 0.0
+    mu = sum(map(sum, pairs.values())) / n
+    se = sum((sum(u) - mu * len(u)) ** 2 for u in pairs.values()) ** .5 / n
+    return n, mu, se
+
+
+def report(rows, vs, by_start=False):
     by = {(g["arm"], g["d"], g["f"], g["s"]): g for g in rows}
     arms = sorted({g["arm"] for g in rows}, key=lambda a: (a != vs, a))
     for a in arms:
@@ -115,17 +135,36 @@ def report(rows, vs):
     for a in arms:
         if a == vs:
             continue
-        cl = collections.defaultdict(list)
+        cl, uy = collections.defaultdict(list), collections.defaultdict(list)
         for (arm, d, f, s), g in by.items():
             b = by.get((vs, d, f, s))
             if arm == a and b:
                 cl[f, s].append(g["won"] - b["won"])
-        n = sum(map(len, cl.values()))
+                if g["won"] and b["won"] and unified(g) and unified(b):
+                    uy[f, s].append(unified(g) - unified(b))
+        n, mu, se = _paired(cl)
         if not n:
             continue
-        mu = sum(map(sum, cl.values())) / n
-        se = sum((sum(u) - mu * len(u)) ** 2 for u in cl.values()) ** .5 / n
         print(f"{a} vs {vs}: {mu * n:+.0f} of {n} games ({mu:+.4f} a game, se {se:.4f}, z {mu / se if se else 0:+.2f})")
+        nu, mu_u, se_u = _paired(uy)
+        if nu:
+            soon = sum(x < 0 for v in uy.values() for x in v)
+            late = sum(x > 0 for v in uy.values() for x in v)
+            print(f"  unified, the {nu} games both won: {mu_u:+.2f} years (se {se_u:.2f}, z {mu_u / se_u if se_u else 0:+.2f});"
+                  f" sooner {soon}, later {late}")
+        if by_start:
+            for f in sorted({k[0] for k in cl}):
+                cf = {k: v for k, v in cl.items() if k[0] == f}
+                uf = {k: v for k, v in uy.items() if k[0] == f}
+                nf, mf, sf = _paired(cf)
+                nuf, muf, suf = _paired(uf)
+                ga = [g for (arm, d, ff, s), g in by.items() if arm == a and ff == f and (vs, d, ff, s) in by]
+                gb = [by[(vs, g["d"], f, g["s"])] for g in ga]
+                ca, cb = collections.Counter(cause(g) for g in ga), collections.Counter(cause(g) for g in gb)
+                causes = ', '.join(f"{k} {cb[k]}->{ca[k]}" for k in ("invaded y1", "invaded later", "old age", "revolt")
+                                   if cb[k] or ca[k])
+                print(f"    start {f:2}: {mf * nf:+4.0f} of {nf:4} (z {mf / sf if sf else 0:+.2f}); unified {muf:+.2f} y"
+                      f" (z {muf / suf if suf else 0:+.2f}, {nuf}); {causes}")
 
 
 def main():
@@ -138,6 +177,7 @@ def main():
     ap.add_argument("--workers", type=int, default=18)
     ap.add_argument("--report", action="store_true")
     ap.add_argument("--vs", default="base")
+    ap.add_argument("--by-start", action="store_true", help="the report split by start")
     a = ap.parse_args()
     rows = [json.loads(x) for x in open(a.out)] if os.path.exists(a.out) else []
     if not a.report:
@@ -153,7 +193,8 @@ def main():
                 fh.write(json.dumps(g) + "\n")
                 fh.flush()
                 rows.append(g)
-    report(rows, a.vs)
+    fiefs = set(map(int, a.fiefs.split(",")))
+    report([g for g in rows if g["f"] in fiefs], a.vs, a.by_start)
 
 
 if __name__ == "__main__":
