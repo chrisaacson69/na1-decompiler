@@ -3203,6 +3203,8 @@ def empire_move(m, idx):
     e = _empire(m, owner)
     f = m.fief(idx)
     mine = next((d for d in e["lines"] if d["kind"] == "attack" and d["fief"] == idx), None)
+    if mine and _switch_boom(idx):              # #135: the switch point says boom this year
+        return False
     if mine:                                    # the striker builds its own line and gives nothing away
         if ASSIGN_AHEAD and FOUGHT and CHARGE and m.r16(f + M.F_MEN) * 100 >= mine["line"] * ASSIGN_AT                 and not (ASSIGN_SUMMER and m.season != 1) and not split_ready(m, idx, mine["T"]) \
                 and not (ASSIGN_SAFE and grade(fief_state(m, idx))):
@@ -3715,6 +3717,231 @@ def summer_assign(m, idx):
     return False
 
 
+# The switch point (Chris, 2026-12-08, #135: *the lookahead should not be simmed, it should be calculated; the whole
+# point is to see when a fief should switch over from economy to army ... maybe we grow for 5 years, then hire for 4*).
+# strike_plan asks "save from now, or give this one season and then save, within STRIKE seasons", and attack_line_mirr
+# prices an attack as funded now; neither has a plan that booms for years and then hires. SWITCH: at each Fall of a
+# one-fief player, the fief alone is played forward on the cartridge's formulas (inside forecast.held, the expander's
+# dict caches restored): k years of the planned Give (policy.gift_planned, #133), then army: hire to the line + 10% with
+# the gold over the War's, the rice over the upkeep and the War's rice given to the peasants (a fief that buys men still
+# grows on rice), the target and its neighbours growing at expand.growth's slopes, the line (_stage_line) recomputed
+# each season (switch_line: a lone capital keeps its capital line, which binds once the first conquest makes it two
+# fiefs). The strike is ready at the first War season holding the line, the War's gold and rice, and the rice shield
+# score asks of the fief left behind (rice >= its men; the line's keep). k* = the soonest strike. k* = 0 is army: the
+# turn hires, or gives the spare rice, or keeps the gold; the strike itself is best_attack's, as before. k* > 0 is
+# boom: no attack-line hire (the MIRR striker, strike_plan's save) this year. The target and the switch year are
+# commitments: each Fall's re-plan
+# keeps them unless the cheapest-line target's soonest strike is SWITCH_STICK seasons sooner (the first try re-picked
+# both each Fall with ties to the longer boom: the curve is flat over several k and the target flips between
+# neighbours, so every small miss pushed the switch a year on and the planned strike receded 1565.75 -> 1569). Ties go
+# to the shorter boom. A fief holding its line SWITCH_HELD seasons with no strike (best_attack declining) goes back
+# to the ladder.
+# The first projection (traces/refill/switch_probe.py, without the shield, the capital line, the drift or the Summer
+# rice) struck at 5.25 years from the first Fall (k* 4) against a first conquest at 7.5. Calibrated (below: the strike
+# predicted without bias at every horizon, half within 3 seasons), the soonest strike from the first Fall is 1567.75
+# against #134's first conquest at 1568.0, and on 60 games neither SWITCH 1 nor 2 struck sooner (first conquest median
+# +0.00; wins 55 and 54 of #134's 57): the player strikes at a dip with 0.9 of this line (the target at a median 40
+# men), and MIRR's gift-or-attack rate already times the turnover. A measured null, not raced; kept as the instrument.
+SWITCH = 0                              # 1: the soonest strike, boom years without attack-line hires; 2: the boom years
+                                        # keep the ladder (the MIRR striker strikes a target that dips), army is added
+SWITCH_K = 7                            # boom years tried
+SWITCH_H = 48                           # seasons projected
+SWITCH_STICK = 4
+SWITCH_HELD = 4
+# The projection measured (#135, traces/refill/pred_line.py, pred_econ.py). The line a lone fief must reach: each
+# neighbour grown at its slope over the last 4 seasons misses the census line by 15 / 26 / 36% at 1 / 2 / 3 years; the
+# median drift of every lone fief's line by game year by 9 / 15 / 19% (its own line: 8 / 13 / 16% against 7 / 9 / 13%).
+# SWITCH_DRIFT grows the line at that drift (the send in proportion). Our fief: men, gold and the line within 0-14% at
+# two years, but rice 20-30% high and wealth 4-5% low: the projection gave nothing in Summer, the ladder gives the rice
+# over the AI-aim keep (#124). SWITCH_SUMMER gives Summer's rice over max(this Fall's upkeep, the shield).
+SWITCH_DRIFT = False
+SWITCH_DRIFT_T = (0.0, 0.2, 3.2, 3.8, 5.2, 5.5, 7.0, 6.8, 6.2, 3.5, 5.5)    # men a season by years since 1560 (#133's
+                                        # 240 random games, lone fiefs, t -> t+4); later years 5.5
+SWITCH_SUMMER = False
+_SWITCH = {}                            # fief -> this year's plan
+SWITCH_LOG = []                         # (year, season, fief, mode, T, k*, strike offset, army's offset)
+
+
+def _sealed(m, fn):
+    """fn() inside forecast.held, the expander's dict caches and the turn's season / selection put back after."""
+    import copy
+    caches = [d for k, d in globals().items() if k.startswith('_') and k[1:2].isupper() and isinstance(d, dict)]
+    saved = [(d, copy.deepcopy(d)) for d in caches]
+    season, sel = getattr(m, "season", 0), getattr(m, "selected", None)
+    try:
+        with forecast.held(m):
+            return fn()
+    finally:
+        for d, v in saved:
+            d.clear()
+            d.update(v)
+        m.season = season
+        if sel is not None:
+            m.selected = sel
+
+
+def switch_line(m, idx, T, me):
+    """(send, line) as _stage_line, but a lone capital keeps its capital line (enemies within two steps, the floor):
+    the first conquest makes the empire two fiefs and score's capital_ok binds (sw_why.py: 17 of 18 army turns that
+    held _stage_line's line and were not struck missed on the capital line)."""
+    send, line = _stage_line(m, idx, T, me)
+    if m.is_capital(idx) and len(owned(m, me)) == 1:
+        line = max(line, send + capital_line(m, idx))
+    return send, line
+
+
+def switch_project(m, idx, T, kboom, stop=None, trace=None):
+    """Fief idx alone from its turn now: kboom years of the planned Give, then army. -> the strike's season offset,
+    or None (past `stop`, past SWITCH_H, or the line over the header)."""
+    from . import policy, vmprims as P
+    f, me, s0 = m.fief(idx), m.fief_owner(idx), m.season
+    n = m.r16(M.SCENARIO_FIEF_COUNT)
+    grow = {} if SWITCH_DRIFT else {e: (m.r16(m.fief(e) + M.F_MEN), growth(m, e))
+                                    for e in set(m.neighbor_rows.get(idx, [])) | set(m.neighbor_rows.get(T, []))
+                                    if e < n and e != idx and m.province_ai_state(e) == 0}
+    send0, line0 = switch_line(m, idx, T, me)
+    acc = 0.0
+    for k in range(SWITCH_H + 1):
+        if stop is not None and k > stop:
+            return None
+        s = (s0 + k) % 4
+        m.season = s
+        if SWITCH_DRIFT:
+            if k:
+                yy = m.r16(M.CURRENT_GAME_YEAR) - 1560
+                acc += SWITCH_DRIFT_T[yy] if 0 <= yy < len(SWITCH_DRIFT_T) else SWITCH_DRIFT_T[-1]
+            line = int(line0 + acc)
+            send = max(1, int(send0 * line / max(1, line0)))
+        else:
+            for e, (m0, g) in grow.items():
+                m.w16(m.fief(e) + M.F_MEN, min(m.r16(m.fief(e) + M.F_HEADER), int(m0 + g * k)))
+            send, line = switch_line(m, idx, T, me)
+        if line > m.r16(f + M.F_HEADER):
+            return None
+        men, gold, rice = (m.r16(f + o) for o in (M.F_MEN, M.F_GOLD, M.F_RICE))
+        if trace is not None:
+            trace.append((k, men, gold, rice, line, m.r16(f + M.F_WEALTH), m.r16(f + M.F_LOYALTY)))
+        war_rice = rice_for(send) + max(1, line - send)    # the War's rice and the shield left behind (score)
+        if s in SEASONS and men >= line and gold >= send and rice >= war_rice:
+            return k
+        if SWITCH_SUMMER and s == 1:            # the ladder's Summer rice (#124), both phases
+            keep = max(men // 2 + 1, min(men, line - send))
+            if rice - keep >= 1 and (m.r16(f + M.F_WEALTH) + m.r16(f + M.F_LOYALTY)) // 2 < m.r16(f + M.F_HEADER):
+                policy.give_peasants(m, idx, rice - keep)
+        elif k < 4 * kboom:
+            if s in policy.GIFTS_LEFT:
+                policy.gift_planned(m, idx, policy.spendable(gold), max(0, rice - policy.rice_left(men // 2 + 1)))
+        else:
+            rate = (m.r16(M.GOLD_MEN_HIRE_RATE) or 50) / 10
+            if not (men < line and gold - send >= rate + 1 and policy._hire_up_to(m, idx, line * 11 // 10, gold - send)):
+                if s in policy.GIFTS_LEFT and rice - (men // 2 + 1 + war_rice) > 0:
+                    policy.give_peasants(m, idx, rice - (men // 2 + 1 + war_rice))
+        nxt = (s + 1) % 4
+        m.season = nxt
+        if nxt == 0:
+            m.w16(M.CURRENT_GAME_YEAR, m.r16(M.CURRENT_GAME_YEAR) + 1)
+        forecast.step(m, nxt, growth=False)
+        P.cap_fief_stats(m, idx)
+    return None
+
+
+def _switch_curve(m, idx, T, kc=None):
+    """-> (the soonest strike (offset, k), ties to the shorter boom; {k: offset} as computed). kc, a committed switch's
+    boom years, is always computed (out to the best + SWITCH_STICK)."""
+    best, got = None, {}
+    for kb in range(SWITCH_K + 1):
+        if best is not None and 4 * kb > best[0] and kb != kc:
+            if kc is None or kb > kc:
+                break                           # k boom years cannot strike before season 4k
+            continue
+        o = _sealed(m, lambda: switch_project(m, idx, T, kb, None if best is None else best[0] + SWITCH_STICK))
+        got[kb] = o
+        if o is not None and (best is None or o < best[0]):
+            best = (o, kb)
+    return best, got
+
+
+def switch_plan(m, idx, prev=None):
+    """-> dict(T, k, o, switch, o0): the target, its boom years and strike offset, the year army starts, and the army
+    plan's offset now; or None (no line in the header, no strike within SWITCH_H). The committed target and switch
+    year (prev) stand unless the cheapest-line target's soonest strike is SWITCH_STICK seasons sooner."""
+    me, hdr = m.fief_owner(idx), m.r16(m.fief(idx) + M.F_HEADER)
+    yr = m.r16(M.CURRENT_GAME_YEAR)
+    lines = [x for x in sorted((switch_line(m, idx, T, me)[1], T) for T in targets(m, idx)) if x[0] <= hdr]
+    if not lines:
+        return None
+    cands = [lines[0][1]]
+    if prev and prev["T"] != cands[0] and any(t == prev["T"] for _, t in lines):
+        cands.append(prev["T"])
+    res = {}
+    for T in cands:
+        kc = max(0, prev["switch"] - yr) if prev and prev["T"] == T else None
+        res[T] = _switch_curve(m, idx, T, kc) + (kc,)
+    choice = None
+    if prev and prev["T"] in res:
+        best, got, kc = res[prev["T"]]
+        if got.get(kc) is not None:
+            choice = (got[kc], kc, prev["T"])
+    alt = min(((b[0], b[1], T) for T, (b, g, kc) in res.items() if b), default=None)
+    if choice is None or alt is not None and alt[0] + SWITCH_STICK <= choice[0]:
+        choice = alt
+    if choice is None:
+        return None
+    o, k, T = choice
+    return dict(T=T, k=k, o=o, switch=yr + k, o0=res[T][1].get(0))
+
+
+def _switch_boom(idx):
+    p = _SWITCH.get(idx) if SWITCH == 1 else None      # 2: boom years keep the ladder's own hires
+    return bool(p) and p["mode"] == "boom"
+
+
+def switch_rung(m, idx):
+    """The switch point's turn for a one-fief player. -> True if it took the turn."""
+    from . import policy
+    me = m.fief_owner(idx)
+    if len(owned(m, me)) != 1:
+        _SWITCH.pop(idx, None)
+        return False
+    yr, f = m.r16(M.CURRENT_GAME_YEAR), m.fief(idx)
+    plan = _SWITCH.get(idx)
+    if plan is None or plan["T"] not in targets(m, idx) or (m.season == 2 and plan["at"] != (yr, 2)):
+        new = switch_plan(m, idx, plan)
+        if not new:
+            _SWITCH.pop(idx, None)
+            return False
+        new.update(mode="army" if new["k"] == 0 else "boom", at=(yr, m.season), held=0)
+        if plan and plan["mode"] == "held" and plan["T"] == new["T"]:
+            new["mode"] = "held"
+        _SWITCH[idx] = plan = new
+        SWITCH_LOG.append((yr, m.season, idx, plan["mode"], plan["T"], plan["k"], plan["o"], plan["o0"]))
+    if plan["mode"] != "army" or m.season == 1:
+        return False                            # boom (no attack-line hire this year), held, or Summer: the ladder
+    send, line = switch_line(m, idx, plan["T"], me)
+    men, gold, rice = (m.r16(f + o) for o in (M.F_MEN, M.F_GOLD, M.F_RICE))
+    if men >= line:
+        plan["held"] += 1
+        if plan["held"] >= SWITCH_HELD:         # ready this long and best_attack has not struck: back to the ladder
+            plan["mode"] = "held"
+            SWITCH_LOG.append((yr, m.season, idx, "held", plan["T"], plan["k"], plan["o"], plan["o0"]))
+            return False
+    rate = (m.r16(M.GOLD_MEN_HIRE_RATE) or 50) / 10
+    if men < line and gold - send >= rate + 1:
+        if m.r16(f + M.F_MORALE) < MORALE_FLOOR and men:
+            return False                        # recruits would dilute a low morale: the ladder's morale rungs
+        if policy._hire_up_to(m, idx, line * 11 // 10, gold - send):
+            HIRES.append((yr, m.season, idx, "switch", plan["T"]))
+            return True
+    spare = rice - (men // 2 + 1 + rice_for(send) + max(1, line - send))
+    if m.season in policy.GIFTS_LEFT and spare >= 1 \
+            and (m.r16(f + M.F_WEALTH) + m.r16(f + M.F_LOYALTY)) // 2 < m.r16(f + M.F_HEADER):
+        before = m.r16(f + M.F_RICE)
+        policy.give_peasants(m, idx, spare)
+        if m.r16(f + M.F_RICE) != before:
+            return True
+    return True                                 # keep the gold for the hire and the War
+
+
 def expand_policy(m, idx, rng):
     """Attack when a move keeps everything SAFE; else, once the economy has topped out, buy men with
     half the gold (Chris: when wealth tops out, buy men; the other half pays the War command's gold
@@ -3773,6 +4000,8 @@ def expand_policy(m, idx, rng):
             refill_after(m, idx, mv[0], won)
         CONQ.append((m.r16(M.CURRENT_GAME_YEAR), m.season, idx, mv[0], mv[1], bool(won),
                      fief_state(m, mv[0]) if won else None, len(owned(m, m.fief_owner(idx)))))
+        return
+    if SWITCH and switch_rung(m, idx):
         return
     if SUMMER_ASSIGN and summer_assign(m, idx):
         return
@@ -3834,7 +4063,7 @@ def expand_policy(m, idx, rng):
             return
     if not CAPITAL_FIRST and capital_hire(m, idx):
         return
-    if STRIKE and not capped(m, idx):
+    if STRIKE and not capped(m, idx) and not _switch_boom(idx):
         sp = strike_plan(m, idx)
         if sp:
             t, line, x, plan = sp

@@ -219,6 +219,8 @@ def one(job):
     X.ROI_LOG.clear()
     X.MIRR_LOG.clear()
     X.R_LOG.clear()
+    X._SWITCH.clear()             # #135: the switch point's plans, per fief
+    X.SWITCH_LOG.clear()
     X.MEN_HIST.clear()
     X._POCKET.clear()
     owner, yearly, t0 = [], [], time.time()
