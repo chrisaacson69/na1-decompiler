@@ -703,13 +703,18 @@ def resolve_bribe_enemy_unit(m: "M.Memory", slot: int, amount: int) -> None:
     m.w8(M.COMBAT_CASUALTY_SKIP, 1)
 
 
+def stat_gain(amount: int, skill: int, stat: int, partner: int, cap: int) -> int:
+    """develop_stat's gain as a pure function of its inputs (the Give planner, policy.gift_plan, reads it)."""
+    gain = max(1, (amount * (6 - skill)) // sqrt_int((stat + partner) // 2 + amount))
+    return min(gain, cap - stat)
+
+
 def develop_stat(m: "M.Memory", f: int, field: int, partner: int, amount: int, double: bool) -> None:
     """develop_loyalty $891D / develop_wealth $896F / develop_morale $89C1: the gain is
     amount*(6-skill)/sqrt((stat+partner)/2 + amount), at least 1, held to stat_cap - stat before
     the write doubles it (loyalty and wealth) or not (morale). No other field pays for it."""
     stat, cap = m.r16(f + field), m.r16(f + M.F_HEADER)
-    gain = max(1, (amount * (6 - m.skill)) // sqrt_int((stat + m.r16(f + partner)) // 2 + amount))
-    gain = min(gain, cap - stat)
+    gain = stat_gain(amount, m.skill, stat, m.r16(f + partner), cap)
     m.w16(f + field, stat + (gain << 1 if double else gain))
 
 

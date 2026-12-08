@@ -12,7 +12,7 @@ command plus a hash of both rngs. It reports:
   gap:   our turns from first to the game's end, and the end causes.
 
 From tools/:
-  py -3.14 -m na1sim.diverge RACE.jsonl ARM OUT.jsonl [--vs base] [--workers 8] [--limit N]
+  py -3.14 -m na1sim.diverge RACE.jsonl ARM OUT.jsonl [--vs base] [--workers 18] [--limit N]
   py -3.14 -m na1sim.diverge OUT.jsonl --report
 """
 import argparse
@@ -156,7 +156,7 @@ def main():
     ap.add_argument("arm", nargs="?")
     ap.add_argument("out", nargs="?")
     ap.add_argument("--vs", default="base")
-    ap.add_argument("--workers", type=int, default=8)
+    ap.add_argument("--workers", type=int, default=18)
     ap.add_argument("--limit", type=int)
     ap.add_argument("--report", action="store_true")
     a = ap.parse_args()

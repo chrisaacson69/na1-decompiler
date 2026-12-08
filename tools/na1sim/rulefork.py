@@ -16,7 +16,7 @@ from the next season on both branches roll the same dice and see the same turn o
 single stream after the site (one reseed at the site only), to measure what the quieting buys.
 
 From tools/:
-  py -3.14 -m na1sim.rulefork OUT.jsonl --set expand.BRIBE_AWARE=1 --seeds 6000:20 --sites 40 --dice 10 [--workers 8]
+  py -3.14 -m na1sim.rulefork OUT.jsonl --set expand.BRIBE_AWARE=1 --seeds 6000:20 --sites 40 --dice 10 [--workers 18]
   py -3.14 -m na1sim.rulefork OUT.jsonl --report
 Rows: {"t": "site", f, s, site, cmd} and {"t": "branch", f, s, b, k, won, ...}; resumable.
 """
@@ -241,7 +241,7 @@ def main():
     ap.add_argument("--sites", type=int, default=40)
     ap.add_argument("--dice", type=int, default=10)
     ap.add_argument("--reseed", type=int, default=1)
-    ap.add_argument("--workers", type=int, default=8)
+    ap.add_argument("--workers", type=int, default=18)
     ap.add_argument("--report", action="store_true")
     a = ap.parse_args()
     rows = [json.loads(x) for x in open(a.out)] if os.path.exists(a.out) else []

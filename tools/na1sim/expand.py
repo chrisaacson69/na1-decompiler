@@ -553,12 +553,72 @@ def depot_move(m, idx):
 # launch it draws the spare men and gold of every other owned fief.
 STAGING = False                         # one campaign at a time: measured worse (#48), kept for the planner
 MARGIN = 115                            # percent of its own line a fief keeps before it gives men away
+AIM_KEEP = 0                            # #133: 1 keep the share line only against a neighbour that would pick us (aim_keep); 2 also no cover from a fief any AI commits on
+_AK = {}
+
+
+def aim_keep(m, i):
+    """#133 (Chris: "being 2nd lowest means you don't have to be strongest, but it is fragile"): the fewest men
+    fief i can hold with no enemy neighbour picking it (ai_vm.ai_war_aim: the weakest by the cartridge's own walk,
+    whatever its commit gates say), on the look-ahead board of aimed_state (the Summer harvest, then every AI
+    fief's biggest recruit, which can make the second lowest the lowest). The full share line stays when we are
+    picked even at it (the only neighbour: always hunted), or when a neighbour's war commits on a fief beside us
+    (the takeover moves its army next door). Memoised on the board within the season."""
+    sl = share_line(m, i)
+    if not sl:
+        return 0
+    n = m.r16(M.SCENARIO_FIEF_COUNT)
+    t = (m.r16(M.CURRENT_GAME_YEAR), m.season)
+    if _AK.get("t") != t:
+        _AK.clear()
+        _AK["t"] = t
+    key = (i, tuple((m.fief_owner(j), m.province_ai_state(j), m.r16(m.fief(j) + M.F_MEN), m.r16(m.fief(j) + M.F_RICE),
+                     m.r16(m.fief(j) + M.F_GOLD)) for j in range(n)))
+    if key in _AK:
+        return _AK[key]
+    f, nbs, beside, sel = m.fief(i), reaction.enemy_neighbours(m, i), set(m.neighbor_rows.get(i, ())), m.selected
+    with forecast.held(m):
+        if m.season == 1:
+            forecast.harvest_all(m)
+        forecast.grow_ai(m, p=1.0)
+
+        def picked(k):
+            m.w16(f + M.F_MEN, k)
+            return any(ai_vm.ai_war_aim(m, e)[0] == i for e in nbs)
+        m.w16(f + M.F_MEN, sl)
+        moving = any(ok and t_ != i and t_ in beside for t_, ok in (ai_vm.ai_war_aim(m, e) for e in nbs))
+        if AIM_KEEP >= 2 and not moving:        # #133 (Chris): the smallest army will be attacked or will hire. A fief
+            doomed = set()                      # any AI commits on this season is no cover: whoever takes it, it
+            for x in range(n):                  # leaves the attacker's list or changes its men, so count it as strong
+                if m.province_ai_state(x) == M.AI_HOME:
+                    t_, ok = ai_vm.ai_war_aim(m, x)
+                    if ok and t_ is not None and t_ != i and t_ < n:
+                        doomed.add(t_)
+            for w in doomed:
+                fw = m.fief(w)
+                m.w16(fw + M.F_MEN, 4 * sl + 1000)
+                m.w16(fw + M.F_RICE, max(m.r16(fw + M.F_RICE), 4 * sl + 1000))
+        if moving or picked(sl):
+            k = sl
+        else:
+            lo, hi = 0, sl
+            while lo < hi:
+                mid = (lo + hi) // 2
+                if picked(mid):
+                    lo = mid + 1
+                else:
+                    hi = mid
+            k = lo
+    m.selected = sel
+    _AK[key] = k
+    return k
 
 
 def own_need(m, i):
-    """The men fief i keeps for itself: its share line (with margin) if exposed, the capital's line."""
+    """The men fief i keeps for itself: its share line (with margin) if exposed, the capital's line.
+    AIM_KEEP (#133): the line against the neighbours that would pick it, not the share line against all."""
     mine = owned(m, m.fief_owner(i))
-    need = share_line(m, i) * MARGIN // 100
+    need = (aim_keep(m, i) if AIM_KEEP else share_line(m, i)) * MARGIN // 100
     if m.is_capital(i) and len(mine) > 1:
         need = max(need, capital_line(m, i))
     return need

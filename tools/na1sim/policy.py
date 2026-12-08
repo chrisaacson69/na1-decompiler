@@ -270,6 +270,137 @@ def train(m, idx):
     P.driver_train(m)
 
 
+# Depot growth (Chris, 2026-12-07): *in depot fiefs it is likely they have no men, so training there is
+# pointless; when the peasants are not full we can gain by growing all 4 seasons, 2 rice, 2 gold, weighed
+# against sending the gold and rice to the front.* A turn that would end in a refused Train (no men, or skill at
+# the header) gives to the peasants instead. The front is weighed by order: the expander's sends run first, and
+# reach this turn only when the front had no room (a refused Send: the receiver's treasury full).
+# Fall gives half the gold the harvest brought, Winter half the spare rice; Spring and Summer give the rest.
+DEPOT_GROW = 0                              # 1 fiefs with no enemy neighbour; 2 any fief whose Train is refused
+# Training's worth (Chris, 2026-12-07: *maybe training turns don't offer any value*). The tactical battle reads
+# skill only as which side's fief is higher (tactical.py: +20 skill word, ties to the defender); the calculated
+# siege and the AI's own estimate read it as a sum, a few % of men per 100 points. A fief whose skill already
+# leads every enemy neighbour's by TRAIN_LEAD gives to the peasants instead of training (> 0; 0 = off).
+TRAIN_LEAD = 0
+# #133: we never lead. Two stall games, 47 battles: behind in all 47, our fief's skill a median 295 against 1,115
+# (hiring blends recruits at 60-79 in by headcount), so a Train buys only a cut in the enemy's per-100 bonus, about
+# 1% of his strength, where a gift returns 25-50% a year. TRAIN_SKIP gives instead of training while the peasants
+# have room: 1 a fief with an enemy neighbour (= TRAIN_LEAD -5000, raced +67 of 1,920), 2 every fief. Promoted at
+# 2 (#133): +68 of 1,920 (z +4.71), and on the unseen holdout seeds 8000-8019 +52 of 960 (z +4.99); 1 ties it.
+TRAIN_SKIP = 2
+
+# The Give's amounts, calculated (Chris, 2026-12-07: *this is a fixed function with 4 variables; we should be able
+# to calculate the best split*). gain = amount x (6 - skill) / sqrt((stat + partner)/2 + amount), into loyalty
+# (partner output) and wealth (partner town), held to the cap (vmprims.stat_gain). The harvest pays on the marks
+# reset at the start of Summer, before its commands, as wealth + 0.4 loyalty; so every Give from Fall to Spring
+# pays the same harvest and a Summer Give pays the next. The budget (all the spendable gold and the rice over the
+# men) goes in the Gives left before the reset, one kind a Give, each kind split equally among its Gives (the gain
+# is concave in the amount, so equal parts maximize the sum; (6 - skill) cancels out of the split); of the gold /
+# rice patterns the one worth most at the reset, trimmed to the least budget that buys it (past the cap a Give buys
+# nothing). Replanned every turn. On 1,140 logged Fall states: the reset's value 397 against the half rule's 340
+# (base 221); the stat's rise between Gives moves the best split to about 37 / 54%, worth 0.8%. Promoted (#133):
+# +28 of 1,920 against TRAIN_SKIP 2 alone (z +2.30), +9 of 960 on the holdout seeds 8000-8019 (z +1.32).
+GIFT_PLAN = 1
+GIFTS_LEFT = {2: 3, 3: 2, 0: 1}             # Fall, Winter, Spring: the Gives before the Summer reset
+
+
+def _gift_value(st, gifts, skill):
+    L, W, out, town, cap = st
+    for a in gifts:
+        if a < 1 or (W + L) // 2 >= cap:
+            continue
+        L, W = (min(cap, L + 2 * P.stat_gain(a, skill, L, out, cap)),
+                min(cap, W + 2 * P.stat_gain(a, skill, W, town, cap)))
+    return W + 0.4 * L
+
+
+def _gift_split(gold, rice, pat):
+    ng, nr = pat.count("g"), pat.count("r")
+    out, i, j = [], 0, 0
+    for k in pat:
+        if k == "g":
+            out.append(gold // ng + (1 if i < gold % ng else 0)); i += 1
+        else:
+            out.append(rice // nr + (1 if j < rice % nr else 0)); j += 1
+    return out
+
+
+def gift_plan(m, idx, gold, rice):
+    """-> ("g" | "r", amount): this turn's Give of the planned split, or None (no Give buys anything)."""
+    import itertools
+    n = GIFTS_LEFT.get(getattr(m, "season", 0))
+    if not n or gold + rice < 1:
+        return None
+    f = m.fief(idx)
+    st = (m.r16(f + M.F_LOYALTY), m.r16(f + M.F_WEALTH), m.r16(f + M.F_OUTPUT), m.r16(f + M.F_TOWN),
+          m.r16(f + M.F_HEADER))
+    v0 = _gift_value(st, [], m.skill)
+    pats = list(itertools.product("rg", repeat=n))
+
+    def plan(t):                            # the best pattern for a share t of the budget
+        g, r = gold * t // 1000, rice * t // 1000
+        return max((_gift_value(st, _gift_split(g, r, p), m.skill), p[0] == "r", p, g, r) for p in pats)
+    top = plan(1000)
+    if top[0] - v0 < 0.5:
+        return None
+    lo, hi = 0, 1000
+    while lo < hi:                          # the least share within half a point of the whole budget's value
+        mid = (lo + hi) // 2
+        if plan(mid)[0] >= top[0] - 0.5:
+            hi = mid
+        else:
+            lo = mid + 1
+    _, _, p, g, r = plan(lo)
+    a = _gift_split(g, r, p)[0]
+    return (p[0], a) if a >= 1 else None
+
+
+def _leads(m, idx, enemies):
+    if TRAIN_SKIP >= 2 or TRAIN_SKIP and enemies:
+        return True
+    if not TRAIN_LEAD or not enemies:
+        return False
+    return m.r16(m.fief(idx) + M.F_SKILL) >= max(m.r16(m.fief(j) + M.F_SKILL) for j in enemies) + TRAIN_LEAD
+
+
+def depot_gift(m, idx, enemies, keep):
+    """-> True if this turn's Train became a gift to the peasants: a refused Train (DEPOT_GROW), or one whose
+    skill already leads every enemy neighbour's (TRAIN_LEAD)."""
+    f = m.fief(idx)
+    if m.r16(f + M.F_MEN) > 0 and m.r16(f + M.F_SKILL) < m.r16(f + M.F_HEADER):
+        if not _leads(m, idx, enemies):
+            return False                    # Train would work, and is worth it
+    elif not DEPOT_GROW or enemies and DEPOT_GROW < 2:
+        return False
+    if (m.r16(f + M.F_WEALTH) + m.r16(f + M.F_LOYALTY)) // 2 >= m.r16(f + M.F_HEADER):
+        return False                        # Give is refused
+    season = getattr(m, "season", 0)
+    gold, rice = spendable(m.r16(f + M.F_GOLD)), m.r16(f + M.F_RICE) - rice_left(keep)
+    if GIFT_PLAN and season in GIFTS_LEFT:
+        return gift_planned(m, idx, gold, max(0, rice))
+    half = lambda v: v if season in (0, 1) else max(1, v // 2)
+    order = (("rice", rice), ("gold", gold)) if season == 3 else (("gold", gold), ("rice", rice))
+    for kind, v in order:
+        if v >= 1:
+            before = m.r16(f + (M.F_GOLD if kind == "gold" else M.F_RICE))
+            give_peasants(m, idx, half(v), gold=kind == "gold")
+            if m.r16(f + (M.F_GOLD if kind == "gold" else M.F_RICE)) != before:
+                return True
+    return False
+
+
+def gift_planned(m, idx, gold, rice):
+    """Give this turn's share of gift_plan; -> True if a Give was made."""
+    p = gift_plan(m, idx, gold, rice)
+    if not p:
+        return False
+    f = m.fief(idx)
+    field = M.F_GOLD if p[0] == "g" else M.F_RICE
+    before = m.r16(f + field)
+    give_peasants(m, idx, p[1], gold=p[0] == "g")
+    return m.r16(f + field) != before
+
+
 def _enemy_neighbors(m, idx):
     n = m.r16(M.SCENARIO_FIEF_COUNT)
     me = m.fief_owner(idx)
@@ -610,6 +741,8 @@ def _season_plan(m, idx, rng, expand=False, slack=0, big_buy=False, gold_season=
         (give_men if capped else give_peasants)(m, idx, rice - rice_left(keep))
     elif season == 0 and morale < 100 and rice > keep + 2:
         give_men(m, idx, min(rice // 2, rice - keep - 1))   # SPRING: morale, as the old sequence did
+    elif DEPOT_GROW and depot_gift(m, idx, enemies, keep):
+        return
     else:
         train(m, idx)
 

@@ -398,8 +398,13 @@ def economy(m, idx):
             (policy.give_men if capped else policy.give_peasants)(m, idx, rice - policy.rice_left(keep))
             return
     if season == 0 and gold > policy.GOLD_RESERVE and not capped:
-        policy.give_peasants(m, idx, policy.spendable(gold), gold=True)
-        return
+        if not policy.GIFT_PLAN:
+            policy.give_peasants(m, idx, policy.spendable(gold), gold=True)
+            return
+        if policy.gift_planned(m, idx, policy.spendable(gold), max(0, rice - policy.rice_left(men))):
+            return                                          # #133: Spring's share of the planned split
+    if (policy.DEPOT_GROW or policy.TRAIN_LEAD or policy.TRAIN_SKIP) and policy.depot_gift(m, idx, enemy_neighbours(m, idx), men):   # a refused Train
+        return                                                                          # grows instead
     policy.train(m, idx)
 
 
