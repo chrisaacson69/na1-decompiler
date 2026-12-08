@@ -12,7 +12,7 @@ game's own functions (no game logic is changed; the planner's forecasts are excl
            (gold + rice gained, per clan); for us: idle men = sum over our fiefs of max(0, men - own_need), the keep
            (sum of own_need), and our lord's age;
   events:  battle (attacker and defender fief and clan, men committed, defender men, sma = skill, morale, arms of
-           the attacking then defending fief, won), the season's event
+           the attacking then defending fief, the defender's gold and rice (#137: the bribe gate), won), the season's event
            (typhoon / plague / uprising: the fiefs hit, by the fields that changed), death (a clan's capital
            vacated, with its fiefs), and succession (each vacated fief's new clan: inherited by a neighbour,
            or a new clan).
@@ -56,13 +56,14 @@ def _hooks():
                 ao, do = m.fief_owner(atk), m.fief_owner(deff)
                 men, dmen = m.r16(M.WAR_ATTACKER_MEN), m.r16(m.fief(deff) + M.F_MEN)
                 sma = [m.r16(m.fief(i) + o) for i in (atk, deff) for o in (M.F_SKILL, M.F_MORALE, M.F_ARMS)]
+                dgold, drice = m.r16(m.fief(deff) + M.F_GOLD), m.r16(m.fief(deff) + M.F_RICE)   # #137: the bribe gate
                 R["in_battle"] = True
                 try:
                     r = orig(m, rng, *a, **k)
                 finally:
                     R["in_battle"] = False
                 R["ev"].append(when(m) + ["battle", dict(a=atk, d=deff, ao=ao, do=do, men=men, dmen=dmen, sma=sma,
-                                                         won=m.fief_owner(deff) == ao)])
+                                                         dgold=dgold, drice=drice, won=m.fief_owner(deff) == ao)])
                 return r
             return battle
         setattr(mod, name, make(getattr(mod, name)))

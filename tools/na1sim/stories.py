@@ -41,8 +41,11 @@ def klass(r):
 
 
 def pick(rows, classes, seed=5):
-    """Every loss of the classes, each with a won game on the same start (matched, without replacement where possible)."""
+    """Every loss of the classes (in a seeded random order), each with a won game on the same start (matched, without
+    replacement where possible)."""
     rng = random.Random(seed)
+    rows = list(rows)
+    rng.shuffle(rows)
     wins = co.defaultdict(list)
     for r in rows:
         if r["won"]:
@@ -66,10 +69,10 @@ def play(job):
     return timeline.play((f, s, d, flags))
 
 
-def run(out, races, classes, workers, limit=0):
+def run(out, races, classes, workers, limit=0, arm="base"):
     from . import loader
     rows = [json.loads(x) for p in races for x in open(p)]
-    rows = [r for r in rows if r.get("arm", "base") == "base"]
+    rows = [r for r in rows if r.get("arm", "base") == arm]
     picks = pick(rows, classes)
     if limit:
         picks = picks[:limit]
@@ -213,6 +216,42 @@ def report(D, window):
                   f" {sum(1 for x in bf if not x)}")
         starts = co.Counter(D["fiefs"][p["loss"]["f"]] if p["loss"]["f"] < len(D["fiefs"]) else p["loss"]["f"] for p in P)
         print("  starts: " + ', '.join(f"{a} {v}" for a, v in starts.most_common(6)))
+        series(P)
+
+
+def _shares(g):
+    """{game year: (our fiefs, our share of the map's Fall harvest, the largest rival's share, its fiefs)}."""
+    me, out = str(g["me"]), {}
+    S = g["seasons"]
+    if not S:
+        return out
+    y0 = S[0]["y"]
+    for x in S:
+        if x["s"] != 2:
+            continue
+        tot = sum(x["h"].values()) or 1
+        ours = x["h"].get(me, 0)
+        others = {c: v for c, v in x["h"].items() if c != me}
+        big = max(others, key=others.get) if others else None
+        out[x["y"] - y0] = (x["c"].get(me, [0])[0], ours / tot, (others[big] / tot) if big else 0,
+                            x["c"].get(big, [0])[0] if big else 0)
+    return out
+
+
+def series(P):
+    """The growth race: by game year, our fiefs and harvest share of the map against the largest rival's, loss | control."""
+    L = [_shares(p["loss"]) for p in P]
+    C = [_shares(p["control"]) for p in P]
+    print("  the growth race (Fall; medians over the games still going): year: our fiefs, our share of the map's harvest,"
+          " the largest rival's share and fiefs  (loss | won control)")
+    for yy in range(0, 46, 5):
+        lv = [x[yy] for x in L if yy in x]
+        cv = [x[yy] for x in C if yy in x]
+        if len(lv) < 5:
+            continue
+        cell = lambda v: (f"{st.median(a[0] for a in v):4.1f} f, {100 * st.median(a[1] for a in v):4.1f}% vs"
+                          f" {100 * st.median(a[2] for a in v):4.1f}% ({st.median(a[3] for a in v):3.1f} f)") if v else "-"
+        print(f"    year {yy:2} ({len(lv):3} | {len(cv):3}): {cell(lv)}  |  {cell(cv)}")
 
 
 def main():
@@ -223,10 +262,11 @@ def main():
     ap.add_argument("--workers", type=int, default=18)
     ap.add_argument("--report", action="store_true")
     ap.add_argument("--window", type=int, default=10)
-    ap.add_argument("--limit", type=int, default=0, help="only the first N losses (a smoke test)")
+    ap.add_argument("--limit", type=int, default=0, help="only the first N losses (seeded random order)")
+    ap.add_argument("--arm", default="base", help="the race rows' arm to read (e.g. S3)")
     a = ap.parse_args()
     if not a.report:
-        run(a.out, a.race, set(a.classes.split(",")), a.workers, a.limit)
+        run(a.out, a.race, set(a.classes.split(",")), a.workers, a.limit, a.arm)
     report(json.load(open(a.out)), a.window)
 
 
