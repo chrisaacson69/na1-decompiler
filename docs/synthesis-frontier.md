@@ -91,6 +91,40 @@ Scenario-start values in `17Diamyo.txt`; the strongest assassins by the entry-#1
 
 ## Ledger (newest first)
 
+### #137 — Skill 3: from 0 of 340 to 818 of 1,920 (42.6%); the lord's lifespan is the deadline (Chris, 2026-12-08)
+
+Chris: *the earliest races had skill 3 at 0 wins; the question is if we have gotten better, and the theory is that winning at higher skills applies downward; I bet we will have more no-out losses as the dice are harsher.* The #134 player (`--skill 3`, the main set, 1,920 games; `traces/refill/s3.jsonl`, `s3_read.py`). The boards differ by skill (the AI's setup boosts scale with it), so this is a rate beside skill 2, not a paired race.
+
+**818 of 1,920 won (42.6% ± 2.2)**, against 0-1 of 340 in #57-#62. Beside skill 2's 1,695 (88.3%) on the same starts and seeds:
+
+| losses | skill 3 | skill 2 |
+|---|---|---|
+| before our first turn | 75 | 46 |
+| invaded in year 1 (after a turn) | 127 | 81 |
+| invaded in years 2-3 | 57 | 37 |
+| invaded in year 4 or later | 83 | 15 |
+| **old age** | **735** | 37 |
+| revolt | 25 | 9 |
+
+The no-out losses grow as Chris expected (before our first turn 46 → 75, year-1 invasions 81 → 127), but **two thirds of skill 3's losses are old age**: the first conquest comes in 1572 against 1568, and the wins unify in 1594 against 1582. The deadline is the lord's life. By start, sorted by the lord's starting age (`loader.load_daimyos`):
+
+| lord (age) | won of 160 | old-age losses | die in game year | the wins unify in year |
+|---|---|---|---|---|
+| Asai, Omi (15) | 125 | 22 | 56 | 39 |
+| Tokugawa, Mikawa (18) | 106 | 20 | 53 | 37.5 |
+| Anekoji, Hida (20) | 90 | 42 | 51 | 37 |
+| Hojo, Musashi (22) | 33 | 13 | 49 | 36 (114 invasions) |
+| Ashikaga, Yamashiro (23) | 54 | 50 | 48 | 40 |
+| Oda, Owari (26) | 120 | 36 | 45 | 33 |
+| Asakura, Echizen (27) | 70 | 51 | 44 | 38 |
+| Uesugi, Echigo (30) | 90 | 49 | 42 | 33 |
+| Kitabatake, Iseshima (32) | 59 | 92 | 39 | 33 |
+| Miyoshi, Settsu (38) | 38 | 121 | 33 | 30 |
+| Takeda, Shinano (39) | 22 | 121 | 33 | 30 |
+| Imagawa, Suruga (41) | 11 | 118 | 30 | 28 |
+
+The wins need 28-40 years; a lord of 38-41 dies around year 30-33, and those starts win 7-24% (Miyoshi's dead lords had reached a median 10 fiefs, Takeda's 6, Imagawa's 4.5: the east). Skill 2's old age (#136: Takeda and Imagawa) is the same deadline, met sooner. **Skill 3 is the tempo bench**: old age is 67% of its losses against 16% at skill 2, so a change in tempo moves far more games there, and by Chris's theory carries down.
+
 ### #136 — The stories of the losses: the early invasions are plague and dogpiles, old age is the east; the race reads by start and by year (Chris, 2026-12-08)
 
 Chris: *the non-starts that die of old age or late invasions are possibly ones that got hit over and over by disaster, or had a large neighbour where they were bogged down in defense men ... we might be able to remeasure to get better stories on our losses; and the full races take too long to go after micro-improvements.*
