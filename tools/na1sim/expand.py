@@ -1354,11 +1354,26 @@ RISK = False
 RISK_HOLD = {SAFE: (.99, .99, .99), HUNTABLE: (.97, .97, .97), COMING: (.85, .77, .73)}   # round 1 (#92's games)
 RISK_SRC = .10
 RISK_ROUND2 = ({SAFE: (.95, .96, .97), HUNTABLE: (.97, .95, .97), COMING: (.76, .57, .53)}, .12)  # from round 1's own games
+# Round 3 (#134, Chris 2026-12-08: why the stalls): 240 random games of the #133 preset (base133.jsonl, every one
+# reproduced), 4,282 conquests: SAFE and HUNTABLE and the lost battle's source (.12) as round 2 had them, but a prize
+# left COMING is kept a year .31 (213) at 2-4 fiefs and .37 (239) at 5-8, against round 2's .76 and .57. In the
+# old-age losses' stalls 54% of conquests left the prize COMING and 79% of those fell within a season, three in four
+# to the clan we took it from: the stall's churn (taken 0.53 a year, lost 0.37).
+RISK_ROUND3 = ({SAFE: (.96, .96, .97), HUNTABLE: (.94, .92, .96), COMING: (.31, .37, .49)}, .12)  # #133's own games
+# The hole (#134, Chris: *if a frontline fief overextends, it might create a hole and collapse*): RISK priced the
+# source's loss only after a lost battle. The same 240 games: the source is lost within a year after a WIN 3/5/2% with
+# the prize left SAFE, 3/6/2% HUNTABLE, 9/17/11% COMING (and the prize with it 6/15/9%), at 2-4 / 5-8 / 9+ fiefs; after
+# a lost battle 16/16/9%. RISK_HOLE prices the source by outcome, the prize's state and size (full rates, as the lost
+# battle's .12 was). Raced against round 3: +5 of 1,920, holdout -4 of 960: null. And the full rates count the
+# background (a border fief of ours that launched nothing that season is lost within a year 1.7/2.9/3.3%), so off;
+# the netted price (COMING's excess only) is the one to try.
+RISK_HOLE = 0
+RISK_HOLE_P = ({SAFE: (.03, .05, .02), HUNTABLE: (.03, .06, .02), COMING: (.09, .17, .11)}, (.16, .16, .09))
 _RISK_OK = {}
 
 
 def p_hold(state, fiefs):
-    table = RISK_ROUND2[0] if RISK == 2 else RISK_HOLD
+    table = RISK_ROUND3[0] if RISK == 3 else RISK_ROUND2[0] if RISK == 2 else RISK_HOLD
     return table[state][0 if fiefs <= 4 else 1 if fiefs <= 8 else 2]
 
 
@@ -2545,7 +2560,11 @@ def attack_mirr(m, owner, S, T, bill0, r):
         src_val = harvest_value(m, S) * _annuity(r) + max(0, m.r16(fs + M.F_MEN) - send) * rate
         cin = [pw * (ph * a + (1 - ph) * b) + (1 - pw) * c for a, b, c in zip(cin, lcin, bin_)]
         cout = [pw * a + (1 - pw) * c for a, c in zip(cout, bout)]
-        tv = pw * ph * tv - (1 - pw) * (RISK_ROUND2[1] if RISK == 2 else RISK_SRC) * src_val
+        if RISK_HOLE:                           # #134: the source lost after a win too, by the prize's state and size
+            b = 0 if nfiefs <= 4 else 1 if nfiefs <= 8 else 2
+            tv = pw * ph * tv - (pw * RISK_HOLE_P[0][prize_state][b] + (1 - pw) * RISK_HOLE_P[1][b]) * src_val
+        else:
+            tv = pw * ph * tv - (1 - pw) * (RISK_ROUND3[1] if RISK == 3 else RISK_ROUND2[1] if RISK == 2 else RISK_SRC) * src_val
     if EMPIRE_LOSS and not RISK:
         pw = p_win(m.skill, send / max(1, proj))
         lin, lout = [0.0] * (MIRR_H + 1), [0.0] * (MIRR_H + 1)

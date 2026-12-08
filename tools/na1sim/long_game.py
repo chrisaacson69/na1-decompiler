@@ -370,7 +370,7 @@ def jobs_from(a):
                          clamp_spend=1,                          # #88: spend what the Fall harvest would clamp
                          shield_line=1,                          # #90: the source's rice shield to the share line
                          capital_min=150,                        # #92: the capital keeps and hires to 150 men
-                         risk=2,                                 # #94: attacks priced by outcome, measured hazards
+                         risk=3,                                 # #94: attacks priced by outcome, measured hazards; #134: round 3
                          striker_morale=1,                       # #95: the striker under the morale floor gives first
                          flee=1,                                 # #99: the capital's lord Flees when outmatched
                          tax_min_step=5,                         # #101: no two-point tax creep
