@@ -91,6 +91,26 @@ Scenario-start values in `17Diamyo.txt`; the strongest assassins by the entry-#1
 
 ## Ledger (newest first)
 
+### #141 — The gate rung split by the send, and the gate priced in the planner: promoted (Chris, 2026-12-09)
+
+Chris: *I think we can try 2/3 and then confirm it with the skill-2 race.* Two changes to #140's rung, from the lab's split by size (#140: under 200 men sent, men win as often as morale and keep more):
+
+- **`GATE = 2`**: under `GATE_MEN` (200) men sent into an open gate, the turn spends the morale's price (the two Gives that pass 100 × skill) on one hire instead, capped by the gold over the defender's men × rate / (rate + 1), then strikes; from 200 up, #140's Gives.
+- **`GATE_ODDS`**: `attack_mirr` prices the gate it will meet. `gate_at_strike` tests the target's gold now (plus the harvest's when a Fall comes before the strike) against its projected men, with those men at most half the send and our morale at most 100 × skill. With the rung on, the strike moves to the next War season (none within `MIRR_H`: no line) and pays the Gives' cost at the rice price; with it off, the win takes the lab's open-gate share (`GATE_ODDS_F`: 0.76 at skill 2, 0.73 at skill 3).
+
+Raced as one arm (G2), paired against the rows of the same dice:
+
+| | skill 3 (against S3, #137) | skill 2 (against #134) |
+|---|---|---|
+| won | 834 against 818, **+16 (z +0.74)** | 1,692 against 1,695, **−3 (z −0.38)** |
+| unified, both won | +0.15 y (z +0.46; 578) | −0.16 y (z −1.43; 1,661) |
+| old age | 735 → 717 | 37 → 33 |
+| invaded later | 140 → 143 | 52 → 56 |
+
+At skill 3, G2 wins exactly what #140's Gives alone won (G, +16): the hire half and the pricing add nothing measurable to the wins, and G2 moves more games (se 0.0112 against 0.0095). It changes the course of 1,738 of the 1,920 skill-2 games and 1,591 at skill 3, and the outcome of few. No start is significant either way. At skill 3: +7 Omi, +4 Echigo, Echizen and Settsu, −4 Mikawa, −5 Owari. At skill 2: −3 Musashi (z −1.80), +4 Shinano. Correct in principle and not shown worse at either skill: **promoted (`GATE = 2`, `GATE_ODDS = True`, module defaults)**. The default reproduces the G2 rows 6 of 6 at skill 2 and 6 of 6 at skill 3, and `@expand.GATE=0 @expand.GATE_ODDS=0` reproduces #134's base 6 of 6 (the old default against G2: 1 of 6). On #134's holdout (960 games, seeds 8000-8019): 847 against 847, unified 0.24 y sooner (z −1.46). Pooled at skill 2 (2,880 games): −3 (z −0.34), and unified **0.19 y sooner (z −2.02, clustered by board)**. That is the one figure near significance, and only one of many looked at. **The preset is now #141: 1,692 of 1,920 (88.1%); holdout 847 of 960 (88.2%); skill 3, 834 of 1,920 (43.4%).** New bases are `traces/refill/base141.jsonl`, `s3_141.jsonl` and `ho141.jsonl`. Replays of earlier rows (`price_lab`, `stories`, `timeline`) need the two flags at 0, and their reproduction checks will say so.
+
+The bribe gate is a real battle term (#138; open, 0.72 of the battles won against 0.95 shut, #139), but the losses it could reach are few. Of the 228 skill-2 losses, 125 are year-1 invasions before the first strike (125 → 125); at skill 3, 717 of 1,086 are old age, a race of years that one battle in a campaign moves little.
+
 ### #140 — The gate rung at skill 3, and the five levers priced: men and morale, not arms or training (Chris, 2026-12-08/09)
 
 **`expand.GATE`** (off): when `best_attack` would strike into an open bribe gate with `GATE_MEN` (200) or more, the turn Gives to the men instead (half of two Gives that pass 100 × skill, then one that finishes; rice over the War's rice and the shield first, then gold over the War's), and the strike comes the next War season; at most two such turns a target. On the skill-3 bench (the main set against the S3 rows of #137): **834 of 1,920 against 818, +16 (z +0.88)**, old age 735 → 721, the unification year unchanged (+0.01, z +0.03); by start +10 Iseshima, +8 Echizen and Hida, −5 Shinano, −6 Owari. Smaller than the battle's 0.69 → 0.97: only gate-open strikes of 200+ are touched, each waits a season, and at skill 3 the 2,150 to pass 300 is often more than the fief can spare (a partial close). Correct in principle and not shown worse; not promoted until raced at skill 2 (the preset's skill).

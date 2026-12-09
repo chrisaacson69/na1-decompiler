@@ -2509,6 +2509,16 @@ def attack_mirr(m, owner, S, T, bill0, r):
     kept = int(send * kr)
     lost = send - kept
     rate, p = (m.r16(M.GOLD_MEN_HIRE_RATE) or 50) / 10, _rice_price(m)
+    gate_pw, gate_cost = 1.0, 0.0
+    if GATE_ODDS and gate_at_strike(m, S, T, send, proj, ka):     # #141: the bribe gate, priced
+        if GATE:
+            ka = next((k for k in range(ka + 1, ka + 4) if (s0 + k) % 4 in SEASONS), ka + 1)
+            if ka > MIRR_H:
+                return None
+            fsm = m.r16(fs + M.F_MORALE)
+            gate_cost = 2 * _two_give(line, fsm, 100 * m.skill + 1, m.skill) * p
+        else:
+            gate_pw = GATE_ODDS_F.get(m.skill, .7)
     with forecast.held(m):                      # the prize as ours (the conquest's writes)
         m.w8(M.FIEF_TO_DAIMYO_MAP + T, owner)
         m.w8(M.PROVINCE_AI_STATE + T, M.PLAYER_DIRECT)
@@ -2531,7 +2541,7 @@ def attack_mirr(m, owner, S, T, bill0, r):
     cin, cout = [0.0] * (MIRR_H + 1), [0.0] * (MIRR_H + 1)
     # men are capital: the investment is every man sent at the hire rate (a hire only turns gold into
     # men at that rate; the men already held are not free), and the survivors come back at the horizon
-    cout[0] += send * rate
+    cout[0] += send * rate + gate_cost
     cin[ka] += m.r16(ft + M.F_GOLD) + m.r16(ft + M.F_RICE) * p
     (cin if freed > 0 else cout)[ka] += abs(freed) * rate
     for k in range(1, MIRR_H + 1):
@@ -2544,7 +2554,7 @@ def attack_mirr(m, owner, S, T, bill0, r):
     if EMPIRE_HUB and hub > 0:
         cin[ka] += hub * rate * HUB_W / 100
     if RISK:
-        pw = p_win(m.skill, send / max(1, proj))
+        pw = p_win(m.skill, send / max(1, proj)) * gate_pw
         ph = p_hold(prize_state, nfiefs)
         # won, prize lost: the treasury and freed bill at the conquest stay; the prize's income and men go
         lcin = list(cin)
@@ -3952,11 +3962,29 @@ def switch_rung(m, idx):
 # skill, then one that finishes:
 # rice over the War's rice and the shield first, then gold over the War's), and the strike comes the next War season;
 # at most GATE_TRIES such turns a target.
-GATE = 0
+GATE = 2                                # 1: Give to the men from GATE_MEN up; 2: and under it hire the same budget as men
+                                        # (#141: the lab, under 200 men sent, men win as often as morale and keep more;
+                                        # promoted with GATE_ODDS: skill 3 +16 of 1,920, skill 2 -3, neither shown worse)
 GATE_MEN = 200
 GATE_TRIES = 2
 GATE_LOG = []                           # (year, season, fief, target, men sent, morale before, amount, rice?)
 _GATE = {}                              # fief -> (target, Gives made)
+
+
+# GATE_ODDS (#141): attack_mirr prices the gate it will meet. Open at the strike (the target's gold now, plus the
+# harvest's when a Fall comes first, over its projected men; those men at most half the send; our morale at most
+# 100 x skill): with the rung on, the strike a War season later and the rung's cost (the two Gives, at the rice price);
+# with it off, the win at the lab's open-gate share (#139: played 0.72 / 0.95 at skill 2, 0.69 / 0.94 at skill 3).
+GATE_ODDS = True                        # #141: promoted with GATE = 2
+GATE_ODDS_F ={1: .78, 2: .76, 3: .73, 4: .7, 5: .7}
+
+
+def gate_at_strike(m, S, T, send, proj, ka):
+    fs, ft = m.fief(S), m.fief(T)
+    gold = m.r16(ft + M.F_GOLD)
+    if any((m.season + k) % 4 == 2 for k in range(1, ka + 1)):
+        gold += max(0, gold_income(m, T, reset=False) - proj // 2)
+    return gold > proj and proj * 2 <= send and m.r16(fs + M.F_MORALE) <= 100 * m.skill
 
 
 def gate_open(m, idx, tgt, men):
@@ -3994,7 +4022,7 @@ def gate_give(m, idx, mv):
     """-> True if this turn Gave to the men instead of striking into an open bribe gate."""
     from . import policy
     tgt, men = mv[0], mv[1]
-    if men < GATE_MEN or not gate_open(m, idx, tgt, men):
+    if (men < GATE_MEN and GATE < 2) or not gate_open(m, idx, tgt, men):
         _GATE.pop(idx, None)
         return False
     t, n = _GATE.get(idx, (tgt, 0))
@@ -4004,6 +4032,17 @@ def gate_give(m, idx, mv):
         return False
     f = m.fief(idx)
     our, morale = m.r16(f + M.F_MEN), m.r16(f + M.F_MORALE)
+    if men < GATE_MEN:                          # GATE 2: the morale's price as men, then strike
+        rate = (m.r16(M.GOLD_MEN_HIRE_RATE) or 50) / 10
+        price = 2 * _two_give(our, morale, 100 * m.skill + 1, m.skill)
+        budget = min(price, int((m.r16(f + M.F_GOLD) - men) * rate / (rate + 1)))
+        if budget < rate * 5 or m.r16(f + M.F_MORALE) < MORALE_FLOOR:
+            return False
+        if not policy._hire_up_to(m, idx, m.r16(f + M.F_HEADER), budget):
+            return False
+        _GATE[idx] = (tgt, GATE_TRIES)          # one hire, then the strike
+        GATE_LOG.append((m.r16(M.CURRENT_GAME_YEAR), m.season, idx, tgt, men, morale, budget, "hire"))
+        return True
     goal = 100 * m.skill + 1
     need = _two_give(our, morale, goal, m.skill) if n == 0 and GATE_TRIES >= 2 else _one_give(our, morale, goal, m.skill)
     rice_spare = m.r16(f + M.F_RICE) - rice_for(men) - max(0, our - men)     # the War's rice and the shield left
