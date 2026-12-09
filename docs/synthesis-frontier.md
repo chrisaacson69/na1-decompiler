@@ -129,10 +129,25 @@ Skill 3, paired against S3 (#141):
 
 CH is worse at every size because `strike_season` prices the ladder's attacks everywhere. Reaching 6 and 8 fiefs comes 0.6-0.7 y later, and the optimistic header-a-turn price is not what holds the game back.
 
-**Not promoted**; both flags stay off, and the defaults reproduce #141's rows (6 of 6 at skills 2 and 3). Next: find where the striker's men go between Falls, price future hires at the year's expected roll, and release a line whose strike recedes, not only one held ready. The scratch tools are in `traces/refill/`:
+**Where the men go: nowhere. The buys are what is lost.** Chris: *if we are "losing" men, we need to find out.*
+- **Men are conserved.** Across 654 striker-years (Fall to Fall, the empire unchanged) the striker gains +90 men a year in hires, +7 moved in and −6 moved out. Everything else comes to −8 a year (median 0, nonzero in 60), with no drain in any season.
+- **When the campaign buys, it buys what the plan said** (about 120 men). The plans' Falls are matched to the turns played (`camp_buy2`) and each rung's exit is logged at every army Fall (`camp_exit`, wrapped from outside, 120 of 120 replays reproducing).
+- **It often does not buy.** At the lone capital, 113 of 425 army Falls (27%) yield to the ladder at the rung's morale floor, `MORALE_FLOOR` = 55. At 2-3 fiefs it is 15-16%, plus the 12-28% that yield to another striker by design.
+- **The morale floor is a trap.** Recruits arrive at morale 40-59 (`apply_hire_unit_stats`: rng(20) + 40, blended by headcount), so a fief built by buying drifts to about 50. Each Fall buy costs a median 11 points (80 → 69), and nothing restores it: the median change from just after a buy to the next Fall is 0.
+- **The blocked Falls sit in a dead band.** 176 of the 189 morale-blocked Falls are at 50-54, between the rung's floor (55) and the preset's morale guard (it acts under 50). There the turn gave the gold to the peasants in 84 (median 550), raised morale in 51 (+33) and did neither in 45.
+- **The projection has no morale.** It expects every Fall's buy; that, and the price's yearly rise, is the forecast's men gap.
+
+Chris on the one striker an empire: right for now; a growing empire might support several, but that is win-more, perhaps only for an aging daimyo.
+
+**Not promoted**; both flags stay off, and the defaults reproduce #141's rows (6 of 6 at skills 2 and 3). The next steps:
+- **The campaign owns its striker's morale.** In its idle turns it raises morale to the floor plus the next buy's dilution, so the Fall's buy goes through.
+- **The projection carries morale and the year's expected price.**
+- **A line whose strike recedes is released,** not only one held ready.
+
+The scratch tools are in `traces/refill/`:
 - `camp_pace`, `camp_hand`, `camp_reach` (milestones);
 - `camp_shift`, `camp_rate` (head starts and the exchange rate);
-- `camp_why`, `camp_audit`(`_read`), `camp_falls` (replays).
+- `camp_why`, `camp_audit`(`_read`), `camp_falls`, `camp_men`, `camp_buy2`, `camp_exit` (replays).
 
 ### #141 — The gate rung split by the send, and the gate priced in the planner: promoted (Chris, 2026-12-09)
 
