@@ -91,6 +91,29 @@ Scenario-start values in `17Diamyo.txt`; the strongest assassins by the entry-#1
 
 ## Ledger (newest first)
 
+### #139 — The price lab: morale shuts the bribe, men hold the prize; where each wins (Chris, 2026-12-08)
+
+Chris: *build the price lab ... there is a price where morale beats men; formation is also a defense; the tempo hit to delay until Winter may not be real: buy men in Fall so you attack in Winter, better odds and the gold likely gone.* **`na1sim.price_lab`** replays raced games (all 240 identical to their race rows) and at every live attack of ours into an open bribe gate (and a quarter of the shut ones, the control) fights that battle 40 times on the battle map, read-only, five ways at one budget, the price of morale past 100 × skill in two Gives (`develop_morale`): as played; that price as men, hired and sent; morale past 100 × skill; the spread split where the army went heavy; and Winter (hire with the gold over the War's, the season passes with the AI recruiting in expectation, attack next season).
+
+| gate open, won (men kept in the prize) | skill 2: 393 attacks | skill 3: 380 attacks |
+|---|---|---|
+| the battle: sent / the defender's men / its gold / our morale | 173 / 49 / 489 / 90 | 259 / 74 / 803 / 132 |
+| the price | 666 (71 men) | 2,149 (173 men) |
+| as played | 0.72 (95) | 0.69 (105) |
+| the price as men | 0.87 (**160**) | 0.90 (**274**) |
+| **morale past the gate** | **0.94** (126) | **0.97** (158) |
+| Winter | 0.79 (146) | 0.70 (137) |
+| spread for heavy (124 / 132) | 0.66 (68) against 0.56 (86) | 0.61 (79) against 0.59 (102) |
+
+By the men sent (won: played / men / morale): skill 2 under 200 0.75 / 0.91 / 0.93, 200-500 0.67 / 0.82 / **0.97**, 500+ 0.77 / 0.77 / 0.89; skill 3 under 200 0.68 / 0.94 / 0.95, 200-500 0.74 / 0.92 / 0.99, 500+ 0.62 / 0.77 / **0.94**. The gate-shut control wins 0.94-0.95 as played (men 0.98, morale 0.97, Winter 0.99).
+
+- **The price point Chris asked for.** A small army takes the bribe and brings men: the same gold as men wins as often as morale and keeps more. From about 200 men sent morale wins (the bribe takes a share of a unit, so its cost grows with the army); at 500+ it wins by 12-17 points. Men always keep more survivors (they are survivors), and the prize's hold is the churn of #134.
+- **Morale is turns as well as gold:** the price assumes two Gives before the strike, after the last hire; rice serves (the late empire clamps away about 2,900 an empire-Fall, #129), so for a big army at the caps it is close to free.
+- **Winter helps at skill 2 (0.70 → 0.79, kept 91 → 146), barely at skill 3 (0.67 → 0.70):** the bigger army is the gain; a skill-3 defender still holds 800 gold a season on. No AI attack on us during the wait and no depot's Send are modelled.
+- **Spread for heavy is a wash:** a few more wins, fewer kept (#48's per-target heavy choice survives).
+
+Next: a gate rung on the skill-3 bench: before a strike into a gate (the target's gold over its men, our morale ≤ 100 × skill), raise morale past the gate (rice first) when the army is large, add men when it is small; with the gate in the planner's odds.
+
 ### #138 — Skill 3's growth race, and the battle odds: the lab's table is ratio-only and the bribe gate is the missing term (Chris, 2026-12-08)
 
 Chris: *the old-age losses make me think we can improve the late game: +4 years on the first conquest, +12 on unification; we know they grow faster, but can we? can we detect when we are just outgrown?* Then: *we might need another battle match for skill 3, or one that factors combat potential; we might be fighting battles that are skill 2 victories but skill 3 losses.*
