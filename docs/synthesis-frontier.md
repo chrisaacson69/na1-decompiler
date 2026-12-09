@@ -91,6 +91,23 @@ Scenario-start values in `17Diamyo.txt`; the strongest assassins by the entry-#1
 
 ## Ledger (newest first)
 
+### #140 — The gate rung at skill 3, and the five levers priced: men and morale, not arms or training (Chris, 2026-12-08/09)
+
+**`expand.GATE`** (off): when `best_attack` would strike into an open bribe gate with `GATE_MEN` (200) or more, the turn Gives to the men instead (half of two Gives that pass 100 × skill, then one that finishes; rice over the War's rice and the shield first, then gold over the War's), and the strike comes the next War season; at most two such turns a target. On the skill-3 bench (the main set against the S3 rows of #137): **834 of 1,920 against 818, +16 (z +0.88)**, old age 735 → 721, the unification year unchanged (+0.01, z +0.03); by start +10 Iseshima, +8 Echizen and Hida, −5 Shinano, −6 Owari. Smaller than the battle's 0.69 → 0.97: only gate-open strikes of 200+ are touched, each waits a season, and at skill 3 the 2,150 to pass 300 is often more than the fief can spare (a partial close). Correct in principle and not shown worse; not promoted until raced at skill 2 (the preset's skill).
+
+**The levers at one budget** (Chris: *sometimes increasing skill or morale is faster than hiring more men; I think we have something similar with arms; I am having a hard time thinking in 4 dimensions, let alone 5*). `price_lab` gains two ways, both from the ROM: **arms**, the price at the year's rate (`effect_buy_arms` $A113: ⌈rate × N / 10⌉ gold, arms + N / max(1, (arms + men) × 5 // cap)), and **train**, the morale's two turns spent on `effect_train`. The same 240 games (identical to their race rows):
+
+| gate open, won (kept) | skill 2 (393) | skill 3 (380) |
+|---|---|---|
+| played | 0.72 (95) | 0.69 (105) |
+| men | 0.87 (160) | 0.90 (274) |
+| **morale** | **0.94** (126) | **0.97** (158) |
+| arms | 0.73 (97) | 0.73 (110) |
+| train | 0.72 (96) | 0.70 (106) |
+| Winter | 0.79 (146) | 0.70 (137) |
+
+Arms cost 6.3 / 8.8 gold a unit (median), so the budget buys +95 / +178 arms: enough to flip the arms comparison (ours 49 against their 54-56) but the difference term pays about 1-2% of the men a hundred; the same gold hires 71 / 173 men. Training cannot reach a skill gap of 90 against 931 (1,078 at skill 3), as #133 found. **The five dimensions collapse to two for these battles: morale shuts the gate (the win), men hold the prize (the survivors).** Arms only where the men are at the header and morale already past the gate.
+
 ### #139 — The price lab: morale shuts the bribe, men hold the prize; where each wins (Chris, 2026-12-08)
 
 Chris: *build the price lab ... there is a price where morale beats men; formation is also a defense; the tempo hit to delay until Winter may not be real: buy men in Fall so you attack in Winter, better odds and the gold likely gone.* **`na1sim.price_lab`** replays raced games (all 240 identical to their race rows) and at every live attack of ours into an open bribe gate (and a quarter of the shut ones, the control) fights that battle 40 times on the battle map, read-only, five ways at one budget, the price of morale past 100 × skill in two Gives (`develop_morale`): as played; that price as men, hired and sent; morale past 100 × skill; the spread split where the army went heavy; and Winter (hire with the gold over the War's, the season passes with the AI recruiting in expectation, attack next season).

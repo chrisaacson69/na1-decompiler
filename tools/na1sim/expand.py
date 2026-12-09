@@ -16,6 +16,7 @@ The War command, as the cartridge runs it for a human (driver_war $9850):
 On a win (game._conquest) half the defender's men join the survivors, the carried gold and rice add
 to the fief's own, its tax drops to 30 at most; on a loss the defender absorbs half the attackers.
 """
+import math
 import random
 
 from . import memmap as M, game, reaction, forecast, ai_vm
@@ -3942,6 +3943,83 @@ def switch_rung(m, idx):
     return True                                 # keep the gold for the hire and the War
 
 
+# The bribe gate (Chris, 2026-12-08/09, #138-#140). The AI bribe ($A721 -> $9E73) opens when the defender's gold > its
+# men, its men <= half ours, our morale <= 100 x skill and rng(skill + 1) != 0; open at a battle's start, our attacks win
+# 41-50% where shut they win 85-90% (#138). The price lab (#139, na1sim.price_lab: each real gate-open attack fought 40
+# times): morale past the gate wins 0.94 / 0.97 at skills 2 / 3 against 0.72 / 0.69 as played, and beats the same gold
+# as men from about 200 men sent (by 12-17 points at 500+); under 200, men do as well. GATE: when best_attack would
+# strike into an open gate with GATE_MEN or more, the turn Gives to the men instead (half of two Gives that pass 100 x
+# skill, then one that finishes:
+# rice over the War's rice and the shield first, then gold over the War's), and the strike comes the next War season;
+# at most GATE_TRIES such turns a target.
+GATE = 0
+GATE_MEN = 200
+GATE_TRIES = 2
+GATE_LOG = []                           # (year, season, fief, target, men sent, morale before, amount, rice?)
+_GATE = {}                              # fief -> (target, Gives made)
+
+
+def gate_open(m, idx, tgt, men):
+    f, ft = m.fief(idx), m.fief(tgt)
+    return (m.r16(ft + M.F_GOLD) > m.r16(ft + M.F_MEN) and m.r16(ft + M.F_MEN) * 2 <= men
+            and m.r16(f + M.F_MORALE) <= 100 * m.skill)
+
+
+def _one_give(men, morale, goal, skill):
+    """The amount of one Give to the men that lifts morale to goal (develop_morale, $89C1)."""
+    lo, hi = 1, 30000
+    while lo < hi:
+        mid = (lo + hi) // 2
+        if morale + max(1, int(mid * (6 - skill) / math.sqrt((men + morale) // 2 + mid))) >= goal:
+            hi = mid
+        else:
+            lo = mid + 1
+    return lo
+
+
+def _two_give(men, morale, goal, skill):
+    """The amount of each of two equal Gives that together lift morale to goal (the gain is concave: two halves are
+    cheaper than one, 2 x 1,075 against 4,462 at skill 3 from 105 to 301)."""
+    lo, hi = 1, 30000
+    while lo < hi:
+        mid = (lo + hi) // 2
+        mo = morale
+        for _ in range(2):
+            mo += max(1, int(mid * (6 - skill) / math.sqrt((men + mo) // 2 + mid)))
+        lo, hi = (lo, mid) if mo >= goal else (mid + 1, hi)
+    return lo
+
+
+def gate_give(m, idx, mv):
+    """-> True if this turn Gave to the men instead of striking into an open bribe gate."""
+    from . import policy
+    tgt, men = mv[0], mv[1]
+    if men < GATE_MEN or not gate_open(m, idx, tgt, men):
+        _GATE.pop(idx, None)
+        return False
+    t, n = _GATE.get(idx, (tgt, 0))
+    if t != tgt:
+        n = 0
+    if n >= GATE_TRIES:
+        return False
+    f = m.fief(idx)
+    our, morale = m.r16(f + M.F_MEN), m.r16(f + M.F_MORALE)
+    goal = 100 * m.skill + 1
+    need = _two_give(our, morale, goal, m.skill) if n == 0 and GATE_TRIES >= 2 else _one_give(our, morale, goal, m.skill)
+    rice_spare = m.r16(f + M.F_RICE) - rice_for(men) - max(0, our - men)     # the War's rice and the shield left
+    gold_spare = m.r16(f + M.F_GOLD) - men - 1                                # the War's gold
+    if rice_spare >= SEND_MIN:
+        amt, gold = min(need, rice_spare), False
+    elif gold_spare >= SEND_MIN:
+        amt, gold = min(need, gold_spare), True
+    else:
+        return False
+    policy.give_men(m, idx, amt, gold=gold)
+    _GATE[idx] = (tgt, n + 1)
+    GATE_LOG.append((m.r16(M.CURRENT_GAME_YEAR), m.season, idx, tgt, men, morale, amt, not gold))
+    return True
+
+
 def expand_policy(m, idx, rng):
     """Attack when a move keeps everything SAFE; else, once the economy has topped out, buy men with
     half the gold (Chris: when wealth tops out, buy men; the other half pays the War command's gold
@@ -3985,6 +4063,8 @@ def expand_policy(m, idx, rng):
         return
     mv = best_attack(m, idx)
     if mv:
+        if GATE and gate_give(m, idx, mv):    # #140: shut the bribe gate first
+            return
         if FOUGHT and CHARGE and not split_ready(m, idx, mv[0]):
             from . import vmprims
             if vmprims.driver_assign(m, idx, desired_split(m, idx, mv[0])):    # this season: reshape

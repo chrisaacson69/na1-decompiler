@@ -11,6 +11,10 @@ forecast.held, the expander's caches restored, so the real game goes on unchange
   men      the morale's price (below) spent on men instead: hired into the fief and sent
   morale   our morale set past 100 x skill (the gate shut), at the price of two Gives (develop_morale: amount x (6 - skill)
            / sqrt((men + morale) / 2 + amount), concave; gold or rice)
+  arms     the price spent on arms at the year's rate (effect_buy_arms $A113: ceil(rate x N / 10) gold, arms + N /
+           max(1, (arms + men) x 5 // cap)), as if a merchant came in the turns before (#139, Chris: *I think we
+           have something similar with arms; I am having a hard time thinking in 4 dimensions, let alone 5*)
+  train    the morale's two turns spent training instead (effect_train), no gold
   spread   the spread split (4 and the rest even, the musket row under its arms cap) where the army went heavy (1/99)
   winter   Chris's wait: this turn hires with the gold over the War's, the season passes (the AI recruits in expectation,
            spending its gold: forecast.step), and the bigger army attacks the next season (from Fall or Winter only)
@@ -110,6 +114,24 @@ def lab(m, idx, tgt, men, rice):
             mm.w8(base + i, v)
         return men
 
+    def p_arms(mm):
+        """The price spent on arms at the year's rate (effect_buy_arms $A113: gold -= ceil(rate x N / 10); arms +=
+        N / max(1, (arms + men) x 5 // cap), held to the cap), as if a merchant came in the turns before."""
+        rate_a = max(1, mm.r16(M.ARMS_BUY_PRICE_RATE))
+        cap = mm.r16(f + M.F_HEADER)
+        n_units = min(price * 10 // rate_a, max(0, cap - mm.r16(f + M.F_ARMS)))
+        div = max(1, (mm.r16(f + M.F_ARMS) + mm.r16(f + M.F_MEN)) * 5 // max(1, cap))
+        mm.w16(f + M.F_ARMS, min(cap, mm.r16(f + M.F_ARMS) + n_units // div))
+        return men
+
+    def p_train(mm):
+        """The morale's turns spent training instead (two Trains: effect_train), no gold."""
+        from . import vmprims as P_
+        for _ in range(2):
+            mm.selected = idx
+            P_.driver_train(mm)
+        return men
+
     def p_winter(mm):
         g = mm.r16(f + M.F_GOLD)
         before = mm.r16(f + M.F_MEN)
@@ -121,7 +143,7 @@ def lab(m, idx, tgt, men, rice):
         forecast.step(mm, nxt)                   # the AI recruits in expectation, spending its gold (and the year turns at Spring)
         return min(mm.r16(f + M.F_MEN), men + hired)
 
-    ways = {"played": None, "men": p_men, "morale": p_morale}
+    ways = {"played": None, "men": p_men, "morale": p_morale, "arms": p_arms, "train": p_train}
     if heavy:
         ways["spread"] = p_spread
     if season in (2, 3):
@@ -133,7 +155,8 @@ def lab(m, idx, tgt, men, rice):
                      round(st.mean(o[2] for o in out), 1)]
     return dict(y=m.r16(M.CURRENT_GAME_YEAR), s=season, skill=skill, idx=idx, tgt=tgt, men=men, dmen=dmen, dgold=dgold,
                 gold=gold, morale=morale, our_men=our_men, split=split, heavy=heavy, gate=gate, price=price,
-                rate=rate, ways=res)
+                rate=rate, arms=m.r16(f + M.F_ARMS), darms=m.r16(ft + M.F_ARMS), arate=m.r16(M.ARMS_BUY_PRICE_RATE),
+                skill_ours=m.r16(f + M.F_SKILL), skill_theirs=m.r16(ft + M.F_SKILL), ways=res)
 
 
 def _install():
@@ -199,7 +222,7 @@ def report(D):
                   f" median men sent {st.median(a['men'] for a in B):.0f} against {st.median(a['dmen'] for a in B):.0f},"
                   f" the defender's gold {st.median(a['dgold'] for a in B):.0f}, our morale {st.median(a['morale'] for a in B):.0f},"
                   f" the morale's price {st.median(a['price'] for a in B):.0f} (= {st.median(a['price'] / a['rate'] for a in B):.0f} men)")
-            for way in ("played", "men", "morale", "spread", "winter"):
+            for way in ("played", "men", "morale", "arms", "train", "spread", "winter"):
                 C = [a for a in B if way in a["ways"]]
                 if not C:
                     continue
@@ -213,7 +236,7 @@ def report(D):
                     C = [a for a in B if lo <= a["men"] < hi]
                     if len(C) >= 5:
                         cells = []
-                        for way in ("played", "men", "morale", "winter"):
+                        for way in ("played", "men", "morale", "arms", "train", "winter"):
                             D_ = [a for a in C if way in a["ways"]]
                             if D_:
                                 cells.append(f"{way} {sum(a['ways'][way][0] for a in D_) / sum(a['ways'][way][1] for a in D_):.2f}")

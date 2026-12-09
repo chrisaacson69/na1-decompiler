@@ -220,6 +220,8 @@ def one(job):
     X.MIRR_LOG.clear()
     X.R_LOG.clear()
     X._SWITCH.clear()             # #135: the switch point's plans, per fief
+    X._GATE.clear()               # #140: the bribe gate's Gives, per fief
+    X.GATE_LOG.clear()
     X.SWITCH_LOG.clear()
     X.MEN_HIST.clear()
     X._POCKET.clear()
