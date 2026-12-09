@@ -2460,6 +2460,8 @@ def strike_season(m, owner, S, line):
                 for b in nb) if HIRE_MOVE else 0
     per_hire = hdr / rate
     first = 1 if S in m.acted else 0
+    if CAMPAIGN_HONEST:
+        return _strike_honest(m, S, line, men, first, donor, rate, hdr)
     for k in range(first, MIRR_H + 1):
         if HIRE_MOVE and k >= first + 1:
             men += donor / 2                    # a hire and a Move: half a donor's treasury a season
@@ -2468,6 +2470,46 @@ def strike_season(m, owner, S, line):
                 return k
             continue
         men += per_hire                         # the striker's turn goes to a hire
+    return None
+
+
+# CAMPAIGN_HONEST (#142): strike_season paid a header's worth of men on every hire turn (about 270 at 1,800 / 6.6),
+# whatever the gold, so a Fall line 340 men short read as two turns away; the Fall's gold bought 58. Here the hire is
+# paid from the gold in hand and each Fall's harvest less the upkeep (men / 2), the treasury held to the header.
+CAMPAIGN_HONEST = False
+_HONEST = {}                            # (year, season, fief, its marks) -> (the next Fall's harvest gold, later ones)
+
+
+def _honest_income(m, S):
+    fs = m.fief(S)
+    key = (m.r16(M.CURRENT_GAME_YEAR), m.season, S) + tuple(m.r16(fs + o) for o in (M.F_WEALTH, M.F_LOYALTY, M.F_OUTPUT))
+    v = _HONEST.get(key)
+    if v is None:
+        if len(_HONEST) > 256:
+            _HONEST.clear()
+        later = gold_income(m, S)
+        v = _HONEST[key] = (gold_income(m, S, reset=False) if m.season in (0, 1) else later, later)
+    return v
+
+
+def _strike_honest(m, S, line, men, first, donor, rate, hdr):
+    bank = m.r16(m.fief(S) + M.F_GOLD)
+    inc0, inc1 = _honest_income(m, S)
+    falls = 0
+    for k in range(first, MIRR_H + 1):
+        s = (m.season + k) % 4
+        if k and s == 2:                        # the harvest, before the Fall's turns
+            bank = min(hdr, bank + (inc0 if not falls else inc1) - int(men) // 2)
+            falls += 1
+        if HIRE_MOVE and k >= first + 1:
+            men += donor / 2
+        if men >= line:
+            if s in SEASONS:
+                return k
+            continue
+        n = min(max(0.0, bank) / rate, line - men)
+        men += n
+        bank -= n * rate
     return None
 
 
@@ -3769,6 +3811,9 @@ SWITCH_DRIFT = False
 SWITCH_DRIFT_T = (0.0, 0.2, 3.2, 3.8, 5.2, 5.5, 7.0, 6.8, 6.2, 3.5, 5.5)    # men a season by years since 1560 (#133's
                                         # 240 random games, lone fiefs, t -> t+4); later years 5.5
 SWITCH_SUMMER = False
+SWITCH_DRIFT_SK = {3: ((0.0, 1.0, 6.8, 7.8, 8.5, 10.0, 9.5, 10.0, 11.0, 13.2, 13.0, 12.0, 12.2, 11.8, 13.8, 14.8, 14.0,
+                        15.0), 15.0)}  # #142: skill 3's drift (300 census games: lone fiefs to year 17, then the
+                                        # 2+-fief lines' 13-17); unbiased at every horizon, |error| 8 / 13 / 18 / 23%
 _SWITCH = {}                            # fief -> this year's plan
 SWITCH_LOG = []                         # (year, season, fief, mode, T, k*, strike offset, army's offset)
 
@@ -3807,9 +3852,12 @@ def switch_project(m, idx, T, kboom, stop=None, trace=None):
     from . import policy, vmprims as P
     f, me, s0 = m.fief(idx), m.fief_owner(idx), m.season
     n = m.r16(M.SCENARIO_FIEF_COUNT)
-    grow = {} if SWITCH_DRIFT else {e: (m.r16(m.fief(e) + M.F_MEN), growth(m, e))
-                                    for e in set(m.neighbor_rows.get(idx, [])) | set(m.neighbor_rows.get(T, []))
-                                    if e < n and e != idx and m.province_ai_state(e) == 0}
+    drift = SWITCH_DRIFT or CAMPAIGN            # #142: the campaign plans on the calibrated projection
+    tbl, later = SWITCH_DRIFT_SK.get(m.skill, (SWITCH_DRIFT_T, SWITCH_DRIFT_T[-1])) if CAMPAIGN \
+        else (SWITCH_DRIFT_T, SWITCH_DRIFT_T[-1])
+    grow = {} if drift else {e: (m.r16(m.fief(e) + M.F_MEN), growth(m, e))
+                             for e in set(m.neighbor_rows.get(idx, [])) | set(m.neighbor_rows.get(T, []))
+                             if e < n and e != idx and m.province_ai_state(e) == 0}
     send0, line0 = switch_line(m, idx, T, me)
     acc = 0.0
     for k in range(SWITCH_H + 1):
@@ -3817,10 +3865,10 @@ def switch_project(m, idx, T, kboom, stop=None, trace=None):
             return None
         s = (s0 + k) % 4
         m.season = s
-        if SWITCH_DRIFT:
+        if drift:
             if k:
                 yy = m.r16(M.CURRENT_GAME_YEAR) - 1560
-                acc += SWITCH_DRIFT_T[yy] if 0 <= yy < len(SWITCH_DRIFT_T) else SWITCH_DRIFT_T[-1]
+                acc += tbl[yy] if 0 <= yy < len(tbl) else later
             line = int(line0 + acc)
             send = max(1, int(send0 * line / max(1, line0)))
         else:
@@ -3835,7 +3883,7 @@ def switch_project(m, idx, T, kboom, stop=None, trace=None):
         war_rice = rice_for(send) + max(1, line - send)    # the War's rice and the shield left behind (score)
         if s in SEASONS and men >= line and gold >= send and rice >= war_rice:
             return k
-        if SWITCH_SUMMER and s == 1:            # the ladder's Summer rice (#124), both phases
+        if (SWITCH_SUMMER or CAMPAIGN) and s == 1:     # the ladder's Summer rice (#124), both phases
             keep = max(men // 2 + 1, min(men, line - send))
             if rice - keep >= 1 and (m.r16(f + M.F_WEALTH) + m.r16(f + M.F_LOYALTY)) // 2 < m.r16(f + M.F_HEADER):
                 policy.give_peasants(m, idx, rice - keep)
@@ -3844,7 +3892,8 @@ def switch_project(m, idx, T, kboom, stop=None, trace=None):
                 policy.gift_planned(m, idx, policy.spendable(gold), max(0, rice - policy.rice_left(men // 2 + 1)))
         else:
             rate = (m.r16(M.GOLD_MEN_HIRE_RATE) or 50) / 10
-            if not (men < line and gold - send >= rate + 1 and policy._hire_up_to(m, idx, line * 11 // 10, gold - send)):
+            if not (men < line and gold - send >= rate + 1 and campaign_buys(s, men, line, gold - send, rate)
+                    and policy._hire_up_to(m, idx, line * 11 // 10, gold - send)):
                 if s in policy.GIFTS_LEFT and rice - (men // 2 + 1 + war_rice) > 0:
                     policy.give_peasants(m, idx, rice - (men // 2 + 1 + war_rice))
         nxt = (s + 1) % 4
@@ -3951,6 +4000,84 @@ def switch_rung(m, idx):
         if m.r16(f + M.F_RICE) != before:
             return True
     return True                                 # keep the gold for the hire and the War
+
+
+# The campaign (Chris, 2026-12-09, #142: *we are going after a fixed target that moves ... buying decisions are usually
+# fiscal-year choices; I do not like buying men each season, a waste of turns; and the assumption of only buying what
+# one harvest can hold seems an obvious issue*). The stall census (150 matched skill-3 pairs, years 10-14 at 1-2
+# fiefs): the attack's MIRR beats the Give's rate only at the Fall's end (+0.12 against -0.05 the other seasons), so
+# the striker buys what one harvest pays (median 58 men), the line drops by Winter (163 of 417 lines: the MIRR fell
+# under r, the shortfall unmoved) and the gold goes to the peasants; a 200-man gap closes, a 340-man one takes three or
+# four years while the target grows (2.4 conquests in years 8-19 against the wins' 4.8). CAMPAIGN: the switch point's
+# plan (#135: k boom years, then army; the soonest strike on the calibrated projection, skill 3's drift) for every
+# front fief of an empire up to CAMPAIGN_FIEFS, planned at its Fall turn (the fiscal year) and committed; one striker
+# an empire, the soonest. Army buys once a year with the Fall's gold over the War's (or on any turn one buy completes
+# the line), gives the spare rice on the other turns and keeps the War's gold; a line held SWITCH_HELD seasons with no
+# strike goes back to the ladder (#61's banking deadlocked on a strike best_attack never approved). Boom years keep
+# the ladder (its MIRR striker takes a target that dips, #135). Raced at skill 3 (#142): +16 of 1,920 (z +0.73), not
+# promoted. The second fief's timing is the lever (+2.54 win points a year sooner), but the army plans' men fall behind
+# the projection from the second Fall and the predicted strike recedes in the late games.
+CAMPAIGN = 0
+CAMPAIGN_FIEFS = 3
+_CAMP = {}                              # fief -> its plan (switch_plan's, with mode, at, held and when)
+CAMP_LOG = []                           # (year, season, fief, mode, T, k, offset)
+
+
+def campaign_buys(s, men, line, spare, rate):
+    """Army's buy (#142): the Fall's gold, or one that completes the line. Without CAMPAIGN, every turn (#135)."""
+    return not CAMPAIGN or s == 2 or spare >= (line - men) * rate
+
+
+def campaign_rung(m, idx):
+    """The campaign's turn. -> True if it took the turn."""
+    from . import policy
+    me = m.fief_owner(idx)
+    mine = owned(m, me)
+    if not 1 <= len(mine) <= CAMPAIGN_FIEFS or not targets(m, idx):
+        _CAMP.pop(idx, None)
+        return False
+    yr, f = m.r16(M.CURRENT_GAME_YEAR), m.fief(idx)
+    plan = _CAMP.get(idx)
+    if plan is None or plan["T"] not in targets(m, idx) or (m.season == 2 and plan["at"] != (yr, 2)):
+        new = switch_plan(m, idx, plan)
+        if not new:
+            _CAMP.pop(idx, None)
+            return False
+        new.update(mode="army" if new["k"] == 0 else "boom", at=(yr, m.season), held=0,
+                   when=yr * 4 + m.season + new["o"])
+        if plan and plan["mode"] == "held" and plan["T"] == new["T"]:
+            new["mode"] = "held"
+        _CAMP[idx] = plan = new
+        CAMP_LOG.append((yr, m.season, idx, plan["mode"], plan["T"], plan["k"], plan["o"]))
+    if plan["mode"] != "army":
+        return False                            # boom or held: the ladder
+    for j in mine:                              # one striker an empire: the soonest
+        q = _CAMP.get(j)
+        if j != idx and q and q["mode"] == "army" and (q["when"], j) < (plan["when"], idx):
+            return False
+    send, line = switch_line(m, idx, plan["T"], me)
+    men, gold, rice = (m.r16(f + o) for o in (M.F_MEN, M.F_GOLD, M.F_RICE))
+    if men >= line:
+        plan["held"] += 1
+        if plan["held"] >= SWITCH_HELD:         # ready this long and best_attack has not struck: back to the ladder
+            plan["mode"] = "held"
+            CAMP_LOG.append((yr, m.season, idx, "held", plan["T"], plan["k"], plan["o"]))
+            return False
+    rate = (m.r16(M.GOLD_MEN_HIRE_RATE) or 50) / 10
+    if men < line and gold - send >= rate + 1 and campaign_buys(m.season, men, line, gold - send, rate):
+        if m.r16(f + M.F_MORALE) < MORALE_FLOOR and men:
+            return False                        # recruits would dilute a low morale: the ladder's morale rungs
+        if policy._hire_up_to(m, idx, line * 11 // 10, gold - send):
+            HIRES.append((yr, m.season, idx, "campaign", plan["T"]))
+            return True
+    spare = rice - (men // 2 + 1 + rice_for(send) + max(1, line - send))
+    if m.season in policy.GIFTS_LEFT and spare >= 1 \
+            and (m.r16(f + M.F_WEALTH) + m.r16(f + M.F_LOYALTY)) // 2 < m.r16(f + M.F_HEADER):
+        before = m.r16(f + M.F_RICE)
+        policy.give_peasants(m, idx, spare)
+        if m.r16(f + M.F_RICE) != before:
+            return True
+    return True                                 # keep the War's gold
 
 
 # The bribe gate (Chris, 2026-12-08/09, #138-#140). The AI bribe ($A721 -> $9E73) opens when the defender's gold > its
@@ -4121,6 +4248,8 @@ def expand_policy(m, idx, rng):
                      fief_state(m, mv[0]) if won else None, len(owned(m, m.fief_owner(idx)))))
         return
     if SWITCH and switch_rung(m, idx):
+        return
+    if CAMPAIGN and campaign_rung(m, idx):
         return
     if SUMMER_ASSIGN and summer_assign(m, idx):
         return

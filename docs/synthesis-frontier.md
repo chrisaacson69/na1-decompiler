@@ -91,6 +91,49 @@ Scenario-start values in `17Diamyo.txt`; the strongest assassins by the entry-#1
 
 ## Ledger (newest first)
 
+### #142 — The campaign: the second fief decides the game, and the plan's men fall behind it; not promoted (Chris, 2026-12-09)
+
+Chris: *test for what the issue is instead of trying good ideas* … *buying decisions are usually fiscal-year choices; I do not like buying men each season; and the assumption of only buying what one harvest can hold seems an obvious issue.* The stall census (150 matched skill-3 pairs, years 10-14 at 1-2 fiefs) found the old-age losses buying their attack lines one harvest at a time. The attack's MIRR beat r only at the Fall's end (+0.12, against −0.05 in the other seasons), so the striker bought a median 58 men, and 163 of 417 lines dropped by Winter. A 340-man gap took three or four years while the target grew: 2.4 conquests in years 8-19, against the wins' 4.8. Two arms, both off by default:
+
+- **`CAMPAIGN`**: #135's switch-point plan (k boom years, then army; the soonest strike on the projection, with skill 3's own drift table `SWITCH_DRIFT_SK`) for the front fiefs of an empire of up to `CAMPAIGN_FIEFS` (3). It is planned at each Fall turn and committed, with one striker an empire. Army buys once a year with the Fall's gold over the War's, or on any turn where one buy completes the line. It gives spare rice on the other turns, and a line held ready for `SWITCH_HELD` seasons goes back to the ladder.
+- **`CAMPAIGN_HONEST`**: `strike_season` pays the hire from the gold in hand plus each Fall's harvest less the upkeep, instead of a header's worth of men every turn.
+
+Skill 3, paired against S3 (#141):
+
+| | C (campaign) | CH (+ honest strike_season) |
+|---|---|---|
+| won | 850 against 834, **+16 (z +0.73)** | 816, **−18 (z −0.83)** |
+| unified, both won | +0.70 y later (z +2.43; 626) | +0.76 y later (z +2.44; 596) |
+| old age | 717 → 700 | 717 → 724 |
+
+**The issue, measured.** The time to the second fief decides the game. Across the three paired comparisons (4,529 pairs), each year sooner is worth **+2.54 win points (se 0.24)**, close to linear. Whichever arm took the second fief two or more years sooner stayed ahead to unification and won more of those games:
+
+| Comparison | Pairs | Ahead at 2 fiefs | At 6 fiefs | At 17 fiefs | Wins |
+|---|---|---|---|---|---|
+| C sooner than S3 | 402 | 3.6 y | 2.5 y | 1.6 y | 221 vs 185 |
+| S3 sooner than C | 246 | 4.3 y | 3.1 y | 2.9 y | 134 vs 102 |
+
+*Fell behind and could not catch up* is real, and it starts at the second fief. On fixed calendar years the gains look like they vanish: by year 10, 26.0% of C's games hold two fiefs against 20.0% (z +7.5), and by year 16 the arms are level. That is a mix of the two directions, not a catch-up: the state at each milestone (economy, men a fief, the army bill, the lord's age) is the same in both arms. C's second fief comes 0.30 y sooner on average, which predicts +0.76 points (15 games); it won +16. The campaign is aimed at the right lever but moves it little: 237 games are three or more years sooner, 148 three or more later.
+
+**Why it is late where it is late** (replays, all reproducing their race rows):
+- **Not dice.** None of 30 late games lost a battle before its first conquest.
+- **It stayed in army mode too long.** It held army through 6.3 Falls (3.2 in the early games). The first army plan predicted the strike in 17 seasons; it came in 37, and only 38% of the army plans were aimed at the target finally taken.
+- **The predicted strike receded about a year each year.** For example, f5 s6001 was planned for 14.8, then 17.8, 18.5, 19.5, 18.8, 19.5 and 25.5, and struck in year 23 on another target.
+
+**A forecast audit** checked 928 Fall army plans in 120 unselected games, comparing the projection's trace against what the fief had at the same offsets:
+- **The line holds.** The target's projected line is within ±20 men (median) over three years, which validates skill 3's drift table.
+- **Our men fall behind from the second Fall:** −72 men (median) at 6 seasons and −156 at 12, while actual gold runs *above* the projection. Only the seasons where the rung was reached are seen, so fiefs that struck sooner drop out. In these unselected games the strike still came sooner than predicted (median −4 seasons; 569 sooner, 300 later).
+- **Part of the men gap is the price of men.** It is rolled once a year in Spring at 70% of 10·((year − 1560)//2 + 2) + rng(51) tenths, and each hire command adds 0.1. That puts the next Fall 7% dearer and the one after 12%, but the plan prices every hire at today's rate. The plans are made at ordinary prices (0.2 gold a man under the year's mean), so this is inflation, not a winner's curse. It is worth about 10-15 men a Fall, a small part of the gap.
+- **The plans execute.** 67% of the army Falls hire (a median of 117 men, 71% of what the fief's gold could buy). 9% give gold to the peasants through an earlier rung, and an army→boom flip is rare (16 of about 600), though when it happens it gives the War's banked gold away (276 median).
+- **The once-a-year buy is right on price grounds too.** The price is constant within a year, and each separate hire command raises it.
+
+CH is worse at every size because `strike_season` prices the ladder's attacks everywhere. Reaching 6 and 8 fiefs comes 0.6-0.7 y later, and the optimistic header-a-turn price is not what holds the game back.
+
+**Not promoted**; both flags stay off, and the defaults reproduce #141's rows (6 of 6 at skills 2 and 3). Next: find where the striker's men go between Falls, price future hires at the year's expected roll, and release a line whose strike recedes, not only one held ready. The scratch tools are in `traces/refill/`:
+- `camp_pace`, `camp_hand`, `camp_reach` (milestones);
+- `camp_shift`, `camp_rate` (head starts and the exchange rate);
+- `camp_why`, `camp_audit`(`_read`), `camp_falls` (replays).
+
 ### #141 — The gate rung split by the send, and the gate priced in the planner: promoted (Chris, 2026-12-09)
 
 Chris: *I think we can try 2/3 and then confirm it with the skill-2 race.* Two changes to #140's rung, from the lab's split by size (#140: under 200 men sent, men win as often as morale and keep more):

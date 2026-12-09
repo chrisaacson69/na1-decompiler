@@ -223,6 +223,9 @@ def one(job):
     X._GATE.clear()               # #140: the bribe gate's Gives, per fief
     X.GATE_LOG.clear()
     X.SWITCH_LOG.clear()
+    X._CAMP.clear()               # #142: the campaign's plans, per fief
+    X.CAMP_LOG.clear()
+    X._HONEST.clear()
     X.MEN_HIST.clear()
     X._POCKET.clear()
     owner, yearly, t0 = [], [], time.time()
