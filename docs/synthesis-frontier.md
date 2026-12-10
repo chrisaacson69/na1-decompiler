@@ -91,6 +91,56 @@ Scenario-start values in `17Diamyo.txt`; the strongest assassins by the entry-#1
 
 ## Ledger (newest first)
 
+### #143 — The campaign owns its striker's morale: the second fief comes sooner, but its rice goes to the peasants instead of the men, and the ladder holds the balance; not promoted (Chris, 2026-12-09)
+
+Chris: *we can give rice to improve morale :) this does slow growth, but prevents revolts … I am surprised it is stopping purchases!* #142 found 27% of the lone capital's army Falls skipping their buy at the rung's morale floor (#95's dead band, again). Both arms are off by default:
+
+- **`CAMPAIGN_MORALE = 1`**: the campaign keeps its striker over the floor. On its idle turns it gives the spare rice to the men while morale is under `MORALE_FLOOR` + `CAMP_MORALE_PAD` (60). A Fall still under the floor makes #95's Give (`morale_give`, now one helper shared with the ladder's striker) and buys on a later turn that year, once.
+- **`= 2`**: the projection plays by the same rules.
+
+**The mechanism works** (120 replays): the lone capital buys at 91-92% of its army Falls (73% before) and never yields at the floor (27% did). 40 of 47 owed buys are made later the same year. At 2-3 fiefs the buy rate is 77% (62% before), and the median morale at army Falls is 72-73 (65 before).
+
+| CM2 (CM1 at skill 3 in brackets) | skill 3 vs S3 (#141) | skill 3 vs C (#142) | skill 2 vs #141 | holdout vs #141 |
+|---|---|---|---|---|
+| won | 860 against 834, **+26 (z +1.21)** [+19, z +0.89] | +10 (z +0.48) [+3, z +0.15] | 1,688 against 1,692, −4 (z −0.49) | 840 against 847, −7 (z −1.35) |
+| unified, both won | +0.23 y (z +0.77) | −0.28 y (z −0.93) | +0.14 y (z +1.14) | **+0.47 y (z +2.82)** |
+| second fief sooner | 0.83 y (z +10.4) | 0.51 y (z +6.8) | 0.64 y (z +18.4) | 0.64 y (z +13.3) |
+| fiefs lost (paired yearly drops) | +117 (z +2.00) | +62 (z +1.10) | **+166 (z +3.76)** | **+87 (z +2.80)** |
+
+**The lever moves; the wins do not follow.**
+- **Skill 3:** the exchange rate predicts +25 games against C and the race gives +10 (se about 21). Within the pairs the rate holds (+2.75 points a year).
+- **A head start carries.** Where CM2 took the second fief two or more years sooner (338 pairs), it stayed 1.2 y ahead at 17 fiefs and won 181 against 143.
+- **The opposite pairs (155) are mostly divergence.** Any change makes the paired games diverge: CM1 and CM2, which differ only in the projection, split 120 and 123.
+- **Skill 2:** the rate is +0.91 (wins near the ceiling), and the head start is gone by 6 fiefs. CM2 is 0.64 y sooner at 2 fiefs, 0.46 at 3, 0.23 at 4, level at 6 and 0.20 y later at 12.
+
+**Where it goes: the conquests are made at low morale and taken back.** Replays of 240 unselected skill-2 games in each arm, 480 of 480 reproducing their race rows (`camp_loss`, `camp_give`, `camp_cmds`):
+- **Fresh conquests are lost.** At 2-5 fiefs CM2 loses 292 fiefs to attacks against base's 193. Of these, 160 against 107 were fresh conquests (held under four seasons), and 66 against 31 had struck in the four seasons before.
+- **Men at the loss are level; morale is not.** Our men are 44 against 49 (the attackers 67 against 72). Our morale is 71 against 114 (median). Fresh conquests lost at morale under 80: 50 against 18 at 2-3 fiefs, and 34 against 21 at 4-5.
+- **Our fiefs run lower all game** (median morale over the turns): 70 against 76 at 2-3 fiefs, 69 against 87 at 4-5 and 70 against 81 at 6-9. Our attacks at 4-5 fiefs strike at 75 against 112. At equal size CM2 later holds fewer men: −43 at 6 fiefs (z −3.5) and −39 at 8 (z −2.5).
+- **The Summer clamp is base's morale.** At 2-3 fiefs base's fiefs reach the cap, and `clamp_spend` gives the rice that would clamp to the men: 453 Gives, 434,000 rice, +49,000 morale points. CM2 makes 202 such Gives (115,000 rice, +14,000), and its own campaign Gives (34,000 rice, +7,600) do not close the gap.
+- **The campaign gives the spare rice to the peasants.** Per 100 turns at 2-3 fiefs, rice to the men is 6,712 in base and 2,325 in CM2; rice to the peasants is 7,184 and 9,268. Over the 240 games that is about 300,000 rice moved from the men to the peasants. The campaign's idle turn (#142's C) gives its spare rice to the peasants in the gift seasons, and with `CAMPAIGN_MORALE` it gives to the men only under 60. So the rice never reaches the cap, and the clamp's morale never comes. The campaign has been choosing growth over morale, and the conquests pay for it.
+
+**Two rice arms test it, and both are worse at skill 2** (1,920 games against #141):
+
+| | won | unified, both won | 2nd fief | 3 fiefs | 6 fiefs | 12 fiefs | fiefs lost |
+|---|---|---|---|---|---|---|---|
+| CM2 | −4 (z −0.49) | +0.14 y (z +1.14) | −0.64 y | −0.46 y | level | +0.20 y | +166 (z +3.76) |
+| CM3: all spare rice to the men (`CAMP_MORALE_PAD` 200) | −23 (z −2.37) | +0.42 y (z +3.38) | −0.53 y | −0.13 y | +0.42 y | +0.57 y | +142 (z +3.21) |
+| CM4: spare rice kept for the clamp (`CAMP_RICE_KEEP`) | −31 (z −3.32) | +1.07 y (z +7.81) | −0.43 y | +0.18 y | +0.87 y | +1.06 y | +156 (z +3.54) |
+
+- **Morale holds the conquests.** CM3's morale median is 126 at 2-3 fiefs and 100 at 4-5. Its fresh conquests lost at 2-3 fiefs fall from CM2's 89 to 54 (base 57), and the losses at 2-5 fiefs from 292 to 225. In the yearly drops the losses move later rather than vanish.
+- **The peasants' rice is the growth.** CM3 spends it on the men and reaches 6 fiefs 0.42 y after base; old age rises from 33 to 54. CM4 spends it on neither, so the empire takes its third fief 0.18 y after base despite a second fief 0.43 y sooner; old age rises to 63.
+- **The ladder holds the balance.** Per 100 turns at 2-3 fiefs base gives 7,184 rice to the peasants and 6,712 to the men, most of the latter at the Summer clamp from rice that would be lost. The campaign takes over its striker's turns and gets neither half right. Each arm here re-implements a piece of the ladder's rice and moves the cost elsewhere.
+
+**Not promoted.** `CAMPAIGN_MORALE` and `CAMP_RICE_KEEP` stay off. The defaults reproduce #141's rows (6 of 6 at skills 2 and 3, and the 480 replays above), and CM2's rows reproduce 6 of 6 with the new flag off. What the campaign is for is skill 3's deadline (old age, 717 of 1,086 losses). There CM2 wins +26 against S3 (z +1.21) and takes the second fief 0.83 y sooner. At skill 2 the second fief already comes at 8.3 years, old age is 33 of 1,920, and the campaign's turns cost the ladder's balance. Open:
+- **A campaign at skill 3 only** (Chris's call).
+- **The campaign's idle turns handed back to the ladder with the War's gold fenced,** instead of re-implementing the ladder's rice.
+- From #142: price future hires at the year's expected roll, and release a line whose strike recedes.
+
+The scratch tools are in `traces/refill/`:
+- `camp_second` (2nd-fief timing against the exchange rate), `camp_lost` and `camp_churn` (yearly drops), `camp_state` (the empire at each milestone);
+- replays: `camp_loss` (which fiefs are lost: age, struck, men, morale), `camp_give` (every real Give by its rung, with `forecast.held` depth excluded) and `camp_cmds` (every command's rice and gold by empire size).
+
 ### #142 — The campaign: the second fief decides the game, and the plan's men fall behind it; not promoted (Chris, 2026-12-09)
 
 Chris: *test for what the issue is instead of trying good ideas* … *buying decisions are usually fiscal-year choices; I do not like buying men each season; and the assumption of only buying what one harvest can hold seems an obvious issue.* The stall census (150 matched skill-3 pairs, years 10-14 at 1-2 fiefs) found the old-age losses buying their attack lines one harvest at a time. The attack's MIRR beat r only at the Fall's end (+0.12, against −0.05 in the other seasons), so the striker bought a median 58 men, and 163 of 417 lines dropped by Winter. A 340-man gap took three or four years while the target grew: 2.4 conquests in years 8-19, against the wins' 4.8. Two arms, both off by default:

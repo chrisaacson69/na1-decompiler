@@ -2227,19 +2227,29 @@ STRIKER_MORALE = False                  # #95: a striker short of its line and u
                                         # fixes only under 45; 236 men against a line of 259-268, never struck)
 
 
+def morale_give(m, idx, send):
+    """#95's Give to the men: the rice over the men, else the gold over the War's (`send`) and 20, at most 200 and
+    at least SEND_MIN. -> True if it gave."""
+    from . import policy
+    f = m.fief(idx)
+    rice = m.r16(f + M.F_RICE) - m.r16(f + M.F_MEN)
+    gold = m.r16(f + M.F_GOLD) - send - 20
+    if rice >= SEND_MIN:
+        policy.give_men(m, idx, min(rice, 200))
+    elif gold >= SEND_MIN:
+        policy.give_men(m, idx, min(gold, 200), gold=True)
+    else:
+        return False
+    return True
+
+
 def striker_hire(m, idx, d):
     """The attack line's striker hires toward its line, keeping the War gold. -> True if it hired."""
     from . import policy
     f = m.fief(idx)
     if (STRIKER_MORALE and m.r16(f + M.F_MEN) and m.r16(f + M.F_MEN) < d["line"]
             and m.s16(f + M.F_MORALE) < MORALE_FLOOR):
-        rice = m.r16(f + M.F_RICE) - m.r16(f + M.F_MEN)
-        gold = m.r16(f + M.F_GOLD) - d["send"] - 20
-        if rice >= SEND_MIN:
-            policy.give_men(m, idx, min(rice, 200))
-        elif gold >= SEND_MIN:
-            policy.give_men(m, idx, min(gold, 200), gold=True)
-        else:
+        if not morale_give(m, idx, d["send"]):
             return False
         EMPIRE_LOG.append((m.r16(M.CURRENT_GAME_YEAR), m.season, "morale", idx, d["T"], 0, 0, 0))
         return True
@@ -3860,6 +3870,7 @@ def switch_project(m, idx, T, kboom, stop=None, trace=None):
                              if e < n and e != idx and m.province_ai_state(e) == 0}
     send0, line0 = switch_line(m, idx, T, me)
     acc = 0.0
+    owed = False                                # CAMPAIGN_MORALE 2: a Fall spent on morale owes its buy
     for k in range(SWITCH_H + 1):
         if stop is not None and k > stop:
             return None
@@ -3892,10 +3903,16 @@ def switch_project(m, idx, T, kboom, stop=None, trace=None):
                 policy.gift_planned(m, idx, policy.spendable(gold), max(0, rice - policy.rice_left(men // 2 + 1)))
         else:
             rate = (m.r16(M.GOLD_MEN_HIRE_RATE) or 50) / 10
-            if not (men < line and gold - send >= rate + 1 and campaign_buys(s, men, line, gold - send, rate)
-                    and policy._hire_up_to(m, idx, line * 11 // 10, gold - send)):
-                if s in policy.GIFTS_LEFT and rice - (men // 2 + 1 + war_rice) > 0:
-                    policy.give_peasants(m, idx, rice - (men // 2 + 1 + war_rice))
+            buy = men < line and gold - send >= rate + 1 and (owed or campaign_buys(s, men, line, gold - send, rate))
+            spare = rice - (men // 2 + 1 + war_rice)
+            if buy and CAMPAIGN_MORALE >= 2 and men and m.r16(f + M.F_MORALE) < MORALE_FLOOR:
+                owed = morale_give(m, idx, send) or owed     # the play's Give; the buy waits for the next turn
+            elif buy and policy._hire_up_to(m, idx, line * 11 // 10, gold - send):
+                owed = False
+            elif CAMPAIGN_MORALE >= 2 and men and spare >= 1 and m.r16(f + M.F_MORALE) < MORALE_FLOOR + CAMP_MORALE_PAD:
+                policy.give_men(m, idx, min(spare, 200))
+            elif s in policy.GIFTS_LEFT and spare > 0 and not (CAMPAIGN and CAMP_RICE_KEEP):
+                policy.give_peasants(m, idx, spare)
         nxt = (s + 1) % 4
         m.season = nxt
         if nxt == 0:
@@ -4021,6 +4038,23 @@ CAMPAIGN = 0
 CAMPAIGN_FIEFS = 3
 _CAMP = {}                              # fief -> its plan (switch_plan's, with mode, at, held and when)
 CAMP_LOG = []                           # (year, season, fief, mode, T, k, offset)
+# CAMPAIGN_MORALE (#142, Chris: *we can give rice to improve morale; it slows growth, but prevents revolts*). Recruits
+# arrive at morale 40-59, blended by headcount, so a striker built by buying drifts to about 50; at the lone capital 27%
+# of the army Falls met the floor (55) and yielded to the ladder, whose striker rung (#95's Give) needs its own attack
+# line, and the rungs below gave the year's gold to the peasants (#95's dead zone, again). 1: the campaign keeps its
+# striker over the floor: its idle turns give the spare rice to the men under MORALE_FLOOR + CAMP_MORALE_PAD, and a
+# Fall still under the floor gives #95's Give and buys on a later turn that year (once); 2: and the projection too.
+# Raced (#143), 2: skill 3 +26 against S3 (z +1.21), the 2nd fief 0.83 y sooner; skill 2 -4, holdout -7 and unified
+# 0.47 y later (z +2.82), fiefs lost +166 (z +3.76): the conquests are held at morale 71 against 114. Not promoted.
+CAMPAIGN_MORALE = 0
+CAMP_MORALE_PAD = 5
+CAMP_MORALE_LOG = []                    # (year, season, fief, "floor" | "spare", morale before)
+# CAMP_RICE_KEEP (#143): the idle turns keep the spare rice instead of giving it to the peasants. The ladder's fiefs
+# fill to the cap and the Summer clamp (clamp_spend) gives the overflow to the men; the campaign's peasant gift moved
+# about 300,000 rice from the men to the peasants at 2-3 fiefs (240 skill-2 games), and its conquests were held at
+# morale 71 against 114 and taken back. All spare rice to the men (CAMP_MORALE_PAD 200) holds them but slows growth.
+# Raced at skill 2 (#143): -31 of 1,920 (z -3.32), unified 1.07 y later. The peasants' rice is the growth; worse.
+CAMP_RICE_KEEP = False
 
 
 def campaign_buys(s, men, line, spare, rate):
@@ -4064,14 +4098,26 @@ def campaign_rung(m, idx):
             CAMP_LOG.append((yr, m.season, idx, "held", plan["T"], plan["k"], plan["o"]))
             return False
     rate = (m.r16(M.GOLD_MEN_HIRE_RATE) or 50) / 10
-    if men < line and gold - send >= rate + 1 and campaign_buys(m.season, men, line, gold - send, rate):
+    owed = CAMPAIGN_MORALE and plan.get("owed")         # a Fall spent on morale: its buy, once, later this year
+    if men < line and gold - send >= rate + 1 and (owed or campaign_buys(m.season, men, line, gold - send, rate)):
         if m.r16(f + M.F_MORALE) < MORALE_FLOOR and men:
-            return False                        # recruits would dilute a low morale: the ladder's morale rungs
+            if not CAMPAIGN_MORALE:
+                return False                    # recruits would dilute a low morale: the ladder's morale rungs
+            if not morale_give(m, idx, send):
+                return False
+            plan["owed"] = True
+            CAMP_MORALE_LOG.append((yr, m.season, idx, "floor", m.r16(f + M.F_MORALE)))
+            return True
         if policy._hire_up_to(m, idx, line * 11 // 10, gold - send):
+            plan["owed"] = False
             HIRES.append((yr, m.season, idx, "campaign", plan["T"]))
             return True
     spare = rice - (men // 2 + 1 + rice_for(send) + max(1, line - send))
-    if m.season in policy.GIFTS_LEFT and spare >= 1 \
+    if CAMPAIGN_MORALE and men and spare >= 1 and m.r16(f + M.F_MORALE) < MORALE_FLOOR + CAMP_MORALE_PAD:
+        policy.give_men(m, idx, min(spare, 200))       # the idle turns keep the next Fall's buy over the floor
+        CAMP_MORALE_LOG.append((yr, m.season, idx, "spare", m.r16(f + M.F_MORALE)))
+        return True
+    if m.season in policy.GIFTS_LEFT and spare >= 1 and not CAMP_RICE_KEEP \
             and (m.r16(f + M.F_WEALTH) + m.r16(f + M.F_LOYALTY)) // 2 < m.r16(f + M.F_HEADER):
         before = m.r16(f + M.F_RICE)
         policy.give_peasants(m, idx, spare)

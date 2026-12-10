@@ -225,6 +225,7 @@ def one(job):
     X.SWITCH_LOG.clear()
     X._CAMP.clear()               # #142: the campaign's plans, per fief
     X.CAMP_LOG.clear()
+    X.CAMP_MORALE_LOG.clear()
     X._HONEST.clear()
     X.MEN_HIST.clear()
     X._POCKET.clear()
