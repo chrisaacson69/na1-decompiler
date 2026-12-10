@@ -91,6 +91,64 @@ Scenario-start values in `17Diamyo.txt`; the strongest assassins by the entry-#1
 
 ## Ledger (newest first)
 
+### #144 — The campaign keeps the fiscal year, and the ladder keeps the present: promoted (Chris, 2026-12-10)
+
+Chris, on #143: *morale is stealing rice from the peasants in the campaign … I don't think the goal is to always keep morale up, but to invest in it when it is stopping hiring or is more cost effective than more men … letting the campaign completely drive is the issue here, we still need to be mindful of the present :)*
+
+**`CAMP_YIELD`**: the campaign keeps two jobs.
+- **The year's buy**: the Fall's, or any turn's single buy that completes the line.
+- **The morale that buy needs**: `CAMPAIGN_MORALE`'s floor Give, with the buy owed later that year.
+
+Every other turn of its striker goes to the ladder: its rice keep, the Summer clamp's overflow to the men, and the peasant gifts. The War's gold is out of the ladder's reach on those turns. `expand_policy` is split at the campaign: the rungs after it are now `_ladder_tail`, and `_fenced` hides the War's gold (the send) from the treasury for that turn and puts it back after.
+
+Morale is invested in two places, as Chris framed it:
+- **Where it stops a hire**: the campaign's floor Give.
+- **Where it beats men**: the gate rung at the strike (#139-#141), which runs ahead of the campaign.
+
+**The split and the fence check out.** The split reproduces 144 of 144 base and 144 of 144 CM2 rows. On those games CY fenced 1,481 turns and hid 281,718 gold (about 190 a turn). The ladder spent 36,034 of the rest (about 24 a turn), and no fenced turn ended above its starting treasury.
+
+One arm, CY (`CAMPAIGN` 1, `CAMPAIGN_MORALE` 2, `CAMP_YIELD`), raced against the rows of the same dice:
+
+| CY | skill 2 vs #141 | holdout vs #141 (G2) | skill 3 vs S3 (#141) |
+|---|---|---|---|
+| won | 1,706 against 1,692, **+14 (z +1.84)** | 846 against 847, −1 (z −0.24) | 901 against 834, **+67 (z +3.28)** |
+| unified, both won | **−0.59 y (z −5.45)** | **−0.47 y (z −2.70)** | −0.40 y (z −1.39) |
+| against CM2 (#143) | +18 (z +2.62), −0.75 y (z −6.80) | +6 (z +1.18), −0.92 y (z −6.49) | +41 (z +2.04), −0.80 y (z −2.60) |
+| second fief sooner | 0.78 y (z +24.4) | | 0.98 y (z +12.5) |
+| old age | 33 → 24 | 12 → 14 | 717 → 649 |
+| fiefs lost (paired yearly drops) | +38 (z +0.88); against CM2 −128 (z −2.91) | | +23 (z +0.39) |
+
+Pooled at skill 2 (2,880 games): **+13 (z +1.50), unified 0.55 y sooner (z −5.94)**.
+
+**The head start holds.** Years sooner than the preset to reach n fiefs:
+
+| n fiefs | 2 | 3 | 4 | 6 | 8 | 12 | 17 |
+|---|---|---|---|---|---|---|---|
+| CY, skill 2 | 0.78 | 0.71 | 0.69 | 0.62 | 0.59 | 0.56 | 0.63 |
+| CM2, skill 2 (#143) | 0.64 | 0.46 | 0.23 | 0 | | −0.20 | |
+| CY, skill 3 | 0.98 | 1.24 | 1.32 | 1.19 | 1.04 | 0.92 | 0.50 |
+
+- **The exchange rate is honoured.** At skill 2's rate (+0.91 points a year sooner) CY's 0.78 y predicts +13.7 games, and the race gives +14. CM2's 0.64 y predicted +11 and gave −4. At skill 3 (+2.54) CY's 0.98 y predicts +48; the race gives +67.
+- **The conquests are held again.** On the same 120 replayed skill-2 games (`camp_loss`, 240 of 240 reproducing), at 2-5 fiefs:
+  - fiefs lost: base 93, CM2 162, CY 79;
+  - fresh conquests among them: 53, 96 and 44;
+  - our men at the loss (median): 48, 46 and 61;
+  - our morale at the loss: 101, 75 and 91. CY's is 67 at 2-3 fiefs and 128 at 4-5: the year's buy dilutes the striker, and the men and the clamp hold the fief.
+
+**Promoted (`CAMPAIGN = 1`, `CAMPAIGN_MORALE = 2`, `CAMP_YIELD = True`, module defaults).** The defaults reproduce CY's rows 6 of 6 at skill 2, on the holdout and at skill 3. The three set to 0 reproduce #141's base 6 of 6 at skill 2 and S3 6 of 6 at skill 3 (the new default against #141's base: 1 of 6). CM2 reproduces 6 of 6 with `@expand.CAMP_YIELD=0`.
+
+**The preset is now #144: 1,706 of 1,920 (88.9%); holdout 846 of 960 (88.1%); skill 3, 901 of 1,920 (46.9%).** The new preset's rows are arm CY in `traces/refill/base141.jsonl`, `ho141.jsonl` and `s3_141.jsonl`; a race against the preset pairs with CY there. Replays of earlier rows (`price_lab`, `stories`, `timeline`, #143's tools) need `@expand.CAMPAIGN=0 @expand.CAMPAIGN_MORALE=0 @expand.CAMP_YIELD=0`.
+
+What #142-#144 found: the campaign is a fiscal-year plan, not a turn-by-turn player. When it took every turn of its striker it re-implemented the ladder's rice and lost the balance between peasants and morale (#143). When it keeps only the buy and the morale the buy needs, the second fief's year carries through to unification at both skills.
+
+Open:
+- **The striker's morale at 2-3 fiefs (67 at the loss):** the price of a yearly buy. It may be a case where morale beats men.
+- **The projection's idle turns** still give the spare rice to the peasants (CM2's model), not the ladder's keep and clamp.
+- **From #142:** price future hires at the year's expected roll, and release a line whose strike recedes.
+- **Chris:** more than one striker for an aging daimyo.
+
+Scratch tools in `traces/refill/`: `camp_yield` (the split's reproduction and the fence's tally) and `camp_repro` (stored rows replayed under other flags).
+
 ### #143 — The campaign owns its striker's morale: the second fief comes sooner, but its rice goes to the peasants instead of the men, and the ladder holds the balance; not promoted (Chris, 2026-12-09)
 
 Chris: *we can give rice to improve morale :) this does slow growth, but prevents revolts … I am surprised it is stopping purchases!* #142 found 27% of the lone capital's army Falls skipping their buy at the rung's morale floor (#95's dead band, again). Both arms are off by default:

@@ -16,6 +16,7 @@ The War command, as the cartridge runs it for a human (driver_war $9850):
 On a win (game._conquest) half the defender's men join the survivors, the carried gold and rice add
 to the fief's own, its tax drops to 30 at most; on a loss the defender absorbs half the attackers.
 """
+import contextlib
 import math
 import random
 
@@ -4033,8 +4034,9 @@ def switch_rung(m, idx):
 # strike goes back to the ladder (#61's banking deadlocked on a strike best_attack never approved). Boom years keep
 # the ladder (its MIRR striker takes a target that dips, #135). Raced at skill 3 (#142): +16 of 1,920 (z +0.73), not
 # promoted. The second fief's timing is the lever (+2.54 win points a year sooner), but the army plans' men fall behind
-# the projection from the second Fall and the predicted strike recedes in the late games.
-CAMPAIGN = 0
+# the projection from the second Fall and the predicted strike recedes in the late games. Promoted with CAMPAIGN_MORALE 2
+# and CAMP_YIELD (#144).
+CAMPAIGN = 1
 CAMPAIGN_FIEFS = 3
 _CAMP = {}                              # fief -> its plan (switch_plan's, with mode, at, held and when)
 CAMP_LOG = []                           # (year, season, fief, mode, T, k, offset)
@@ -4045,8 +4047,9 @@ CAMP_LOG = []                           # (year, season, fief, mode, T, k, offse
 # striker over the floor: its idle turns give the spare rice to the men under MORALE_FLOOR + CAMP_MORALE_PAD, and a
 # Fall still under the floor gives #95's Give and buys on a later turn that year (once); 2: and the projection too.
 # Raced (#143), 2: skill 3 +26 against S3 (z +1.21), the 2nd fief 0.83 y sooner; skill 2 -4, holdout -7 and unified
-# 0.47 y later (z +2.82), fiefs lost +166 (z +3.76): the conquests are held at morale 71 against 114. Not promoted.
-CAMPAIGN_MORALE = 0
+# 0.47 y later (z +2.82), fiefs lost +166 (z +3.76): the conquests are held at morale 71 against 114. Not promoted
+# alone; promoted at 2 with CAMP_YIELD (#144), whose idle turns are the ladder's (the spare-rice branch is not reached).
+CAMPAIGN_MORALE = 2
 CAMP_MORALE_PAD = 5
 CAMP_MORALE_LOG = []                    # (year, season, fief, "floor" | "spare", morale before)
 # CAMP_RICE_KEEP (#143): the idle turns keep the spare rice instead of giving it to the peasants. The ladder's fiefs
@@ -4055,6 +4058,17 @@ CAMP_MORALE_LOG = []                    # (year, season, fief, "floor" | "spare"
 # morale 71 against 114 and taken back. All spare rice to the men (CAMP_MORALE_PAD 200) holds them but slows growth.
 # Raced at skill 2 (#143): -31 of 1,920 (z -3.32), unified 1.07 y later. The peasants' rice is the growth; worse.
 CAMP_RICE_KEEP = False
+# CAMP_YIELD (#144, Chris, 2026-12-10: *I don't think the goal is to always keep morale up, but to invest in it when it
+# is stopping hiring or is more cost effective than more men ... letting the campaign completely drive is the issue, we
+# still need to be mindful of the present*). The campaign keeps the fiscal year: its buy (the Fall's, or one that
+# completes the line) and the morale it needs for that buy (CAMPAIGN_MORALE's floor Give); every other turn of its
+# striker is the ladder's (its rice keep, the Summer clamp's overflow to the men, the gifts), played with the War's
+# gold out of reach (_fenced). The gate rung prices morale against men at the strike (#139-#141), ahead of this.
+# Raced (#144, CY = CAMPAIGN 1, CAMPAIGN_MORALE 2, CAMP_YIELD): skill 2 +14 of 1,920 (z +1.84), unified 0.59 y sooner
+# (z -5.45); holdout -1 of 960, 0.47 y sooner (z -2.70); skill 3 +67 of 1,920 (z +3.28). The 2nd fief 0.78 y sooner
+# and the lead held to unification (0.56-0.63 y at 8-17 fiefs). Promoted (the three, module defaults).
+CAMP_YIELD = True
+CAMP_YIELD_LOG = []                     # (year, season, fief, gold before, gold after, the fence)
 
 
 def campaign_buys(s, men, line, spare, rate):
@@ -4099,12 +4113,13 @@ def campaign_rung(m, idx):
             return False
     rate = (m.r16(M.GOLD_MEN_HIRE_RATE) or 50) / 10
     owed = CAMPAIGN_MORALE and plan.get("owed")         # a Fall spent on morale: its buy, once, later this year
+    yld = ("fence", send) if CAMP_YIELD else False      # #144: the ladder's turn, the War's gold out of its reach
     if men < line and gold - send >= rate + 1 and (owed or campaign_buys(m.season, men, line, gold - send, rate)):
         if m.r16(f + M.F_MORALE) < MORALE_FLOOR and men:
             if not CAMPAIGN_MORALE:
-                return False                    # recruits would dilute a low morale: the ladder's morale rungs
+                return yld                      # recruits would dilute a low morale: the ladder's morale rungs
             if not morale_give(m, idx, send):
-                return False
+                return yld
             plan["owed"] = True
             CAMP_MORALE_LOG.append((yr, m.season, idx, "floor", m.r16(f + M.F_MORALE)))
             return True
@@ -4112,6 +4127,8 @@ def campaign_rung(m, idx):
             plan["owed"] = False
             HIRES.append((yr, m.season, idx, "campaign", plan["T"]))
             return True
+    if CAMP_YIELD:
+        return yld
     spare = rice - (men // 2 + 1 + rice_for(send) + max(1, line - send))
     if CAMPAIGN_MORALE and men and spare >= 1 and m.r16(f + M.F_MORALE) < MORALE_FLOOR + CAMP_MORALE_PAD:
         policy.give_men(m, idx, min(spare, 200))       # the idle turns keep the next Fall's buy over the floor
@@ -4295,8 +4312,34 @@ def expand_policy(m, idx, rng):
         return
     if SWITCH and switch_rung(m, idx):
         return
-    if CAMPAIGN and campaign_rung(m, idx):
-        return
+    if CAMPAIGN:
+        took = campaign_rung(m, idx)
+        if took and took is not True:           # CAMP_YIELD (#144): the ladder's turn, the War's gold fenced
+            with _fenced(m, idx, took[1]):
+                return _ladder_tail(m, idx, rng)
+        if took:
+            return
+    _ladder_tail(m, idx, rng)
+
+
+@contextlib.contextmanager
+def _fenced(m, idx, gold):
+    """The War's gold out of the ladder's reach for one turn (#144): the treasury shows the rest, and the hidden gold
+    goes back after. CAMP_YIELD_LOG records the treasury before and after, so a turn that raised it shows."""
+    f = m.fief(idx)
+    before = m.r16(f + M.F_GOLD)
+    hid = max(0, min(gold, before))
+    m.w16(f + M.F_GOLD, before - hid)
+    try:
+        yield
+    finally:
+        m.w16(f + M.F_GOLD, m.r16(f + M.F_GOLD) + hid)
+        CAMP_YIELD_LOG.append((m.r16(M.CURRENT_GAME_YEAR), m.season, idx, before, m.r16(f + M.F_GOLD), hid))
+
+
+def _ladder_tail(m, idx, rng):
+    """expand_policy after the campaign: the ladder's rungs, then the reader's season."""
+    from . import policy
     if SUMMER_ASSIGN and summer_assign(m, idx):
         return
     if WAVES and wave_strike(m, idx, rng):
