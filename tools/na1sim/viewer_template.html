@@ -115,7 +115,7 @@ tbody tr { cursor: pointer; }
     <div class="legend">
       <span>Events: &#9650; our attack (filled won, hollow lost), &#9660; attacked (filled: we lost the fief), &#9670; a disaster on our fief, &#10005; a clan ended.</span>
       <span>Keep: <i class="sw" style="background:var(--s1)"></i>our men, <i class="swd" style="border-color:var(--muted)"></i>our keep (the men our fiefs' own lines ask).</span>
-      <span>Prediction error: <i class="sw" style="background:var(--s1)"></i>campaign strikes, <i class="sw" style="background:var(--s2)"></i>MIRR lines (mean error of those resolved so far).</span>
+      <span>Prediction error: <i class="sw" style="background:var(--s1)"></i>campaign plans, on their target, <i class="sw" style="background:var(--s3)"></i>campaign plans, on the fief's first strike at any target, <i class="sw" style="background:var(--s2)"></i>MIRR lines (mean error of those resolved so far).</span>
     </div>
     <div class="legend">
       <span>Swimlanes, our fiefs by the command taken:</span>
@@ -223,7 +223,9 @@ function prep(rec, meta) {
   G.keep = seasons.map(r => r.keep || 0);
   const run = seasons.map(r => (G.pred[r.y * 4 + r.s] || {}).run);
   let lc = null, lm = null;
-  G.perr = [run.map(x => (lc = x && x[2] != null ? x[2] : lc)), run.map(x => (lm = x && x[4] != null ? x[4] : lm))];
+  let lf = null;
+  G.perr = [run.map(x => (lc = x && x[2] != null ? x[2] : lc)), run.map(x => (lm = x && x[4] != null ? x[4] : lm)),
+            run.map(x => (lf = x && x[12] != null ? x[12] : lf))];
   const ix = {}; G.t.forEach((t, i) => ix[t] = i);
   G.ev = [];
   rec.events.forEach(([y, s, kind, d]) => {
@@ -320,7 +322,7 @@ function drawAxis() {
   const men = { v: G.ourMen, color: '--s1', w: 2.4 }, keep = { v: G.keep, color: '--muted', dash: true, w: 1.4 };
   lineChart('c-keep', [keep, men], 110, { fill: [men, keep] });
   const pe = G.perr.flat().filter(v => v != null), m = niceMax(Math.max(4, ...pe.map(Math.abs)));
-  lineChart('c-pred', [{ v: G.perr[0], color: '--s1', w: 2 }, { v: G.perr[1], color: '--s2', w: 2 }], 90, { min: -m, max: m, ticks: [-m, 0, m], years: true });
+  lineChart('c-pred', [{ v: G.perr[0], color: '--s1', w: 2 }, { v: G.perr[2], color: '--s3', w: 2 }, { v: G.perr[1], color: '--s2', w: 2 }], 90, { min: -m, max: m, ticks: [-m, 0, m], years: true });
   drawLanes();
 }
 function seasonAt(ev) { const r = ev.target.getBoundingClientRect(); return Math.max(0, Math.min(G.seasons.length - 1, Math.floor((ev.clientX - r.left - LW) / CW))); }
@@ -394,11 +396,12 @@ function drawPreds(row) {
   const el = document.getElementById('preds'), v = G.pred[row.y * 4 + row.s];
   if (!v) { el.innerHTML = '<p class="note">No predictions open this season.</p>'; return; }
   const r = v.run;
-  let h = r ? `<p class="stats"><span><b>So far: campaign strikes</b>${r[1]}, error ${sgn(r[2])}</span><span><b>re-plans moved</b>${sgn(r[5])} seasons</span>` +
+  let h = r ? `<p class="stats"><span><b>So far: campaign plans on target</b>${r[1]}, error ${sgn(r[2])}</span>` +
+    (r[11] != null ? `<span><b>on the fief's first strike</b>${r[11]}, error ${sgn(r[12])}</span>` : '') + `<span><b>re-plans moved</b>${sgn(r[5])} seasons</span>` +
     `<span><b>MIRR strikes</b>${r[3]}, error ${sgn(r[4])}</span><span><b>wins</b>${r[8]} of ${r[6]} (predicted ${r[7]})</span>` +
     `<span><b>survivors</b>${r[10]} (predicted ${r[9]})</span></p>` : '';
   if (v.camp.length) h += '<table><thead><tr><th>Campaign</th><th>Target</th><th>Plan made</th><th>Strike predicted</th><th>Moved since first plan</th><th>Men proj / actual</th><th>Gold proj / actual</th><th>Line proj / actual</th></tr></thead><tbody>' +
-    v.camp.map(c => `<tr class="${c.f === selFief ? 'sel' : ''}"><td>${G.names[c.f]} <span class="pill ${c.striker ? 'w-ok' : 'w-price'}">${c.striker ? 'striker' : c.k ? `boom ${c.k} y` : 'not the striker'}</span></td><td>${G.names[c.T]}</td><td>${tName(c.t)}</td><td>${tName(c.when)}${c.struck != null ? ` (struck ${tName(c.struck)})` : ''}</td>` +
+    v.camp.map(c => `<tr class="${c.f === selFief ? 'sel' : ''}"><td>${G.names[c.f]} <span class="pill ${c.striker ? 'w-ok' : 'w-price'}">${c.striker ? 'striker' : c.k ? `boom ${c.k} y` : 'not the striker'}</span></td><td>${G.names[c.T]}</td><td>${tName(c.t)}</td><td>${tName(c.when)}${c.struck != null ? ` (struck ${tName(c.struck)})` : ''}${c.fstruck != null && c.fstruck !== c.struck ? `; the fief struck ${tName(c.fstruck)}` : ''}</td>` +
       `<td class="num ${c.moved > 0 ? 'short' : ''}">${sgn(c.moved)} in ${c.plans} plans</td><td class="num">${pa(c.proj && c.proj[0], c.act && c.act[0])}</td>` +
       `<td class="num">${pa(c.proj && c.proj[1], c.act && c.act[1])}</td><td class="num">${pa(c.proj && c.proj[3], c.act && c.act[3])}</td></tr>`).join('') + '</tbody></table>';
   const m = v.mirr;

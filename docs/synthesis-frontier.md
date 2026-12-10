@@ -91,6 +91,113 @@ Scenario-start values in `17Diamyo.txt`; the strongest assassins by the entry-#1
 
 ## Ledger (newest first)
 
+### #147 — One game viewer, replayed on demand from the race rows (Chris, 2026-12-10)
+
+Chris: *make the stepper and the timeline more adaptable so we can hook them directly into results and keep them in sync ... though this may be rough if we are not capturing enough in our output. They already take up almost 1 GB in testing, so we will have to make choices.* His choices:
+- **Storage: replay on demand.** The race rows are the record; a replay is a cache.
+- **Capture: everything**, with the per-season attack pricing opt-in.
+- **Pages: one viewer**, with the macro timeline as the overview and the stepper's detail on a season.
+
+**`na1sim.replay`** plays a race row with `timeline`, `trace` and `predlog` all on, and checks the yearly rows against the row.
+- **Caching.** It caches the record gzipped under `traces/replay/`. The key is the row (flags, dice, start, seed), the pricing switch and a hash of the game's code: every `na1sim` source, plus `replay.record` itself. Code that would play differently is never served an old replay; an edit to the viewer or the command line keeps the cache. `--prune` clears it.
+- **The record**, per season:
+  - the board at our first turn (every fief's owner, men, gold, rice, wealth, loyalty, town, output, header, morale and capital);
+  - each of our turns (state, line, cheapest target, why no attack, the command and the rule that took it);
+  - each clan's totals and Fall harvest, our idle men, keep and lord's age;
+  - the pricing, with `--pricing` (`walls.probe` re-prices every pair).
+  
+  Per game: timeline's events and predlog's per-season view.
+- **Writing a viewer folder.** It writes `index.html`, `index.json` (the board's names, clans and neighbours, one line per game) and `g_<key>.json`. `--race` repeats, `--pick cause:N` draws from each race, and `--game` / `--cases` (a stepper case list) take the race row's flags when there is one. A later run adds to the index.
+
+**The viewer** (`viewer_template.html`, published as **NA1 Game Viewer**, https://claude.ai/artifact/M7snQua5ndbqqTJ6nkYfkx):
+- A game list filtered by outcome and skill.
+- One scrolling axis of events, fiefs held, men, the Fall harvest, our men against our keep, the prediction error and the clans' swimlanes.
+- On the selected season: the ledger, the fief detail, the predictions panel (#145) and the pricing panel.
+
+It holds 28 #144 games, all replaying their race rows:
+- skill 3: won 4, old age 4, invaded 3;
+- skill 2: won 4, old age 4, invaded 3;
+- the six stepper cases of #145, with pricing and their notes.
+
+Every season of every game draws without error under a DOM-stubbed node run. The folder is 7.1 MB; the cache is 1.3 MB, a median of 43 KB a game (84 KB priced). The old samples in `traces/refill/` are about 200 KB a game uncompressed.
+
+The Season Stepper and Macro Timeline artifacts remain for now.
+
+### #146 — Fixing the projections: the boom forecast, the turn against the world, and skill 3's battle odds (Chris, 2026-12-10)
+
+Chris: *I think we should spend time fixing projections. I know these have variance, and maybe tracking that is also worthwhile, but we rely heavily on prediction, so the better we can make this the easier it will be to find improvements.*
+
+**The turn against the world.** `predlog` now records each planned fief after its turn as well as before. So the projection's error splits, season by season and field by field, into:
+- **the turn:** what we did against the plan (spend, hires, the econ gained);
+- **the world:** what happened after it (the harvest, upkeep, the AI).
+
+The gap grows by world − turn. Every report prints a mean (median, p10, p90, n) for its variance; `report_split` prints the split. On the 240 games of #145, at skill 3 in the boom years:
+- **Our own turns are most of the error.** The econ gained is under the plan in Spring, Fall and Winter (median −40 to −44) and over it in Summer (+72).
+- **The world's error is the harvest.** Between the Summer and Fall turns the gold comes in 106 under the projection (median −78): the harvest the missing econ would have bought.
+- **In the army years** the Fall turn spends 249 less gold than projected (median 109 less) and hires about 62 fewer men. These are mostly the non-strikers' plans, whose buys never happen (#145).
+
+**`expand.BOOM_CAL`** (off). The projection's boom years play the ladder's measured shares by season (gold given against gold held, rice given against the rice over the men's half, men hired) instead of the planned Give (`BOOM_CAL_T`, measured from the turn split). Results (`pcal_s2` / `pcal_s3`, 120 games each):
+
+| | skill 3: before → after | skill 2: before → after |
+|---|---|---|
+| gold, 20 seasons on (mean, median) | −87, −95 → **+25, +6** | −20, −49 → +155, +131 |
+| men, 20 seasons on (mean, median) | −79, −6 → **−140, −87** | −66, −46 → −52, −34 |
+| each re-plan moves the strike | +3.76 → **+2.30** seasons | +1.69 → +0.55 |
+| strike error, plans 20+ seasons ahead | +7.8 → +0.5 | +7.0 → +1.3 |
+
+- **The gold is fixed at skill 3 and the recede cut**, but the flat hire over-projects men. At skill 2 the gold overshoots: the measured shares give too little there.
+- **It does not change play.** BC against CY, skill 3: 919 against 901 of 1,920 (+18, z +1.19), unified years +0.10 (z +0.58). Skill 2: 1,697 against 1,706 (−9, z −1.57), +0.16 (z +1.96). The second fief comes at the same time at both skills (−0.01 and +0.04 years).
+- So the recede was not costing wins. Kept off until the men are modelled.
+
+**The strike error's long tail is retargeting** (`traces/refill/pred_tail.py`). At every lead, from plans 0-3 seasons ahead to 20+, the error on the plan's target has a long right tail: median +1 to +5 seasons, p90 +29 to +52 at both skills, unmoved by BOOM_CAL.
+- **What happened.** Of the plans 0-7 seasons ahead whose target fell 16+ seasons late (22% at skill 3, 24% at skill 2):
+  - in 83% and 87% the planning fief **struck another target first**;
+  - in about a third, another fief of ours took the target;
+  - the fief was lost or attacked in under 5%.
+- **The timing is right.** Scored on the fief's first strike at any target, the same plans are on time: mean +2.3 to +2.8 seasons, median +1, p90 +8 to +10, in all four samples. On the plan's target the mean is +9 to +13 and the p90 +31 to +41.
+
+So the plan forecasts *when* the fief strikes; *what* it strikes is chosen at the strike (MIRR). Plans 20+ seasons ahead are the reverse: the fief strikes something a median 7 seasons *before* the plan's date (mean −5.8, skill 3), taking nearer openings while the campaign target matures. `predlog` now scores each plan both ways:
+- `fstruck` and `ferr` on each plan;
+- two more running totals: plans whose fief has struck, and their mean error;
+- a line per lead in the report.
+
+The viewer's error chart draws the fief's-strike error as a third line, and its campaign table names the fief's strike where it differs from the target.
+
+**Skill 3's battle odds** (`traces/refill/morale_tab.py`; the battles of the 240 games, both samples).
+- **The bribe gate is no longer the gap.** It is open at the battle's start in 51 of 1,744 skill-3 attacks, against 21% in #138 before the gate rung. In the logistic fit (`gate_calib.py`) Fall has no effect left (+0.02, z +0.1).
+- **The defender's morale lead is what remains** (−1.08 a hundred, z −11.3; and the game year −0.51 a decade, z −5.2).
+- **By ratio and lead** (skill 3, won; the lab says 0.98-1.00 in every cell):
+
+| ratio | lead < 0 | 0-50 | 50-100 | 100-150 | 150-200 | 200+ |
+|---|---|---|---|---|---|---|
+| 2.5-3 | 0.97 (986) | 0.82 (320) | 0.79 (336) | 0.73 (185) | 0.61 (77) | 0.68 (34) |
+| 3-4 | 0.98 (194) | 0.94 (170) | 0.96 (222) | 0.91 (164) | 0.74 (66) | 0.34 (61) |
+| 4+ | 1.00 | 1.00 | 0.99 | 1.00 | 1.00 | 1.00 |
+
+  A small garrison is the worst of it: under 60 men with any lead, 0.60, and 0.35 past 200. At skill 2 the same pattern is milder: at ratio 2.25-2.5 the win falls from 0.98 with no lead to 0.50 past 200, and from 2.5 up the lead costs nearly nothing.
+- **Two shapes that do not fit.** Melee adds each unit's morale to its strength (`men × (2 + bonus) + arms + skill + morale`, ch. 17), so the first try counted the lead as men. No weight fits: 0.25 a point predicts 0.01 for the small garrisons (won 0.35) and 0.97 for the large (won 0.77). A logistic in log ratio, lead and log size is calibrated in total but off by up to 0.15 a cell.
+- **`expand.PWIN_MORALE`** (off) therefore takes the outcomes as a table. It multiplies the lab's `p_win` by a factor for the men-ratio bin (2.25 / 2.5 / 3 / 4), the defender's men (< 60 / 120 / 250 / more) and its morale lead over ours (< 1 / < 100 / more). Each cell is shrunk toward the lab by 20 battles, and from ratio 4 up the lab stands. Our morale at the strike is the source's, blended with the hire to the line at recruit morale (50); theirs is as it is now.
+- **Out of sample** (built on one sample, scored on the other):
+
+| | won | the lab | the table | log-likelihood, lab → table |
+|---|---|---|---|---|
+| skill 3, pred2 → pcal | 1,535 | 1,675.9 | 1,553.7 | −754 → −392 |
+| skill 3, pcal → pred2 | 1,547 | 1,732.1 | 1,624.0 | −968 → −448 |
+| skill 2, pred2 → pcal | 1,912 | 1,952.1 | 1,926.8 | −271 → −224 |
+| skill 2, pcal → pred2 | 1,897 | 1,936.7 | 1,910.1 | −267 → −221 |
+
+**Racing the odds** (PM, `@expand.PWIN_MORALE=1`, against CY): **no change in play.**
+- Skill 3: 900 against 901 of 1,920 (−1, z −0.06); unified +0.12 years (z +0.49); revolts 25 → 19.
+- Skill 2: 1,700 against 1,706 (−6, z −1.18); +0.07 years (z +0.99).
+- The second fief comes at the same time at both skills (+0.02 and −0.002 years).
+
+Like BC: the price is now right and the decisions do not move. The planner sizes a strike by its line, not by its odds; a morale deficit lowers the MIRR but rarely below r, and the strike goes ahead as before. To use the odds the planner needs a lever at the strike: Give to the men or send more, whichever raises the odds for less (Chris's *invest in morale when it is more cost effective than more men*). Kept off.
+
+Open:
+- The men in BOOM_CAL: hires where the threat is, not a flat rate.
+- With morale in the odds, the price of morale against men at the strike: Chris's *invest in morale when it is stopping hiring or is more cost effective than more men*. The price lab (#139) has the lever; the planner now has the odds to choose it.
+- The survivors: skill 3 keeps 26 fewer than the price assumes, which this table does not touch.
+
 ### #145 — The predictions against what happened: the striker's plan is right, the boom years' gold is not, and skill 3's odds are 14 points high (Chris, 2026-12-10)
 
 Chris: *I am concerned about the receding strike lines, this seems to be a problem with our predictions … show our projections and actuals … for things like MIRR and strikes/campaigns, a running total of how far off our predictions are from what happened.*

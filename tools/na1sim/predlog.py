@@ -118,6 +118,7 @@ def score(g):
                     dev.append([h, a[0] - men, a[1] - gold, a[2] - rice, None if al is None else al - line])
             camp.append(dict(t=p["t"], f=p["f"], T=p["T"], k=p["k"], lead=p["when"] - p["t"], when=p["when"],
                              struck=hit and hit[0], err=hit and hit[0] - p["when"], src=hit and hit[1],
+                             fstruck=cut, ferr=None if cut is None else cut - p["when"],    # the fief's first strike, any T
                              recede=nxt and nxt["when"] - p["when"], gap=nxt and nxt["t"] - p["t"], dev=dev,
                              censored=not hit and t_end - p["t"]))
         elif p["kind"] == "mirr":
@@ -139,7 +140,8 @@ def score(g):
 
 def running(g, sc=None):
     """Season by season, the totals so far: [t, camp resolved, camp mean error, mirr resolved, mirr mean error,
-    the campaign's recede so far, strikes priced, sum of pw, wins, sum of kept, sum of left] (seasons)."""
+    the campaign's recede so far, strikes priced, sum of pw, wins, sum of kept, sum of left, camp plans whose fief
+    has struck, their mean error on the fief's first strike at any target] (seasons)."""
     sc = sc or score(g)
     rows = []
     for x in g["seasons"]:
@@ -148,10 +150,12 @@ def running(g, sc=None):
         mm = [p["err"] for p in sc["mirr"] if p["struck"] is not None and p["struck"] <= t]
         rc = sum(p["recede"] for p in sc["camp"] if p["recede"] is not None and p["t"] + p["gap"] <= t)
         k = [s for s in sc["strikes"] if s["t"] <= t and s["pred"] and s["pred"]["pw"] is not None]
+        fe = [p["ferr"] for p in sc["camp"] if p["fstruck"] is not None and p["fstruck"] <= t]
         rows.append([t, len(c), round(st.mean(c), 2) if c else None, len(mm), round(st.mean(mm), 2) if mm else None,
                      rc, len(k), round(sum(s["pred"]["pw"] for s in k), 2), sum(s["won"] for s in k),
                      sum(s["pred"]["kept"] for s in k if s["won"] and s["left"] is not None),
-                     sum(s["left"] for s in k if s["won"] and s["left"] is not None)])
+                     sum(s["left"] for s in k if s["won"] and s["left"] is not None),
+                     len(fe), round(st.mean(fe), 2) if fe else None])
     return rows
 
 
@@ -167,6 +171,7 @@ def view(g, sc=None):
     mirr = [p for p in P if p["kind"] == "mirr"]
     act = {(a[0], a[1]): a for a in g.get("act", [])}
     struck = {(p["t"], p["f"], p["T"]): p["struck"] for p in sc["camp"]}
+    fstruck = {(p["t"], p["f"], p["T"]): p["fstruck"] for p in sc["camp"]}
     run = {r[0]: r for r in running(g, sc)}
     out = {}
     for x in g["seasons"]:
@@ -190,6 +195,7 @@ def view(g, sc=None):
             h = t - p["t"]
             a = act.get((t, f))
             rows.append(dict(f=f, T=p["T"], t=p["t"], k=p["k"], when=p["when"], struck=s, moved=p["when"] - first["when"],
+                             fstruck=fstruck.get((p["t"], f, p["T"])),
                              plans=sum(1 for q in camp if q["f"] == f and first["t"] <= q["t"] <= p["t"] and q["T"] == p["T"]),
                              striker=p is lead, proj=p["traj"][h] if h < len(p["traj"]) else None,
                              act=a and [a[2], a[3], a[4], a[5].get(str(p["T"]))]))
@@ -274,6 +280,7 @@ def report(games):
         if b:
             print(f"   lead {lo:2}-{hi:2} seasons: {len(b):4} plans, struck {sum(p['struck'] is not None for p in b):4};"
                   f" error {_m([p['err'] for p in b if p['err'] is not None])}")
+            print(f"                       the fief's first strike, any target: {_m([p['ferr'] for p in b if p['ferr'] is not None])}")
     r = [p["recede"] for p in C if p["recede"] is not None]
     print(f"   re-plans of the same fief and T: {len(r)}; the predicted strike moved {_m(r)} seasons"
           f" (later {sum(x > 0 for x in r)}, same {sum(x == 0 for x in r)}, sooner {sum(x < 0 for x in r)})")

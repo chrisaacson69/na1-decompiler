@@ -2430,6 +2430,48 @@ def p_win(skill, ratio):
     return pts[-1][1]
 
 
+# PWIN_MORALE (#146): the odds as observed. The lab's table is the men ratio alone, and at skill 3 it predicted 3,271
+# wins of the 3,289 battles our #144 player fought at ratios 2.25-8 (traces/refill/pred2_s3, pcal_s3), which won 2,943:
+# a defender's morale lead takes the win at ratios 2.5-3 from 0.97 (no lead) to 0.81 (1-99) and 0.69 (100+), the lab
+# saying 0.99 throughout, and a small garrison (under 60 men) is the worst of it (0.45-0.61 with a lead). Melee adds
+# each unit's morale to its strength (docs/17-damage-formula.md), but the lead counted as men does not fit (a weight
+# that fits the small garrisons breaks the large), nor does a logistic (cells off by 0.15). So the outcomes, as a
+# table (traces/refill/morale_tab.py): a factor on the lab's p_win by men ratio [2.25, 2.5, 3, 4), the defender's men
+# (< 60, 120, 250, more) and its morale lead over ours (< 1, < 100, more), each cell shrunk toward the lab by 20
+# battles; from ratio 4 the lab. Out of sample (built on one sample, scored on the other) skill 3 predicts 1,554 and
+# 1,624 wins against 1,535 and 1,547 (the lab 1,676 and 1,732); skill 2 1,927 and 1,910 against 1,912 and 1,897.
+# Our morale at the strike: the source's, blended with the hire to the line at recruit morale (40-59,
+# docs/appendix-formulas.md); theirs as it is now.
+PWIN_MORALE = False
+PWIN_RB, PWIN_MB, PWIN_LB = (2.25, 2.5, 3, 4), (60, 120, 250), (1, 100)
+PWIN_TAB = {
+    2: [[[1.013, 0.912, 0.714], [1.049, 0.982, 0.892], [1.052, 0.957, 0.774], [1.042, 1.028, 0.914]],
+        [[1.0, 0.969, 0.962], [1.0, 0.996, 0.992], [1.0, 1.0, 0.955], [1.0, 1.0, 1.0]],
+        [[1.0, 0.989, 0.977], [1.0, 1.0, 0.994], [1.0, 1.0, 1.0], [1.0, 1.0, 1.0]]],
+    3: [[[None, None, None], [None, None, None], [0.952, None, None], [None, 0.952, None]],
+        [[0.907, 0.574, 0.707], [0.982, 0.849, 0.854], [1.0, 0.874, 0.735], [0.974, 0.878, 0.76]],
+        [[0.919, 0.798, 0.543], [1.0, 1.0, 0.953], [1.0, 0.993, 0.975], [1.0, 1.0, 1.0]]],
+}
+PWIN_RECRUIT = 50
+
+
+def p_win_m(m, fs, ft, send, proj, short):
+    """p_win with the defender's morale lead and size (PWIN_MORALE): the lab's odds times the observed factor of the
+    ratio's cell (an empty cell takes its column's nearest; under 2.25 the first bin's)."""
+    r = send / max(1, proj)
+    lab = p_win(m.skill, r)
+    t = PWIN_TAB.get(m.skill)
+    if not t or r >= PWIN_RB[-1]:
+        return lab
+    men, mor = m.r16(fs + M.F_MEN), m.r16(fs + M.F_MORALE)
+    om = (men * mor + short * PWIN_RECRUIT) / max(1, men + short) if short > 0 else mor
+    lead = m.r16(ft + M.F_MORALE) - om
+    ri = max(0, sum(r >= b for b in PWIN_RB) - 1)
+    col = [t[k][sum(proj >= b for b in PWIN_MB)][sum(lead >= b for b in PWIN_LB)] for k in range(3)]
+    f = col[ri] if col[ri] is not None else next((x for x in col[ri:] + col[:ri][::-1] if x is not None), 1.0)
+    return min(1.0, lab * f)
+
+
 def ai_bill(m, me):
     """The men every AI-held fief needs to keep each non-own neighbour (ours included) under the share line."""
     n, bill = m.r16(M.SCENARIO_FIEF_COUNT), 0
@@ -2608,7 +2650,7 @@ def attack_mirr(m, owner, S, T, bill0, r):
     if EMPIRE_HUB and hub > 0:
         cin[ka] += hub * rate * HUB_W / 100
     if RISK:
-        pw = p_win(m.skill, send / max(1, proj)) * gate_pw
+        pw = (p_win_m(m, fs, ft, send, proj, short) if PWIN_MORALE else p_win(m.skill, send / max(1, proj))) * gate_pw
         ph = p_hold(prize_state, nfiefs)
         # won, prize lost: the treasury and freed bill at the conquest stay; the prize's income and men go
         lcin = list(cin)
