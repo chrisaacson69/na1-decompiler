@@ -39,7 +39,7 @@ def install(R, live):
             X._sealed(m, lambda: X.switch_project(m, idx, new["T"], new["k"], trace=tr))
             t = t_of(m)
             R["pred"].append(dict(kind="camp", t=t, f=idx, T=new["T"], k=new["k"], o=new["o"], when=t + new["o"],
-                                  traj=[list(x[1:5]) for x in tr]))
+                                  traj=[list(x[1:]) for x in tr]))
         return new
 
     def _empire(m, owner):
@@ -69,7 +69,19 @@ def at_turn(m, idx, R):
     tg = set(X.targets(m, idx))
     lines = X._sealed(m, lambda: {T: X.switch_line(m, idx, T, me)[1] for T in Ts if T in tg})
     R["act"].append([t, idx, m.r16(f + M.F_MEN), m.r16(f + M.F_GOLD), m.r16(f + M.F_RICE),
-                     {str(T): v for T, v in lines.items()}])
+                     {str(T): v for T, v in lines.items()}, m.r16(f + M.F_WEALTH), m.r16(f + M.F_LOYALTY)])
+
+
+def after_turn(m, idx, R):
+    """After fief idx's turn: its men, gold, rice, wealth and loyalty, onto the record at_turn made (#146)."""
+    from . import memmap as M
+    if not isinstance(R.get("pred"), list) or not R["act"]:
+        return
+    t = m.r16(M.CURRENT_GAME_YEAR) * 4 + m.season
+    a = R["act"][-1]
+    if a[0] == t and a[1] == idx and len(a) == 8:
+        f = m.fief(idx)
+        a += [m.r16(f + o) for o in (M.F_MEN, M.F_GOLD, M.F_RICE, M.F_WEALTH, M.F_LOYALTY)]
 
 
 def _strikes(g):
@@ -85,8 +97,8 @@ def score(g):
     ours = {x["y"] * 4 + x["s"]: {int(i) for i in x["fiefs"]} for x in g["seasons"]}
     t_end = max(ours) if ours else 0
     act = collections.defaultdict(dict)
-    for t, f, men, gold, rice, lines in g.get("act", []):
-        act[f].setdefault(t, (men, gold, rice, lines))
+    for a in g.get("act", []):
+        act[a[1]].setdefault(a[0], tuple(a[2:6]))
     P = g.get("pred", [])
     camp, mirr = [], []
     for i, p in enumerate(P):
@@ -96,7 +108,8 @@ def score(g):
                         and q["t"] > p["t"]), None)
             cut = next((x[0] for x in S if x[1] == p["f"] and x[0] >= p["t"]), None)    # its first strike: battle
             dev = []
-            for h, (men, gold, rice, line) in enumerate(p["traj"]):
+            for h, x in enumerate(p["traj"]):
+                men, gold, rice, line = x[:4]
                 if cut is not None and p["t"] + h > cut:
                     break
                 a = act[p["f"]].get(p["t"] + h)
@@ -198,7 +211,53 @@ def view(g, sc=None):
 
 
 def _m(v):
-    return f"{st.mean(v):+6.2f} (med {st.median(v):+.0f}, n {len(v)})" if v else "     -"
+    """mean (median, the 10th and 90th percentiles: the spread, Chris: *these have variance*, n)"""
+    if not v:
+        return "     -"
+    q = st.quantiles(v, n=10) if len(v) > 1 else [v[0]] * 9
+    return f"{st.mean(v):+6.2f} (med {st.median(v):+.0f}, p10 {q[0]:+.0f}, p90 {q[8]:+.0f}, n {len(v)})"
+
+
+def split(games):
+    """#146: each season of a campaign plan's projection, the change in its error split into the turn (what the fief
+    did on its turn against what the projection did) and the world (what happened between its turns: the harvest and
+    upkeep in a Fall, events, Sends and Moves in, against the projection's step). gap(h+1) - gap(h) = world - turn.
+    -> {(phase, season, field): [(turn, world)]}, phase boom (h < 4k) or army, field gold, men, rice, econ."""
+    out = collections.defaultdict(list)
+    for g in games:
+        sc = score(g)
+        act = {(a[0], a[1]): a for a in g.get("act", []) if len(a) == 13}
+        P = [p for p in g.get("pred", []) if p["kind"] == "camp"]
+        for p, s in zip(P, sc["camp"]):
+            hs = {x[0] for x in s["dev"]}
+            for h in range(len(p["traj"]) - 1):
+                x0, x1 = p["traj"][h], p["traj"][h + 1]
+                a0, a1 = act.get((p["t"] + h, p["f"])), act.get((p["t"] + h + 1, p["f"]))
+                if len(x0) < 11 or not a0 or not a1 or h + 1 not in hs:
+                    continue
+                ph = "boom" if h < 4 * p["k"] else "army"
+                se = (p["t"] + h) % 4
+                for fld, ip, ia, ia2 in (("men", 0, 2, 8), ("gold", 1, 3, 9), ("rice", 2, 4, 10)):
+                    turn = (a0[ia] - a0[ia2]) - (x0[ip] - x0[6 + ip])            # spent on the turn, actual - projected
+                    world = (a1[ia] - a0[ia2]) - (x1[ip] - x0[6 + ip])           # between the turns
+                    out[(ph, se, fld)].append((turn, world))
+                turn = (a0[6] + a0[7] - a0[11] - a0[12]) - (x0[4] + x0[5] - x0[9] - x0[10])
+                world = (a1[6] + a1[7] - a0[11] - a0[12]) - (x1[4] + x1[5] - x0[9] - x0[10])
+                out[(ph, se, "econ")].append((-turn, world))                     # econ: the turn's gain, + = actual grew more
+    return out
+
+
+def report_split(games):
+    S = split(games)
+    names = ("Spring", "Summer", "Fall", "Winter")
+    print("== the projection's error, season by season: the turn (actual spend - projected; econ: actual gain - projected)"
+          " and the world after it (actual change - projected); the gap grows by world - turn (econ: turn + world)")
+    for ph in ("boom", "army"):
+        for fld in ("gold", "men", "econ"):
+            for se in range(4):
+                v = S.get((ph, se, fld))
+                if v:
+                    print(f"   {ph} {fld:4} {names[se]:6} n {len(v):5}: turn {_m([x[0] for x in v])}; world {_m([x[1] for x in v])}")
 
 
 def report(games):
@@ -243,4 +302,6 @@ def report(games):
 
 
 if __name__ == "__main__":
-    report(json.load(open(sys.argv[1]))["games"])
+    G = json.load(open(sys.argv[1]))["games"]
+    report(G)
+    report_split(G)

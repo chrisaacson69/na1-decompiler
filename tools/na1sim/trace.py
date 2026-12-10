@@ -184,8 +184,10 @@ def _act(logs0, logs1, f0, f1):
     return "other", None
 
 
-def record(job):
-    seasons = []
+def install(seasons, pricing=True):
+    """Wrap expand.expand_policy so each of the player's turns is recorded into `seasons` (one row a season: the
+    board at its first turn, every turn's detail, and with `pricing` walls.probe's attack pricing). -> undo(), which
+    puts the expander back and closes the Spy (#147: na1sim.replay installs it inside timeline's replay)."""
     cur = {}
     orig = X.expand_policy
     spy = Spy()
@@ -202,7 +204,7 @@ def record(job):
             cur["row"] = dict(y=key[0], s=key[1], board=_board(m), turns={})
             seasons.append(cur["row"])
         me = m.fief_owner(idx)
-        if "walls" not in cur["row"]:           # #123: the season's attack pricing, read-only (walls.probe)
+        if pricing and "walls" not in cur["row"]:   # #123: the season's attack pricing, read-only (walls.probe)
             from . import walls
             p = walls.probe(m, me)
             cur["row"]["walls"] = dict(r=p["r"], gate=p["gate"], pairs=[
@@ -246,11 +248,20 @@ def record(job):
         cur["row"]["turns"][idx] = info
 
     X.expand_policy = wrapped
+
+    def undo():
+        X.expand_policy = orig
+        spy.close()
+    return undo
+
+
+def record(job):
+    seasons = []
+    undo = install(seasons)
     try:
         res = L.one(job)
     finally:
-        X.expand_policy = orig
-        spy.close()
+        undo()
     return res, seasons
 
 

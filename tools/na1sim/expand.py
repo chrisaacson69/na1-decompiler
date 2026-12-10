@@ -3828,6 +3828,17 @@ SWITCH_SUMMER = False
 SWITCH_DRIFT_SK = {3: ((0.0, 1.0, 6.8, 7.8, 8.5, 10.0, 9.5, 10.0, 11.0, 13.2, 13.0, 12.0, 12.2, 11.8, 13.8, 14.8, 14.0,
                         15.0), 15.0)}  # #142: skill 3's drift (300 census games: lone fiefs to year 17, then the
                                         # 2+-fief lines' 13-17); unbiased at every horizon, |error| 8 / 13 / 18 / 23%
+# BOOM_CAL (#146, Chris: *we rely heavily on prediction, so the better we can make this the easier it will be to find
+# improvements*). The predictions log (#145) split the projection's error into the fief's turn and the world between
+# its turns: in the boom years (the ladder's), the real fief gives about half the gold the planned Give assumes, keeps
+# its rice to Summer, and its MIRR striker hires about 19 men a Fall; its wealth and loyalty grew 94 points a year less
+# and its harvest 106 gold less than projected (skill 3; 62 at skill 2), so the switch found less gold and the strike
+# receded. BOOM_CAL plays the boom years as measured: by season, the share of the gold held given to the peasants,
+# the share of the rice over the men's half, the men hired (240 games of the #144 player, ratio of sums); Summer
+# keeps the projection's Summer rice.
+BOOM_CAL = False
+BOOM_CAL_T = {2: {0: (.66, .44, 1.5), 2: (.13, .11, 18.0), 3: (.30, .19, 5.7)},
+              3: {0: (.65, .42, 2.4), 2: (.14, .11, 19.6), 3: (.25, .22, 8.3)}}
 _SWITCH = {}                            # fief -> this year's plan
 SWITCH_LOG = []                         # (year, season, fief, mode, T, k*, strike offset, army's offset)
 
@@ -3903,7 +3914,18 @@ def switch_project(m, idx, T, kboom, stop=None, trace=None):
             if rice - keep >= 1 and (m.r16(f + M.F_WEALTH) + m.r16(f + M.F_LOYALTY)) // 2 < m.r16(f + M.F_HEADER):
                 policy.give_peasants(m, idx, rice - keep)
         elif k < 4 * kboom:
-            if s in policy.GIFTS_LEFT:
+            cal = BOOM_CAL and BOOM_CAL_T.get(m.skill, BOOM_CAL_T[2]).get(s)
+            if cal:                             # #146: the ladder's boom as measured, not the planned Give
+                sg, sr, hm = cal
+                if hm >= 1:
+                    policy._hire_up_to(m, idx, men + round(hm), gold)
+                g = int(m.r16(f + M.F_GOLD) * sg)
+                r_ = int(max(0, m.r16(f + M.F_RICE) - men // 2 - 1) * sr)
+                if g >= 1:
+                    policy.give_peasants(m, idx, g, gold=True)
+                if r_ >= 1:
+                    policy.give_peasants(m, idx, r_)
+            elif s in policy.GIFTS_LEFT:
                 policy.gift_planned(m, idx, policy.spendable(gold), max(0, rice - policy.rice_left(men // 2 + 1)))
         else:
             rate = (m.r16(M.GOLD_MEN_HIRE_RATE) or 50) / 10
@@ -3917,6 +3939,9 @@ def switch_project(m, idx, T, kboom, stop=None, trace=None):
                 policy.give_men(m, idx, min(spare, 200))
             elif s in policy.GIFTS_LEFT and spare > 0 and not (CAMPAIGN and CAMP_RICE_KEEP):
                 policy.give_peasants(m, idx, spare)
+        if trace is not None:                   # #146: and after the turn's action (predlog splits the turn from the world)
+            trace[-1] = trace[-1] + (m.r16(f + M.F_MEN), m.r16(f + M.F_GOLD), m.r16(f + M.F_RICE),
+                                     m.r16(f + M.F_WEALTH), m.r16(f + M.F_LOYALTY))
         nxt = (s + 1) % 4
         m.season = nxt
         if nxt == 0:

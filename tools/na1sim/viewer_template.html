@@ -1,0 +1,446 @@
+<title>NA1 Game Viewer</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;600&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: a war-room ledger. The game list and season controls on top; the whole game season by season (the macro
+   charts and every fief's swimlane on one scrolling axis); the selected season's ledger, pricing and predictions below. */
+:root {
+  --bg: #f6f6f3; --panel: #ffffff; --ink: #1d2230; --muted: #646b7c; --rule: #d9dbe2;
+  --accent: #2f4aa8; --accent-soft: #c9d2f0;
+  --grow: #3f8f5a; --hire: #2f4aa8; --move: #1f8a8a; --attack: #c2412d; --other: #b9bfd0;
+  --coming: #c2412d; --hunt: #c98a12; --safe: #3f8f5a;
+  --s1: #257de0; --s2: #f47230; --s3: #00b894; --s4: #f2a600; --s5: #8b909c;
+  --clanL: 78%; --clanS: 22%;
+  --display: "Space Grotesk", "Segoe UI", system-ui, sans-serif;
+  --body: "Inter", "Segoe UI", system-ui, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #12141b; --panel: #1a1d26; --ink: #e6e8ef; --muted: #9aa1b3; --rule: #2c303d;
+  --accent: #8ea4ff; --accent-soft: #2c3765;
+  --grow: #5fbf7d; --hire: #8ea4ff; --move: #4cc4c4; --attack: #ff7a63; --other: #4a5064;
+  --coming: #ff7a63; --hunt: #f0b440; --safe: #5fbf7d;
+  --s1: #338ced; --s2: #e76624; --s3: #00a888; --s4: #d28e05; --s5: #7d8496;
+  --clanL: 34%; --clanS: 18%; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #12141b; --panel: #1a1d26; --ink: #e6e8ef; --muted: #9aa1b3; --rule: #2c303d;
+  --accent: #8ea4ff; --accent-soft: #2c3765;
+  --grow: #5fbf7d; --hire: #8ea4ff; --move: #4cc4c4; --attack: #ff7a63; --other: #4a5064;
+  --coming: #ff7a63; --hunt: #f0b440; --safe: #5fbf7d;
+  --s1: #338ced; --s2: #e76624; --s3: #00a888; --s4: #d28e05; --s5: #7d8496;
+  --clanL: 34%; --clanS: 18%; color-scheme: dark }
+body { background: var(--bg); color: var(--ink); font-family: var(--body); font-size: 14px; line-height: 1.45; }
+.wrap { padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 20px 40px; max-width: 1400px; margin: 0 auto; display: grid; gap: 16px; }
+h1 { font-family: var(--display); font-size: 22px; margin: 0; letter-spacing: -0.01em; }
+h2 { font-family: var(--display); font-size: 15px; margin: 0 0 8px; text-wrap: balance; }
+h3 { font-family: var(--body); font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 10px 0 2px; }
+.sub { color: var(--muted); }
+.bar { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; }
+select, button { font: inherit; color: var(--ink); background: var(--panel); border: 1px solid var(--rule); border-radius: 6px; padding: 5px 10px; }
+button { cursor: pointer; }
+button[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); }
+button:hover, select:hover { border-color: var(--accent); }
+select#game { min-width: 0; max-width: 100%; flex: 1 1 260px; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+input[type=range] { flex: 1 1 240px; min-width: 0; accent-color: var(--accent); }
+.when { font-family: var(--mono); font-weight: 600; min-width: 11ch; }
+.panel { background: var(--panel); border: 1px solid var(--rule); border-radius: 8px; padding: 12px; min-width: 0; }
+.scroll { overflow-x: auto; }
+canvas { display: block; cursor: pointer; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 14px; color: var(--muted); font-size: 12px; margin-top: 6px; }
+.sw { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 5px; vertical-align: -1px; }
+.swd { display: inline-block; width: 14px; height: 0; border-top: 2px dashed var(--s5); margin-right: 5px; vertical-align: 3px; }
+.grid2 { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 16px; }
+@media (max-width: 900px) { .grid2 { grid-template-columns: minmax(0, 1fr); } }
+table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
+th, td { text-align: left; padding: 5px 8px; border-bottom: 1px solid var(--rule); white-space: nowrap; }
+th { font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); font-weight: 600; }
+td.num { text-align: right; font-family: var(--mono); font-size: 12.5px; }
+tr.sel td { background: var(--accent-soft); }
+tbody tr { cursor: pointer; }
+.pill { display: inline-block; font-size: 11px; font-weight: 600; padding: 1px 7px; border-radius: 99px; border: 1px solid currentColor; }
+.SAFE { color: var(--safe); } .HUNTABLE { color: var(--hunt); } .COMING { color: var(--coming); }
+.short { color: var(--coming); font-weight: 600; }
+.blk { font-family: var(--mono); font-size: 12px; white-space: normal; }
+.stats { display: flex; flex-wrap: wrap; gap: 8px 22px; font-family: var(--mono); font-size: 13px; }
+.stats b { font-family: var(--body); font-weight: 600; color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: .06em; margin-right: 6px; }
+.note { color: var(--muted); font-size: 12.5px; max-width: 75ch; }
+.w-ok { color: var(--safe); } .w-price { color: var(--hunt); } .w-safety, .w-header, .w-staging { color: var(--coming); }
+.bar3 { display: inline-flex; height: 8px; width: 120px; border-radius: 2px; overflow: hidden; vertical-align: 0; margin-right: 8px; background: var(--rule); }
+.bar3 i { display: block; height: 100%; } .bar3 .bw { background: var(--attack); } .bar3 .bh { background: var(--hunt); } .bar3 .bk { background: var(--accent); }
+.empty { color: var(--muted); padding: 24px 0; }
+</style>
+
+<div class="wrap">
+  <div class="bar" style="justify-content: space-between">
+    <div><h1>NA1 Game Viewer</h1><div class="sub" id="gameline">Loading the games…</div><p class="note" id="gamenote" hidden></p></div>
+  </div>
+
+  <div class="panel">
+    <div class="bar">
+      <span class="bar" role="group" aria-label="Outcome">
+        <button type="button" data-o="all" aria-pressed="true">All</button>
+        <button type="button" data-o="won" aria-pressed="false">Won</button>
+        <button type="button" data-o="old age" aria-pressed="false">Old age</button>
+        <button type="button" data-o="invaded" aria-pressed="false">Invaded</button>
+      </span>
+      <span class="bar" role="group" aria-label="Skill">
+        <button type="button" data-k="all" aria-pressed="true">Any skill</button>
+        <button type="button" data-k="2" aria-pressed="false">Skill 2</button>
+        <button type="button" data-k="3" aria-pressed="false">Skill 3</button>
+      </span>
+      <select id="game" aria-label="Game"></select>
+    </div>
+    <div class="bar" style="margin-top:10px">
+      <button id="prev" aria-label="Previous season">&#9664; Season</button>
+      <button id="next" aria-label="Next season">Season &#9654;</button>
+      <span class="when" id="when"></span>
+      <input type="range" id="slider" min="0" value="0" aria-label="Season">
+    </div>
+    <div class="stats" id="stats" style="margin-top:10px"></div>
+  </div>
+
+  <div class="panel">
+    <h2>The game, season by season</h2>
+    <div class="scroll" id="axis">
+      <h3>Events</h3><canvas id="c-ev"></canvas>
+      <h3>Fiefs held</h3><canvas id="c-fiefs"></canvas>
+      <h3>Army (men)</h3><canvas id="c-men"></canvas>
+      <h3>Economy: the Fall harvest (gold + rice)</h3><canvas id="c-harv"></canvas>
+      <h3>Our men against our keep</h3><canvas id="c-keep"></canvas>
+      <h3>Prediction error so far (seasons late, + = later than predicted)</h3><canvas id="c-pred"></canvas>
+      <h3>Every fief, by the command taken</h3><canvas id="lanes"></canvas>
+    </div>
+    <div class="legend" id="clanlegend"></div>
+    <div class="legend">
+      <span>Events: &#9650; our attack (filled won, hollow lost), &#9660; attacked (filled: we lost the fief), &#9670; a disaster on our fief, &#10005; a clan ended.</span>
+      <span>Keep: <i class="sw" style="background:var(--s1)"></i>our men, <i class="swd" style="border-color:var(--muted)"></i>our keep (the men our fiefs' own lines ask).</span>
+      <span>Prediction error: <i class="sw" style="background:var(--s1)"></i>campaign strikes, <i class="sw" style="background:var(--s2)"></i>MIRR lines (mean error of those resolved so far).</span>
+    </div>
+    <div class="legend">
+      <span>Swimlanes, our fiefs by the command taken:</span>
+      <span><i class="sw" style="background:var(--grow)"></i>grow</span>
+      <span><i class="sw" style="background:var(--hire)"></i>hire</span>
+      <span><i class="sw" style="background:var(--move)"></i>move / send</span>
+      <span><i class="sw" style="background:var(--attack)"></i>attack</span>
+      <span><i class="sw" style="background:var(--other)"></i>other (spelled out in the ledger)</span>
+      <span>Rival clans: muted tints. Top strip: the empire all SAFE (green) or not (amber); a red tick: that fief COMING. Click any chart for its season; click a fief's name to select it.</span>
+    </div>
+  </div>
+
+  <div class="grid2">
+    <div class="panel scroll">
+      <h2 id="ledgerh">The player's fiefs</h2>
+      <table><thead><tr><th>Fief</th><th>State</th><th>Men / line</th><th>Gold</th><th>Rice</th><th>Econ</th><th>Command</th><th>Cheapest target: send / short</th></tr></thead><tbody id="ledger"></tbody></table>
+      <p class="note">Econ is (wealth + loyalty) / 2 against the fief's header: 100% means topped out. The line is the men the fief keeps for itself. The target's send is sized so the survivors hold the prize; short is the men it lacks beyond its own line.</p>
+    </div>
+    <div class="panel scroll">
+      <h2 id="fiefh">Fief</h2>
+      <div id="fiefdetail"></div>
+    </div>
+  </div>
+
+  <div class="panel scroll">
+    <h2>Predictions against what happened</h2>
+    <div id="preds"></div>
+    <p class="note">From na1sim.predlog: each prediction as the planner made it on a real turn, beside what happened. <b>Campaign</b>: each fief's current plan (striker or not), the season it predicts the strike on its target, how far re-plans have moved that season since the first plan on the target, and its projection against the fief at its turn now (projected / actual). <b>MIRR line</b>: the empire ledger's attack line this season and how far its strike has moved since it was drawn. <b>Strikes</b>: each of our battles against the last MIRR line on it drawn within the year: men sent against the line's send, the win against its odds, the survivors against the predicted keep, the prize held a year on. <b>So far</b>: everything resolved by this season (error = actual season − predicted).</p>
+  </div>
+
+  <div class="panel scroll">
+    <h2 id="priceh">Attack pricing this season</h2>
+    <div id="pricing"></div>
+    <p class="note">Every pair of one of our fiefs and an enemy neighbour, as the empire ledger prices it at the season's first turn (recorded only in games replayed with --pricing). The line is what the source must hold to strike: <b>win</b>, <b>hold</b> (extra so the survivors hold the prize), <b>keep</b> (what the source keeps). The wall is the first test it fails: <b>price</b> (MIRR not above r), <b>safety</b>, <b>header</b>, <b>staging</b>; <b>ok</b> passes.</p>
+  </div>
+</div>
+
+<script>
+const SEASON = ['Spring', 'Summer', 'Fall', 'Winter'];
+const F = { owner: 0, men: 1, gold: 2, rice: 3, wealth: 4, loyalty: 5, town: 6, output: 7, header: 8, morale: 9, capital: 10 };
+let INFO = null, LIST = [], G = null, cur = 0, selFief = null, fo = 'all', fk = 'all';
+const FILES = new Map();
+const sel = document.getElementById('game');
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const store = (k, v) => { try { if (v !== undefined) localStorage.setItem(k, v); return localStorage.getItem(k); } catch (e) { return null; } };
+function clanColor(c) { return `hsl(${(c * 137.5) % 360} ${css('--clanS')} ${css('--clanL')})`; }
+function actColor(a) { return css({ grow: '--grow', hire: '--hire', stage: '--move', depot: '--move', combine: '--move', attack: '--attack', assign: '--attack' }[a] || '--other'); }
+function econ(b) { return Math.min(100, Math.round(50 * (b[F.wealth] + b[F.loyalty]) / Math.max(1, b[F.header]))); }
+function clanMen(row, c) { return row.board.reduce((s, b) => s + (b && b[F.owner] === c ? b[F.men] : 0), 0); }
+const clanName = c => (INFO.clans[c] || `Clan ${c}`);
+
+/* ---------- the game list ---------- */
+function filterList() {
+  LIST = INFO.games.filter(g => (fo === 'all' || g.outcome === fo) && (fk === 'all' || String(g.skill) === fk));
+  sel.innerHTML = '';
+  LIST.forEach((g, i) => { const o = document.createElement('option'); o.value = i; o.textContent = g.label + (g.pricing ? ' · pricing' : '') + (g.matches === false ? ' (not its race row)' : ''); sel.appendChild(o); });
+  if (!LIST.length) { document.getElementById('gameline').textContent = 'No game matches these filters.'; return; }
+  const last = store('na1v-game'), i = Math.max(0, LIST.findIndex(g => g.key === last));
+  sel.value = i; open(i);
+}
+document.querySelectorAll('[data-o]').forEach(b => b.onclick = () => { fo = b.dataset.o; document.querySelectorAll('[data-o]').forEach(x => x.setAttribute('aria-pressed', x === b)); filterList(); });
+document.querySelectorAll('[data-k]').forEach(b => b.onclick = () => { fk = b.dataset.k; document.querySelectorAll('[data-k]').forEach(x => x.setAttribute('aria-pressed', x === b)); filterList(); });
+sel.onchange = () => open(+sel.value);
+
+async function open(i) {
+  const meta = LIST[i];
+  document.getElementById('gameline').textContent = `Loading ${meta.label}…`;
+  if (!FILES.has(meta.key)) {
+    const r = await fetch(`g_${meta.key}.json`);
+    if (!r.ok) { document.getElementById('gameline').textContent = `Could not load ${meta.label} (g_${meta.key}.json: ${r.status}).`; return; }
+    FILES.set(meta.key, await r.json());
+  }
+  store('na1v-game', meta.key);
+  prep(FILES.get(meta.key), meta);
+  draw();
+}
+
+function prep(rec, meta) {
+  const seasons = rec.seasons.filter(r => r.board);
+  G = { meta, names: INFO.names, neighbors: INFO.neighbors, player: rec.me, fief: rec.f, pred: rec.pred || {}, events: rec.events, seasons };
+  cur = 0; selFief = rec.f;
+  const sl = document.getElementById('slider'); sl.max = Math.max(0, seasons.length - 1); sl.value = 0;
+  const out = rec.won ? `unified ${rec.won_year}` : `lost: ${rec.end === 'lord died' ? 'old age' : rec.end}, year ${rec.end_year}`;
+  document.getElementById('gameline').textContent = `${INFO.names[rec.f]} (${clanName(rec.me)}), seed ${rec.s}, dice ${rec.d}, skill ${meta.skill}. ${out}.` +
+    (rec.matches === true ? ' Replay checked against its race row.' : rec.matches === false ? ' This replay does NOT reproduce its race row.' : '');
+  const gn = document.getElementById('gamenote'); gn.textContent = meta.note || ''; gn.hidden = !meta.note;
+  G.held = [...new Set(seasons.flatMap(r => r.board.map((b, k) => b && b[F.owner] === G.player ? k : -1)).filter(k => k >= 0))];
+  G.order = [...G.held, ...INFO.names.map((_, k) => k).filter(k => !G.held.includes(k))];
+  G.t = seasons.map(r => r.y * 4 + r.s);
+  // the clans to chart: us, the three with the most fiefs at their peak, the rest summed
+  const peak = {};
+  seasons.forEach(r => Object.entries(r.c).forEach(([c, v]) => { if (+c !== G.player) peak[c] = Math.max(peak[c] || 0, v[0]); }));
+  const top = Object.entries(peak).sort((a, b) => b[1] - a[1]).slice(0, 3).map(x => +x[0]);
+  G.series = [G.player, ...top].map((c, i) => ({ c, label: i ? clanName(c) : `${clanName(c)} (us)`, color: `--s${i + 1}` }));
+  G.series.push({ c: null, label: 'Others', color: '--s5', dash: true });
+  const pick = (r, j, c) => c === null ? Object.entries(r.c).filter(([k]) => ![G.player, ...top].includes(+k)).reduce((s, [, v]) => s + v[j], 0) : (r.c[c] || [0, 0])[j];
+  G.fiefs = G.series.map(s => seasons.map(r => pick(r, 0, s.c)));
+  G.men = G.series.map(s => seasons.map(r => pick(r, 1, s.c)));
+  let lastH = G.series.map(() => 0);
+  G.harv = G.series.map((s, i) => seasons.map(r => {
+    if (r.s === 2) lastH[i] = s.c === null ? Object.entries(r.h).filter(([k]) => ![G.player, ...top].includes(+k)).reduce((a, [, v]) => a + v, 0) : (r.h[s.c] || 0);
+    return lastH[i];
+  }));
+  G.ourMen = seasons.map(r => clanMen(r, G.player));
+  G.keep = seasons.map(r => r.keep || 0);
+  const run = seasons.map(r => (G.pred[r.y * 4 + r.s] || {}).run);
+  let lc = null, lm = null;
+  G.perr = [run.map(x => (lc = x && x[2] != null ? x[2] : lc)), run.map(x => (lm = x && x[4] != null ? x[4] : lm))];
+  const ix = {}; G.t.forEach((t, i) => ix[t] = i);
+  G.ev = [];
+  rec.events.forEach(([y, s, kind, d]) => {
+    const i = ix[y * 4 + s]; if (i === undefined) return;
+    if (kind === 'battle' && d.ao === G.player) G.ev.push([i, 'atk', d.won]);
+    else if (kind === 'battle' && d.do === G.player) G.ev.push([i, 'def', d.won]);
+    else if (kind === 'event' && d.some(h => h.o === G.player)) G.ev.push([i, 'dis']);
+    else if (kind === 'death') G.ev.push([i, 'death']);
+  });
+  document.getElementById('clanlegend').innerHTML = G.series.map(s => s.dash ? `<span><i class="swd"></i>${s.label}</span>` : `<span><i class="sw" style="background:var(${s.color})"></i>${s.label}</span>`).join('');
+}
+
+/* ---------- the season axis: every chart shares it ---------- */
+const CW = 6, LW = 76;
+function canvasFor(id, h) {
+  const cv = document.getElementById(id), n = G.seasons.length, W = LW + n * CW + 6, dpr = window.devicePixelRatio || 1;
+  cv.width = W * dpr; cv.height = h * dpr; cv.style.width = W + 'px'; cv.style.height = h + 'px';
+  const x = cv.getContext('2d'); x.scale(dpr, dpr); x.clearRect(0, 0, W, h);
+  x.font = '11px ' + css('--mono'); x.textBaseline = 'middle';
+  return [x, W];
+}
+const px = i => LW + i * CW + CW / 2;
+function cursor(x, h) { x.strokeStyle = css('--ink'); x.lineWidth = 1; x.beginPath(); x.moveTo(px(cur), 2); x.lineTo(px(cur), h - 2); x.stroke(); }
+function niceMax(v) { if (v <= 0) return 1; const p = Math.pow(10, Math.floor(Math.log10(v))); return [1, 2, 2.5, 5, 10].map(k => k * p).find(k => k >= v); }
+function lineChart(id, series, h, opt = {}) {
+  const [x, W] = canvasFor(id, h);
+  const lo = opt.min ?? 0, hi = opt.max ?? niceMax(Math.max(1, ...series.flatMap(s => s.v.filter(v => v != null))));
+  const Y = v => h - 12 - (h - 20) * (v - lo) / Math.max(1e-9, hi - lo);
+  x.strokeStyle = css('--rule'); x.fillStyle = css('--muted'); x.lineWidth = 1;
+  (opt.ticks || [lo, (lo + hi) / 2, hi]).forEach(v => { x.beginPath(); x.moveTo(LW, Y(v)); x.lineTo(W, Y(v)); x.stroke(); x.fillText(String(Math.round(v)), 4, Y(v)); });
+  if (opt.fill) {                               // the area between two series (our men over the keep)
+    const [a, b] = opt.fill; x.fillStyle = css('--accent-soft');
+    a.v.forEach((v, i) => { if (v > b.v[i]) x.fillRect(LW + i * CW, Y(v), CW, Y(b.v[i]) - Y(v)); });
+  }
+  series.forEach(s => {
+    x.strokeStyle = css(s.color); x.lineWidth = s.w || 2; x.setLineDash(s.dash ? [4, 3] : []); x.beginPath();
+    let on = false;
+    s.v.forEach((v, i) => { if (v == null) { on = false; return; } on ? x.lineTo(px(i), Y(v)) : x.moveTo(px(i), Y(v)); on = true; });
+    x.stroke(); x.setLineDash([]);
+  });
+  const t = G.seasons;
+  x.fillStyle = css('--muted');
+  t.forEach((r, i) => { if (opt.years && r.s === 0 && r.y % 5 === 0) x.fillText(String(r.y), LW + i * CW, h - 4); });
+  cursor(x, h);
+}
+function tri(x, cx, cy, up, filled, color) {
+  x.beginPath(); x.moveTo(cx, cy + (up ? -4 : 4)); x.lineTo(cx - 4, cy + (up ? 3 : -3)); x.lineTo(cx + 4, cy + (up ? 3 : -3)); x.closePath();
+  x.strokeStyle = color; x.fillStyle = color; x.lineWidth = 1.4; filled ? x.fill() : x.stroke();
+}
+function drawEvents() {
+  const h = 30, [x, W] = canvasFor('c-ev', h);
+  x.strokeStyle = css('--rule'); x.beginPath(); x.moveTo(LW, h / 2); x.lineTo(W, h / 2); x.stroke();
+  G.ev.forEach(([i, k, won]) => {
+    const cx = px(i);
+    if (k === 'atk') tri(x, cx, 8, true, won, css('--s1'));
+    else if (k === 'def') tri(x, cx, 22, false, won, css('--attack'));
+    else if (k === 'dis') { x.fillStyle = css('--hunt'); x.beginPath(); x.moveTo(cx, h / 2 - 4); x.lineTo(cx + 4, h / 2); x.lineTo(cx, h / 2 + 4); x.lineTo(cx - 4, h / 2); x.fill(); }
+    else if (k === 'death') { x.strokeStyle = css('--muted'); x.lineWidth = 1.4; x.beginPath(); x.moveTo(cx - 3, h / 2 - 3); x.lineTo(cx + 3, h / 2 + 3); x.moveTo(cx + 3, h / 2 - 3); x.lineTo(cx - 3, h / 2 + 3); x.stroke(); }
+  });
+  cursor(x, h);
+}
+const RH = 15, TOP = 12;
+function drawLanes() {
+  const rows = G.order.length, h = TOP + rows * RH + 18, [x, W] = canvasFor('lanes', h);
+  x.font = '11px ' + css('--body');
+  G.order.forEach((k, r) => {
+    const y = TOP + r * RH;
+    x.fillStyle = G.held.includes(k) ? css('--ink') : css('--muted');
+    x.fillText(G.names[k].slice(0, 10), 0, y + RH / 2);
+    G.seasons.forEach((row, s) => {
+      const b = row.board[k]; if (!b) return;
+      const t = row.turns[k];
+      x.fillStyle = b[F.owner] === G.player ? (t ? actColor(t.act) : css('--other')) : clanColor(b[F.owner]);
+      x.fillRect(LW + s * CW, y + 1, CW - 1, RH - 3);
+      if (t && t.state === 'COMING') { x.fillStyle = css('--coming'); x.fillRect(LW + s * CW, y - 1, CW - 1, 2); }
+    });
+  });
+  G.seasons.forEach((row, s) => {
+    const ts = Object.values(row.turns); if (!ts.length) return;
+    x.fillStyle = ts.some(t => t.allsafe) ? css('--safe') : css('--hunt');
+    x.fillRect(LW + s * CW, 2, CW - 1, 5);
+  });
+  x.fillStyle = css('--muted'); x.font = '11px ' + css('--mono');
+  G.seasons.forEach((row, s) => { if (row.s === 0 && row.y % 5 === 0) x.fillText(String(row.y), LW + s * CW, TOP + rows * RH + 9); });
+  x.strokeStyle = css('--ink'); x.lineWidth = 1.5; x.strokeRect(LW + cur * CW - 1, 0.5, CW + 1, TOP + rows * RH);
+  if (selFief !== null) { const r = G.order.indexOf(selFief); x.strokeStyle = css('--accent'); x.strokeRect(LW - 2, TOP + r * RH, G.seasons.length * CW + 3, RH - 1); }
+}
+function drawAxis() {
+  drawEvents();
+  const S = G.series;
+  lineChart('c-fiefs', S.map((s, i) => ({ v: G.fiefs[i], color: s.color, dash: s.dash, w: i ? 1.6 : 2.4 })), 110);
+  lineChart('c-men', S.map((s, i) => ({ v: G.men[i], color: s.color, dash: s.dash, w: i ? 1.6 : 2.4 })), 120);
+  lineChart('c-harv', S.map((s, i) => ({ v: G.harv[i], color: s.color, dash: s.dash, w: i ? 1.6 : 2.4 })), 120);
+  const men = { v: G.ourMen, color: '--s1', w: 2.4 }, keep = { v: G.keep, color: '--muted', dash: true, w: 1.4 };
+  lineChart('c-keep', [keep, men], 110, { fill: [men, keep] });
+  const pe = G.perr.flat().filter(v => v != null), m = niceMax(Math.max(4, ...pe.map(Math.abs)));
+  lineChart('c-pred', [{ v: G.perr[0], color: '--s1', w: 2 }, { v: G.perr[1], color: '--s2', w: 2 }], 90, { min: -m, max: m, ticks: [-m, 0, m], years: true });
+  drawLanes();
+}
+function seasonAt(ev) { const r = ev.target.getBoundingClientRect(); return Math.max(0, Math.min(G.seasons.length - 1, Math.floor((ev.clientX - r.left - LW) / CW))); }
+['c-ev', 'c-fiefs', 'c-men', 'c-harv', 'c-keep', 'c-pred'].forEach(id => document.getElementById(id).addEventListener('click', ev => { cur = seasonAt(ev); draw(); }));
+document.getElementById('lanes').addEventListener('click', ev => {
+  const r = ev.target.getBoundingClientRect(), row = Math.floor((ev.clientY - r.top - TOP) / RH);
+  if (ev.clientX - r.left < LW && G.order[row] !== undefined) selFief = G.order[row]; else cur = seasonAt(ev);
+  draw();
+});
+
+/* ---------- the selected season ---------- */
+function cmd(t) {
+  if (!t) return '';
+  if (t.act === 'attack' && t.war) return `attack ${G.names[t.war.tgt]} with ${t.war.men}: ${t.war.won ? 'won, ' + t.war.prize : 'lost'}`;
+  let s = t.act + (t.tag ? ' (' + t.tag + ')' : '');
+  if (t.to !== undefined && t.to !== null) s += ' to ' + G.names[t.to];
+  if (t.cmd) {
+    const said = t.cmd.split('; ').map(c => c.endsWith('(refused)') ? `<span class="short">${c}</span>` : c).join('; ');
+    s = t.act === 'other' ? said : `${s}: ${said}`;
+  }
+  return s;
+}
+function blockText(t) {
+  if (!t || !t.block) return t && t.allsafe === false ? 'No attack considered: the empire is not all SAFE.' : '';
+  const e = Object.entries(t.block); if (!e.length) return 'No enemy neighbours.';
+  const say = w => w === 'ok' ? 'an attack passes' : w === 'no-win' ? 'no split of its men wins' : w === 'capital' ? 'the capital would be under its line'
+    : w === 'rice-shield' ? 'it would leave home rice under men' : w.startsWith('prize') ? 'the prize would be ' + w.split('-')[1]
+    : w.startsWith('other') ? `${G.names[+w.split('-')[1]]} would be ${w.split('-')[2]}` : w === 'no-min' ? 'not winnable within its war cap' : w;
+  return e.map(([k, w]) => `${G.names[k]}: ${say(w)}`).join('; ');
+}
+function draw() {
+  if (!G || !G.seasons.length) return;
+  const row = G.seasons[cur];
+  document.getElementById('slider').value = cur;
+  document.getElementById('when').textContent = `${row.y} ${SEASON[row.s]}`;
+  const mine = row.board.map((b, k) => b && b[F.owner] === G.player ? k : -1).filter(k => k >= 0);
+  const clans = new Set(row.board.filter(b => b).map(b => b[F.owner]));
+  const ts = Object.values(row.turns);
+  document.getElementById('stats').innerHTML =
+    `<span><b>Fiefs</b>${mine.length} of ${row.board.filter(b => b).length}</span><span><b>Clans left</b>${clans.size}</span>` +
+    `<span><b>Men</b>${G.ourMen[cur]}</span><span><b>Keep</b>${row.keep}</span><span><b>Lord's age</b>${row.age ?? '-'}</span>` +
+    `<span><b>Empire</b>${ts.length ? (ts.some(t => t.allsafe) ? 'all SAFE' : 'not all SAFE') : '-'}</span>`;
+  const tb = document.getElementById('ledger'); tb.innerHTML = '';
+  mine.forEach(k => {
+    const b = row.board[k], t = row.turns[k] || {}, tg = t.tgt;
+    const tr = document.createElement('tr'); if (k === selFief) tr.className = 'sel';
+    tr.innerHTML = `<td>${G.names[k]}${b[F.capital] ? ' &#9733;' : ''}</td><td>${t.state ? `<span class="pill ${t.state}">${t.state}</span>` : ''}</td>` +
+      `<td class="num">${b[F.men]} / ${t.need ?? ''}</td><td class="num">${b[F.gold]}</td><td class="num">${b[F.rice]}</td><td class="num">${econ(b)}%</td>` +
+      `<td>${cmd(t)}</td><td>${tg ? `${G.names[tg[0]]}: ${tg[1]} / <span class="${tg[3] ? 'short' : ''}">${tg[3]}</span>` : ''}</td>`;
+    tr.onclick = () => { selFief = k; draw(); };
+    tb.appendChild(tr);
+  });
+  const k = selFief, b = row.board[k], t = row.turns[k];
+  document.getElementById('fiefh').textContent = G.names[k] + (b ? ` (${clanName(b[F.owner])})` : ' (empty)');
+  const nb = (G.neighbors[k] || []).filter(j => row.board[j]);
+  let h = '';
+  if (t) h += `<p class="blk"><b>Why no attack:</b> ${blockText(t) || '-'}</p>`;
+  if (b) h += `<p class="stats"><span><b>Men</b>${b[F.men]}</span><span><b>Morale</b>${b[F.morale]}</span><span><b>Header</b>${b[F.header]}</span><span><b>Town</b>${b[F.town]}</span><span><b>Output</b>${b[F.output]}</span></p>`;
+  h += '<table><thead><tr><th>Neighbour</th><th>Clan</th><th>Men</th><th>Gold</th><th>Econ</th></tr></thead><tbody>' +
+    nb.map(j => { const q = row.board[j], ours = q[F.owner] === G.player; return `<tr data-k="${j}"><td>${G.names[j]}</td><td>${ours ? '<b>player</b>' : clanName(q[F.owner])}</td><td class="num">${q[F.men]}</td><td class="num">${q[F.gold]}</td><td class="num">${econ(q)}%</td></tr>`; }).join('') + '</tbody></table>';
+  const fd = document.getElementById('fiefdetail'); fd.innerHTML = h;
+  fd.querySelectorAll('tr[data-k]').forEach(tr => tr.onclick = () => { selFief = +tr.dataset.k; draw(); });
+  drawPreds(row);
+  drawPricing(row);
+  drawAxis();
+}
+const tName = t => t == null ? '-' : `${Math.floor(t / 4)} ${SEASON[t % 4]}`;
+const sgn = v => v == null ? '-' : (v > 0 ? '+' : '') + v;
+const pa = (p, a) => `${p ?? '-'} / <span class="${a != null && p != null && a < p ? 'short' : ''}">${a ?? '-'}</span>`;
+function drawPreds(row) {
+  const el = document.getElementById('preds'), v = G.pred[row.y * 4 + row.s];
+  if (!v) { el.innerHTML = '<p class="note">No predictions open this season.</p>'; return; }
+  const r = v.run;
+  let h = r ? `<p class="stats"><span><b>So far: campaign strikes</b>${r[1]}, error ${sgn(r[2])}</span><span><b>re-plans moved</b>${sgn(r[5])} seasons</span>` +
+    `<span><b>MIRR strikes</b>${r[3]}, error ${sgn(r[4])}</span><span><b>wins</b>${r[8]} of ${r[6]} (predicted ${r[7]})</span>` +
+    `<span><b>survivors</b>${r[10]} (predicted ${r[9]})</span></p>` : '';
+  if (v.camp.length) h += '<table><thead><tr><th>Campaign</th><th>Target</th><th>Plan made</th><th>Strike predicted</th><th>Moved since first plan</th><th>Men proj / actual</th><th>Gold proj / actual</th><th>Line proj / actual</th></tr></thead><tbody>' +
+    v.camp.map(c => `<tr class="${c.f === selFief ? 'sel' : ''}"><td>${G.names[c.f]} <span class="pill ${c.striker ? 'w-ok' : 'w-price'}">${c.striker ? 'striker' : c.k ? `boom ${c.k} y` : 'not the striker'}</span></td><td>${G.names[c.T]}</td><td>${tName(c.t)}</td><td>${tName(c.when)}${c.struck != null ? ` (struck ${tName(c.struck)})` : ''}</td>` +
+      `<td class="num ${c.moved > 0 ? 'short' : ''}">${sgn(c.moved)} in ${c.plans} plans</td><td class="num">${pa(c.proj && c.proj[0], c.act && c.act[0])}</td>` +
+      `<td class="num">${pa(c.proj && c.proj[1], c.act && c.act[1])}</td><td class="num">${pa(c.proj && c.proj[3], c.act && c.act[3])}</td></tr>`).join('') + '</tbody></table>';
+  const m = v.mirr;
+  if (m) h += `<table style="margin-top:10px"><thead><tr><th>MIRR line</th><th>Target</th><th>Strike predicted</th><th>Moved since drawn</th><th>Line / send / short</th><th>MIRR</th><th>P(win)</th><th>P(hold)</th></tr></thead><tbody>` +
+    `<tr class="${m.f === selFief ? 'sel' : ''}"><td>${G.names[m.f]}</td><td>${G.names[m.T]}</td><td>${tName(m.when)}${m.struck != null ? ` (struck ${tName(m.struck)})` : ''}</td>` +
+    `<td class="num ${m.moved > 0 ? 'short' : ''}">${sgn(m.moved)} since ${tName(m.drawn)}</td><td class="num">${m.line} / ${m.send} / ${m.short}</td><td class="num">${(100 * m.mirr).toFixed(1)}%</td>` +
+    `<td class="num">${m.pw == null ? '-' : m.pw.toFixed(2)}</td><td class="num">${m.ph == null ? '-' : m.ph.toFixed(2)}</td></tr></tbody></table>`;
+  if (v.strikes.length) h += '<table style="margin-top:10px"><thead><tr><th>Strike</th><th>Target</th><th>Men sent / line send</th><th>Won / P(win)</th><th>Survivors / kept</th><th>Held a year / P(hold)</th></tr></thead><tbody>' +
+    v.strikes.map(s => { const p = s.pred || {}; return `<tr><td>${G.names[s.f]}</td><td>${G.names[s.T]}</td><td class="num">${s.men} / ${p.send ?? '-'}</td>` +
+      `<td class="num">${s.won ? 'won' : '<span class="short">lost</span>'} / ${p.pw == null ? '-' : p.pw.toFixed(2)}</td><td class="num">${s.left ?? '-'} / ${p.kept ?? '-'}</td>` +
+      `<td class="num">${s.held == null ? '-' : s.held ? 'held' : '<span class="short">lost</span>'} / ${p.ph == null ? '-' : p.ph.toFixed(2)}</td></tr>`; }).join('') + '</tbody></table>';
+  el.innerHTML = h || '<p class="note">No predictions open this season.</p>';
+}
+function drawPricing(row) {
+  const el = document.getElementById('pricing'), w = row.walls;
+  if (!w) { el.innerHTML = '<p class="note">Not recorded for this game (replay it with --pricing).</p>'; document.getElementById('priceh').textContent = 'Attack pricing this season'; return; }
+  const ps = [...w.pairs].sort((a, b) => (b[3] ?? -1) - (a[3] ?? -1));
+  const mx = Math.max(1, ...ps.map(p => Math.max(p[4], p[8])));
+  document.getElementById('priceh').textContent = `Attack pricing this season: r = ${(100 * w.r).toFixed(1)}% a season` + (w.gate ? ' (gate shut: a fief is COMING)' : '');
+  if (!ps.length) { el.innerHTML = '<p class="note">No enemy neighbours.</p>'; return; }
+  el.innerHTML = '<table><thead><tr><th>From</th><th>Target</th><th>Wall</th><th>MIRR</th><th>Line = win + hold + keep</th><th>Our men</th><th>Short</th><th>Target men</th></tr></thead><tbody>' +
+    ps.map(p => {
+      const [S, T, wall, m, line, win, send, keep, menS, menT] = p, hold = send - win, short = Math.max(0, line - menS);
+      const bar = `<span class="bar3" title="win ${win}, hold ${hold}, keep ${keep}"><i class="bw" style="width:${100 * win / mx}%"></i><i class="bh" style="width:${100 * hold / mx}%"></i><i class="bk" style="width:${100 * keep / mx}%"></i></span>`;
+      return `<tr class="${S === selFief ? 'sel' : ''}" data-k="${S}"><td>${G.names[S]}</td><td>${G.names[T]}</td><td><span class="pill w-${wall}">${wall}</span></td>` +
+        `<td class="num">${m == null ? '-' : (100 * m).toFixed(1) + '%'}</td><td class="num">${bar}${line} = ${win} + ${hold} + ${keep}</td>` +
+        `<td class="num">${menS}</td><td class="num ${short ? 'short' : ''}">${short}</td><td class="num">${menT}</td></tr>`;
+    }).join('') + '</tbody></table>';
+  el.querySelectorAll('tr[data-k]').forEach(tr => tr.onclick = () => { selFief = +tr.dataset.k; draw(); });
+}
+document.getElementById('slider').oninput = e => { cur = +e.target.value; draw(); };
+document.getElementById('prev').onclick = () => { cur = Math.max(0, cur - 1); draw(); };
+document.getElementById('next').onclick = () => { cur = Math.min(G.seasons.length - 1, cur + 1); draw(); };
+document.addEventListener('keydown', e => {
+  if (e.target.tagName === 'SELECT' || e.target.tagName === 'INPUT') return;
+  if (e.key === 'ArrowLeft') document.getElementById('prev').click();
+  if (e.key === 'ArrowRight') document.getElementById('next').click();
+});
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => G && draw());
+fetch('index.json').then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }).then(d => {
+  INFO = d;
+  document.getElementById('gameline').textContent = `${d.games.length} games, each a race row replayed and checked.`;
+  filterList();
+}).catch(e => { document.getElementById('gameline').textContent = `Could not load index.json (${e.message}).`; });
+</script>

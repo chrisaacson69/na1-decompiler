@@ -144,6 +144,7 @@ def _hooks():
                 inner(m, idx, rng)
             finally:
                 spy.on = False
+            predlog.after_turn(m, idx, R)
             R["cmd"].append(spy.log[:] or ["nothing"])
             R["turns"].append([idx] + pre)
         return play
@@ -209,6 +210,7 @@ def main():
     ap.add_argument("--workers", type=int, default=18)
     ap.add_argument("--pairs", help="ARM: replay every game of RACE where base and ARM differ, both sides")
     ap.add_argument("--both-won", type=int, default=0, help="with --pairs: also N games both sides won")
+    ap.add_argument("--extra", default="", help="flags added to every game's (#146: a projection arm on the same picks)")
     a = ap.parse_args()
     jobs = [tuple(map(int, g.split(":"))) for g in a.game]
     if a.race and a.pairs:
@@ -230,6 +232,8 @@ def main():
         for spec in a.pick.split(","):
             c, n = spec.split(":")
             jobs += [(r["f"], r["s"], r["d"], r["flags"]) for r in rows if c == "any" or cause(r) == c][:int(n)]
+    if a.extra:
+        jobs = [j[:3] + (((j[3] if len(j) > 3 else BASE) + " " + a.extra).strip(),) for j in jobs]
     with ProcessPoolExecutor(a.workers) as ex:
         games = list(ex.map(play, jobs))
     provs = loader.load_provinces()
