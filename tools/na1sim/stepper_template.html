@@ -109,6 +109,12 @@ tbody tr { cursor: pointer; }
     <div id="pricing"></div>
     <p class="note">Every pair of one of our fiefs and an enemy neighbour, as the empire ledger prices it at the season's first turn. The line is what the source must hold to strike: <b>win</b> (men to win), <b>hold</b> (extra so the survivors hold the prize), <b>keep</b> (what the source keeps against its other neighbours). The wall is the first test it fails: <b>price</b> (its MIRR is not above r, the best small gift's IRR in the empire), <b>safety</b> (a fief left COMING or the prize past its tolerance), <b>header</b> (the line exceeds the source's header), <b>staging</b> (not reachable within 8 seasons); <b>ok</b> passes. Rows of the selected fief are highlighted.</p>
   </div>
+
+  <div class="panel scroll">
+    <h2>Predictions against what happened</h2>
+    <div id="preds"></div>
+    <p class="note">From na1sim.predlog (#145): each prediction as the planner made it on a real turn, beside what happened. <b>Campaign</b>: the fief's current plan, the season it predicts the strike on its target, how far the re-plans have moved that season since the first plan on the target, and the plan's own projection against the fief at its turn now (projected / actual). <b>MIRR line</b>: the empire ledger's attack line this season, its predicted strike, and how far that has moved since the line was first drawn. <b>Strikes</b>: each of our battles against the last MIRR line on it: men sent against the line's send, the win against its odds, the survivors against the predicted keep, and the prize held a year on. <b>So far</b> totals everything resolved by this season (error = actual season − predicted, + = later).</p>
+  </div>
 </div>
 
 <script type="application/json" id="data">__DATA__</script>
@@ -240,7 +246,35 @@ function draw() {
   const fd = document.getElementById('fiefdetail'); fd.innerHTML = h;
   fd.querySelectorAll('tr[data-k]').forEach(tr => tr.onclick = () => { selFief = +tr.dataset.k; draw(); });
   drawPricing(row);
+  drawPreds(row);
   drawLanes(); drawMen();
+}
+// #145: the predictions against what happened (na1sim.predlog.view, keyed by year * 4 + season)
+const tName = t => t == null ? '-' : `${Math.floor(t / 4)} ${SEASON[t % 4]}`;
+const sgn = v => v == null ? '-' : (v > 0 ? '+' : '') + v;
+const pa = (p, a) => `${p ?? '-'} / <span class="${a != null && p != null && a < p ? 'short' : ''}">${a ?? '-'}</span>`;
+function drawPreds(row) {
+  const el = document.getElementById('preds'), v = (G.pred || {})[row.y * 4 + row.s];
+  if (!G.pred) { el.innerHTML = '<p class="note">Not recorded for this game.</p>'; return; }
+  if (!v) { el.innerHTML = '<p class="note">No predictions open this season.</p>'; return; }
+  const r = v.run;
+  let h = `<p class="stats"><span><b>So far: campaign strikes</b>${r[1]}, error ${sgn(r[2])}</span><span><b>re-plans moved</b>${sgn(r[5])} seasons</span>` +
+    `<span><b>MIRR strikes</b>${r[3]}, error ${sgn(r[4])}</span><span><b>wins</b>${r[8]} of ${r[6]} (predicted ${r[7]})</span>` +
+    `<span><b>survivors</b>${r[10]} (predicted ${r[9]})</span></p>`;
+  if (v.camp.length) h += '<table><thead><tr><th>Campaign</th><th>Target</th><th>Plan made</th><th>Strike predicted</th><th>Moved since first plan</th><th>Men proj / actual</th><th>Gold proj / actual</th><th>Line proj / actual</th></tr></thead><tbody>' +
+    v.camp.map(c => `<tr class="${c.f === selFief ? 'sel' : ''}"><td>${G.names[c.f]} <span class="pill ${c.striker ? 'w-ok' : 'w-price'}">${c.striker ? 'striker' : c.k ? `boom ${c.k} y` : 'not the striker'}</span></td><td>${G.names[c.T]}</td><td>${tName(c.t)}</td><td>${tName(c.when)}${c.struck != null ? ` (struck ${tName(c.struck)})` : ''}</td>` +
+      `<td class="num ${c.moved > 0 ? 'short' : ''}">${sgn(c.moved)} in ${c.plans} plans</td><td class="num">${pa(c.proj && c.proj[0], c.act && c.act[0])}</td>` +
+      `<td class="num">${pa(c.proj && c.proj[1], c.act && c.act[1])}</td><td class="num">${pa(c.proj && c.proj[3], c.act && c.act[3])}</td></tr>`).join('') + '</tbody></table>';
+  const m = v.mirr;
+  if (m) h += `<table style="margin-top:10px"><thead><tr><th>MIRR line</th><th>Target</th><th>Strike predicted</th><th>Moved since drawn</th><th>Line / send / short</th><th>MIRR</th><th>P(win)</th><th>P(hold)</th></tr></thead><tbody>` +
+    `<tr class="${m.f === selFief ? 'sel' : ''}"><td>${G.names[m.f]}</td><td>${G.names[m.T]}</td><td>${tName(m.when)}${m.struck != null ? ` (struck ${tName(m.struck)})` : ''}</td>` +
+    `<td class="num ${m.moved > 0 ? 'short' : ''}">${sgn(m.moved)} since ${tName(m.drawn)}</td><td class="num">${m.line} / ${m.send} / ${m.short}</td><td class="num">${(100 * m.mirr).toFixed(1)}%</td>` +
+    `<td class="num">${m.pw == null ? '-' : m.pw.toFixed(2)}</td><td class="num">${m.ph == null ? '-' : m.ph.toFixed(2)}</td></tr></tbody></table>`;
+  if (v.strikes.length) h += '<table style="margin-top:10px"><thead><tr><th>Strike</th><th>Target</th><th>Men sent / line send</th><th>Won / P(win)</th><th>Survivors / kept</th><th>Held a year / P(hold)</th></tr></thead><tbody>' +
+    v.strikes.map(s => { const p = s.pred || {}; return `<tr><td>${G.names[s.f]}</td><td>${G.names[s.T]}</td><td class="num">${s.men} / ${p.send ?? '-'}</td>` +
+      `<td class="num">${s.won ? 'won' : '<span class="short">lost</span>'} / ${p.pw == null ? '-' : p.pw.toFixed(2)}</td><td class="num">${s.left ?? '-'} / ${p.kept ?? '-'}</td>` +
+      `<td class="num">${s.held == null ? '-' : s.held ? 'held' : '<span class="short">lost</span>'} / ${p.ph == null ? '-' : p.ph.toFixed(2)}</td></tr>`; }).join('') + '</tbody></table>';
+  el.innerHTML = h;
 }
 // #123: the season's attack pricing (na1sim.walls.probe). pair = [S, T, wall, mirr, line, win, send, keep, menS, menT, k40]
 function drawPricing(row) {

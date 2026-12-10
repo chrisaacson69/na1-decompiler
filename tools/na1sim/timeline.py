@@ -38,6 +38,8 @@ def _hooks():
     R["hooked"] = True
     spy = trace.Spy()                             # its forecast.held patch counts the depth; never switched on
     live = lambda: not spy.depth
+    from . import predlog
+    predlog.install(R, live)                      # #145: the planner's predictions, scored by predlog
 
     def snap(m):
         n = m.r16(M.SCENARIO_FIEF_COUNT)
@@ -62,8 +64,10 @@ def _hooks():
                     r = orig(m, rng, *a, **k)
                 finally:
                     R["in_battle"] = False
+                won = m.fief_owner(deff) == ao
                 R["ev"].append(when(m) + ["battle", dict(a=atk, d=deff, ao=ao, do=do, men=men, dmen=dmen, sma=sma,
-                                                         dgold=dgold, drice=drice, won=m.fief_owner(deff) == ao)])
+                                                         dgold=dgold, drice=drice, won=won,
+                                                         left=m.r16(m.fief(deff) + M.F_MEN) if won else None)])
                 return r
             return battle
         setattr(mod, name, make(getattr(mod, name)))
@@ -134,6 +138,7 @@ def _hooks():
         def play(m, idx, rng):
             f = m.fief(idx)
             pre = [m.r16(f + getattr(M, "F_" + k)) for k in TURN]
+            predlog.at_turn(m, idx, R)
             spy.on, spy.log = True, []
             try:
                 inner(m, idx, rng)
@@ -173,7 +178,7 @@ def play(job):
     f, s, d = job[:3]
     flags = job[3] if len(job) > 3 else BASE
     _hooks()
-    R.update(ev=[], seasons=[], harv={}, vacated={}, cmd=[], turns=[])
+    R.update(ev=[], seasons=[], harv={}, vacated={}, cmd=[], turns=[], pred=[], act=[], mirr_t=None)
     if not dicerace._st["init"]:                  # dicerace wraps build_board for dice > 0 once per worker:
         dicerace._init()                          # let it, then wrap over it (restoring must not drop it)
     ob = setup.build_board
@@ -189,7 +194,8 @@ def play(job):
         setup.build_board = ob
     won_year = next((y[0] for y in g["yr"] if y[1] == y[2]), None)
     return dict(f=f, s=s, d=d, flags=flags, me=R["me"], won=g["won"], won_year=won_year, end=(g["fatal"] or {}).get("cause"),
-                end_year=(g["fatal"] or {}).get("year"), seasons=R["seasons"], events=R["ev"])
+                end_year=(g["fatal"] or {}).get("year"), seasons=R["seasons"], events=R["ev"], pred=R["pred"],
+                act=R["act"], yr=g["yr"])
 
 
 def main():
@@ -198,7 +204,7 @@ def main():
     ap.add_argument("out")
     ap.add_argument("--race")
     ap.add_argument("--arm", default="base")
-    ap.add_argument("--pick", default="old-age:12,won:6", help="cause:N,... (old-age, won, invaded, revolt)")
+    ap.add_argument("--pick", default="old-age:12,won:6", help="cause:N,... (old-age, won, invaded, revolt, any)")
     ap.add_argument("--game", action="append", default=[], help="F:S:D")
     ap.add_argument("--workers", type=int, default=18)
     ap.add_argument("--pairs", help="ARM: replay every game of RACE where base and ARM differ, both sides")
@@ -223,7 +229,7 @@ def main():
             (r["fatal"] or {}).get("cause"), (r["fatal"] or {}).get("cause"))
         for spec in a.pick.split(","):
             c, n = spec.split(":")
-            jobs += [(r["f"], r["s"], r["d"]) for r in rows if cause(r) == c][:int(n)]
+            jobs += [(r["f"], r["s"], r["d"], r["flags"]) for r in rows if c == "any" or cause(r) == c][:int(n)]
     with ProcessPoolExecutor(a.workers) as ex:
         games = list(ex.map(play, jobs))
     provs = loader.load_provinces()

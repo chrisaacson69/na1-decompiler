@@ -282,7 +282,7 @@ def main():
                names=[provs.get(i, str(i)) for i in range(n)], clans=deaths.NAMES,
                neighbors=m_nb, fields=["owner", "men", "gold", "rice", "wealth", "loyalty", "town", "output",
                                        "header", "morale", "capital"],
-               seasons=seasons)
+               seasons=seasons, yr=yearly)
     json.dump(out, open(a.out, "w"), separators=(",", ":"), default=str)
     print(f"{provs.get(fief)} seed {seed} skill {a.skill}: {len(seasons)} seasons, unified {out['unified']}, fatal {fatal}")
 

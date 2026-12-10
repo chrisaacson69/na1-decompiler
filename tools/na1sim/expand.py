@@ -2563,6 +2563,7 @@ def attack_mirr(m, owner, S, T, bill0, r):
     lost = send - kept
     rate, p = (m.r16(M.GOLD_MEN_HIRE_RATE) or 50) / 10, _rice_price(m)
     gate_pw, gate_cost = 1.0, 0.0
+    pw = ph = None
     if GATE_ODDS and gate_at_strike(m, S, T, send, proj, ka):     # #141: the bribe gate, priced
         if GATE:
             ka = next((k for k in range(ka + 1, ka + 4) if (s0 + k) % 4 in SEASONS), ka + 1)
@@ -2640,7 +2641,9 @@ def attack_mirr(m, owner, S, T, bill0, r):
         cin = [pw * a + (1 - pw) * b for a, b in zip(cin, lin)]
         cout = [pw * a + (1 - pw) * b for a, b in zip(cout, lout)]
         tv = pw * tv
-    return dict(send=send, line=line, short=short, mirr=mirr(cin, tv, r, cout))
+    # the predictions inside the price (#145, scored by na1sim.predlog): the strike's season offset, the target's men
+    # then, the survivors, and the odds of the win and of holding the prize
+    return dict(send=send, line=line, short=short, mirr=mirr(cin, tv, r, cout), ka=ka, proj=proj, kept=kept, pw=pw, ph=ph)
 
 
 # Two waves (Chris, 2026-11-19, #80): a fief that cannot strike alone but holds spare men over its own line of at
@@ -2813,7 +2816,7 @@ def attack_line_mirr(m, owner, r):
     return dict(rank=3, fief=S, kind="attack", T=T, line=p["line"], send=p["send"],
                 gold=max(0, int(p["short"] * rate) + 1 + p["send"] - gold),
                 rice=max(0, p["line"] - p["send"] + rice_for(p["send"]) - m.r16(m.fief(S) + M.F_RICE)) if RICE_DAYS else 0,
-                men=p["short"], roi=p["mirr"])
+                men=p["short"], roi=p["mirr"], pred=p)
 
 
 # Rice logistics (Chris, 2026-11-20, #83: *do to rice what we do for gold; Send carries rice and gold in one

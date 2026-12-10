@@ -91,6 +91,55 @@ Scenario-start values in `17Diamyo.txt`; the strongest assassins by the entry-#1
 
 ## Ledger (newest first)
 
+### #145 — The predictions against what happened: the striker's plan is right, the boom years' gold is not, and skill 3's odds are 14 points high (Chris, 2026-12-10)
+
+Chris: *I am concerned about the receding strike lines, this seems to be a problem with our predictions … show our projections and actuals … for things like MIRR and strikes/campaigns, a running total of how far off our predictions are from what happened.*
+
+**`na1sim.predlog`** records each prediction where the planner makes it, on a real turn only (projections excluded), and scores it against the game. It covers:
+- **Campaign plans** (`switch_plan`): the target, the boom years, the predicted strike season, and the projection behind it (men, gold, rice and the line, season by season).
+- **The empire ledger's MIRR attack line** (once a season): the line, the send, and `attack_mirr`'s own predictions. These are the strike's season, the target's men then, the survivors, and the win and hold odds; `attack_mirr` now returns them as extra keys, with no change in play.
+- **The actuals** at each planned fief's turn, and our battles with the survivors left in the prize.
+
+Where it runs:
+- `na1sim.timeline` records it, and its `--race` picks replay the row's own flags (`--pick any:N` for an unbiased sample).
+- `py -3.14 -m na1sim.predlog FILE` prints the totals.
+- The **stepper** has a predictions panel: per season, each campaign plan (striker or not, the strike it predicts, how far re-plans moved it, projected against actual men, gold and line), the MIRR line, each strike against its odds, and the running totals. `stepper.py` replays each case through `timeline`, checked against the trace's yearly rows (`trace` now saves them).
+- The case list is six #144 games: four at skill 3, two at skill 2.
+
+Reproduction: 240 of 240 sampled games (120 at each skill, the #144 player) replay their race rows with the log on.
+
+**What it found** (the 240 games):
+
+| | skill 2 | skill 3 |
+|---|---|---|
+| campaign plans (struck) | 1,781 (1,737) | 2,022 (1,853) |
+| strike error, median by lead | +1 to +5 seasons | +0 to +3 |
+| each re-plan moves the strike | +1.69 (later 508, sooner 306) | **+3.76** (later 788, sooner 469) |
+| the striker's army plan a year on: men, gold, line | 0, +46, −3 | 0, +42, −6 |
+| boom re-plans, switch year kept: gold a year on | −18 | −18 |
+| boom re-plans, switch pushed back: share, move, gold | 14%, +5.1 seasons, −46 | **22%, +10.8 seasons, −86** |
+| strikes priced by a line within the year: predicted wins, won | 944.0, 947 | **1,013.7 (99.4%), 871 (85.4%)** |
+| survivors against the predicted keep (median) | +39 (we send +42 over the line's send) | −26 |
+| held a year: predicted, held | 90.7%, 95.7% | 89.4%, 87.3% |
+
+- **The striker's plan is right.** For the empire's striker (the soonest army plan), a year on the men are on the projection (median 0), the line within 6, and the gold over it. Its strike moves +1 season a year (median). What is slow is the economy: at skill 3 the striker is a median 231 men under a line its plan correctly puts four years away.
+- **Plans for fiefs that are not the striker** assume buys they never make: at skill 3, −216 men and +182 gold at the end. That is a scoring artifact; the panel marks the striker.
+- **The boom years are where the projection misses.** Boom years are the ladder's, but the projection plays them as the planned Give, which builds more gold than the ladder does. After one boom year the fief has 18 gold less than projected. After two, where the re-plan pushed the switch year back, it has 86 less (skill 3; median game year 5). The switch then finds less gold than planned, and the strike recedes.
+- **MIRR's strike season is not a forecast:** `attack_mirr` prices the attack as funded now (#135), so its strike moves a season later in about half the seasons.
+- **Skill 3's battle odds are 14 points high** under the #144 player (#132 found the same before the gate rung): the price assumes 99% and gets 85%, and the prize keeps 26 fewer men. At skill 2 the odds are calibrated, and holding a year is 5 points better than priced.
+
+On Chris's two other points:
+- **Morale against men at 2-3 fiefs** (#144's 67 and 61): the price lab (#139-#140) already says that under about 200 men sent, men win as often as morale and keep more. Nothing to chase there.
+- **More than one striker** for an empire with an overwhelming economy: no case is recorded yet where the year's excess could fund a second line. The predictions log is where to measure it.
+
+Open:
+- **The boom projection's gold:** model the ladder's boom, or calibrate it as #135 calibrated the line.
+- **Skill 3's `p_win`.**
+- **The Macro Timeline page:** `timeline` records the predictions now, but the page doesn't show them yet.
+- **Chris's second striker:** the census above.
+
+Scratch tools in `traces/refill/`: `pred_check` (replays against the race), `pred_gold` (the plan fiefs' commands by phase), `pred_army` (striker or not), `pred_recede` / `pred_push` (each re-plan by what moved) and `pred_ready` (army re-plans: ready or short). The samples are `pred_s2.json` and `pred_s3.json`; the stepper traces are in `traces/stepper145/`.
+
 ### #144 — The campaign keeps the fiscal year, and the ladder keeps the present: promoted (Chris, 2026-12-10)
 
 Chris, on #143: *morale is stealing rice from the peasants in the campaign … I don't think the goal is to always keep morale up, but to invest in it when it is stopping hiring or is more cost effective than more men … letting the campaign completely drive is the issue here, we still need to be mindful of the present :)*
