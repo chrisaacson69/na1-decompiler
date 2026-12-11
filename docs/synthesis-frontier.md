@@ -129,7 +129,29 @@ They raced on the full bench (12 starts × 40 boards × 4 dice, 1,920 games an a
 
   The win gain is twice what the exchange rate predicts from the second fief (+27 and +12): the revolts and invasions it avoids are lives, not years.
 
-**Promoted:** GUARD_PICK and TAX_UNDER_LINE (module defaults). The preset with them is OA: 48 of 48 games played with the new defaults reproduce OA's rows, which are now the base on both benches. TAX_AFTER_GIFTS is not promoted; at 2 its gold gift goes through #115's `gift_reserve` (a fief that is not SAFE keeps what its line's shortfall costs to hire, at least one hire's minimum). That is racing against OA as OC.
+**Promoted:** GUARD_PICK and TAX_UNDER_LINE (module defaults). The preset with them is OA: 48 of 48 games played with the new defaults reproduce OA's rows, which are now the base on both benches. TAX_AFTER_GIFTS is not promoted; at 2 its gold gift goes through #115's `gift_reserve` (a fief that is not SAFE keeps what its line's shortfall costs to hire, at least one hire's minimum). Raced against OA as OC (below).
+
+**OC, the gifts through the reserve** (against OA):
+
+| skill | won (z) | second fief | year-one invasions | old age | revolts |
+|---|---|---|---|---|---|
+| 2 | −21 (−1.98) | 0.02 y later (z −0.35) | 118 → 119 | 27 → 43 | 7 → 14 |
+| 3 | −11 (−0.49) | **0.30 y later (z −3.20)** | 196 → 189 | 653 → 680 | 21 → 18 |
+
+The reserve stops the year-one invasions and takes the speed with it. The second fief always comes in the one-fief phase, so its timing and the year-one invasions measure the opening rule alone. The final counts mix in the rest of the game: the rule fires on every fief under the tax cap, once in 1560 and 8-13 more times on conquered fiefs in three sampled games.
+
+**Why the gifts before the raise lose: the drain is a percentage.** `set_tax` drains loyalty and wealth each by `pct_op(stat, Δ)`, Δ% of the stat. A raise from 20 to 55 takes 35% of both, including whatever was just given. Traced, Mikawa s6000, skill 3:
+- The preset raises 20 → 55 in Spring 1560 (loyalty 76 → 50, wealth 77 → 51), hires 77 in Summer, and gives after. By Winter 1562, wealth 241 and loyalty 234.
+- OC gives 39 rice first (wealth 99, loyalty 98). The Summer raise takes 34 and 33 points back, and the kept gold hires 99 in Fall. By Winter 1562, wealth 102 and loyalty 100.
+
+OB's speed was the gold given rather than hired: the economy grew while the army waited, and the year-one invasions were the price.
+
+**The three orders, all measured.** For a start in the 45-69 loyalty band:
+- the preset's split: the largest safe raise, the gifts, then the rest;
+- one jump to 55 (#103, from 59): a riot gamble, 180 against 185 of 240;
+- the gifts first, then one riot-free jump (#149): the jump drains 35% of every gift.
+
+The split is the least drain without a riot. Its second step drains only its own Δ% of the gifts between. Yamashiro differs because its loyalty starts under the line, so the riot risk is paid either way and the raise goes first (TAX_UNDER_LINE). Chris's own Yamashiro plan was also tax first, then everything to the peasants.
 
 Scratch: `traces/refill/base141.jsonl`, `s3_141.jsonl` (arms OA, OB), `yamho2.jsonl`, `yamho3.jsonl` (the holdout), `tr13_6011.json` (the trace).
 

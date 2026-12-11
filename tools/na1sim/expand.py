@@ -2004,7 +2004,9 @@ TAX_MIN_STEP = 0                        # #101: the tax rung fires only for a ra
 # 400 at skill 3 (z +4.28), +23 at skill 2 (z +3.26). Promoted with GUARD_PICK. TAX_AFTER_GIFTS (OB against OA): the
 # 2nd fief 0.23 y sooner at skill 2 (z +5.84), wins -20 (z -1.99): year-one invasions 118 -> 132, those at 2 gold or
 # less 24 -> 38 (#115 again: the gifts spend the threat hire's gold). Not promoted. 2: the gold gift goes through
-# #115's gift_reserve (a fief that is not SAFE keeps what its line's shortfall costs to hire).
+# #115's gift_reserve (a fief that is not SAFE keeps what its line's shortfall costs to hire): OC against OA, skill 2
+# -21 (z -1.98), skill 3 -11, the 2nd fief 0.30 y later at skill 3 (z -3.20). Not promoted: the raise drains Delta%
+# of loyalty and wealth (pct_op), so every gift made before it loses 35% to a 20 -> 55 raise (Mikawa s6000).
 TAX_UNDER_LINE = True
 TAX_AFTER_GIFTS = 0
 LADDER_THREAT_FIRST = False             # #87: a threatened fief short of its line hires before the tax rung (Hojo's
