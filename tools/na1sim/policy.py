@@ -302,6 +302,45 @@ TRAIN_SKIP = 2
 # +28 of 1,920 against TRAIN_SKIP 2 alone (z +2.30), +9 of 960 on the holdout seeds 8000-8019 (z +1.32).
 GIFT_PLAN = 1
 GIFTS_LEFT = {2: 3, 3: 2, 0: 1}             # Fall, Winter, Spring: the Gives before the Summer reset
+# Near the cap (#150, Chris on Yamashiro s7006, Spring 1580: *2 gives of 1 rice to grow already capped fiefs! ...
+# these "extra rice" turns might be best to feed morale ... even training would have been better here*). The
+# peasants count as full only at the exact cap, so a fief at 1799 of 1800 spends a turn on a 1-rice Give. In the 22
+# replays of #149's viewer, 325 of 8,664 turns before unification gave to peasants within 10 of the cap (246 of 5 or
+# less), 243 of them at a fief with men and spare rice. NEAR_CAP: within this % of the header the peasants are full
+# (the live economy's Summer branch then gives the rice to the men, as for a capped fief; the Train is not skipped).
+# MORALE_FILL: a full fief with men whose morale is at most 100 x skill (the bribe gate's line, #138; past it morale
+# pays only the difference term) gives rice to the men, the least that passes the line (else all it may), instead of
+# training. 1: the rice over the men (traced on s7006, the striker gave 1,580 of its war rice in Winter 1579);
+# 2: only the rice the next Fall harvest would throw away at the header (clamp_spend's excess, any season).
+NEAR_CAP = 0                                # percent of the header (0: the exact cap)
+MORALE_FILL = 0
+MORALE_FILL_LOG = []                        # (year, season, fief, rice, morale before, after)
+
+
+def full(m, idx):
+    """The peasants are full: a Give buys nothing, or (NEAR_CAP) next to nothing."""
+    f = m.fief(idx)
+    hdr = m.r16(f + M.F_HEADER)
+    return (m.r16(f + M.F_WEALTH) + m.r16(f + M.F_LOYALTY)) // 2 >= hdr - hdr * NEAR_CAP // 100
+
+
+def morale_fill(m, idx):
+    """-> True if a full fief's turn gave its spare rice to its men (MORALE_FILL)."""
+    from . import expand as X
+    f = m.fief(idx)
+    men, rice, mor = m.r16(f + M.F_MEN), m.r16(f + M.F_RICE), m.r16(f + M.F_MORALE)
+    line = 100 * m.skill
+    spare = rice - rice_left(men)
+    if men < 1 or mor > line or spare < 1 or not full(m, idx):
+        return False
+    if MORALE_FILL == 2:                    # the harvest's clamp only: free rice
+        spare = min(spare, rice + X.harvest_forecast(m, idx)[1] - men // 2 - m.r16(f + M.F_HEADER))
+        if spare < 1:
+            return False
+    a = X._guard_least(m, idx, spare, False, line + 1) or spare
+    give_men(m, idx, a)
+    MORALE_FILL_LOG.append((m.r16(M.CURRENT_GAME_YEAR), m.season, idx, a, mor, m.r16(f + M.F_MORALE)))
+    return True
 
 
 def _gift_value(st, gifts, skill):
@@ -372,8 +411,8 @@ def depot_gift(m, idx, enemies, keep):
             return False                    # Train would work, and is worth it
     elif not DEPOT_GROW or enemies and DEPOT_GROW < 2:
         return False
-    if (m.r16(f + M.F_WEALTH) + m.r16(f + M.F_LOYALTY)) // 2 >= m.r16(f + M.F_HEADER):
-        return False                        # Give is refused
+    if full(m, idx):
+        return False                        # Give is refused (NEAR_CAP: buys next to nothing)
     season = getattr(m, "season", 0)
     gold, rice = spendable(m.r16(f + M.F_GOLD)), m.r16(f + M.F_RICE) - rice_left(keep)
     if GIFT_PLAN and season in GIFTS_LEFT:

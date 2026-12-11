@@ -363,7 +363,7 @@ def economy(m, idx):
     if step:
         policy.set_tax(m, idx, tax + step)
         return
-    capped = (m.r16(f + M.F_WEALTH) + loyalty) // 2 >= m.r16(f + M.F_HEADER)
+    capped = policy.full(m, idx)                        # #150: NEAR_CAP counts the last 1% as full
     if season == 1:
         keep = men if guard == 1 or policy.hunted_by(m, idx) else 0
         # Mode 4 (Chris, 2026-11-12): turn order. When every neighbour past the share line has moved
@@ -405,6 +405,8 @@ def economy(m, idx):
             return                                          # #133: Spring's share of the planned split
     if (policy.DEPOT_GROW or policy.TRAIN_LEAD or policy.TRAIN_SKIP) and policy.depot_gift(m, idx, enemy_neighbours(m, idx), men):   # a refused Train
         return                                                                          # grows instead
+    if policy.MORALE_FILL and policy.morale_fill(m, idx):                               # #150: full, morale under the gate
+        return
     policy.train(m, idx)
 
 

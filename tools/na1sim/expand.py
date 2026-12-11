@@ -3493,14 +3493,15 @@ def _guard_after(m, idx, amount, gold):
         return m.s16(m.fief(idx) + M.F_MORALE)
 
 
-def _guard_least(m, idx, spare, gold):
-    """The least Give (1..spare) that reaches MORALE_GUARD (the gain rises with the amount), else None."""
-    if _guard_after(m, idx, spare, gold) < MORALE_GUARD:
+def _guard_least(m, idx, spare, gold, target=None):
+    """The least Give (1..spare) that reaches `target` (MORALE_GUARD; the gain rises with the amount), else None."""
+    target = MORALE_GUARD if target is None else target
+    if _guard_after(m, idx, spare, gold) < target:
         return None
     lo, hi = 1, spare
     while lo < hi:
         mid = (lo + hi) // 2
-        if _guard_after(m, idx, mid, gold) >= MORALE_GUARD:
+        if _guard_after(m, idx, mid, gold) >= target:
             hi = mid
         else:
             lo = mid + 1
