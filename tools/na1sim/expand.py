@@ -1990,6 +1990,23 @@ TAX_MIN_STEP = 0                        # #101: the tax rung fires only for a ra
                                         # cap): at loyalty just under the cliff a 2-point raise drains 0 (the percentage
                                         # rounds down), so the rung crept 44 -> 55 two points a turn, six turns, while the
                                         # fief was COMING and a man short of its line (Asai 10/3019)
+# #148 (Chris, from Yamashiro s7006). TAX_UNDER_LINE: a one-fief start whose loyalty is already under the riot line
+# (45) and whose morale is over the revolt line raises the tax to the cap in Spring or Summer, so the first harvest is
+# taxed: the riot risk is being paid already, and a revolt is the one that kills (Noto and Yamashiro must risk
+# something; the tax rung refuses every raise while loyalty is under 45). TAX_AFTER_GIFTS (*it should only apply after
+# we have done all of the peasant gifts we can: give, tax, give, tax is silly*): from Fall to Spring (the gifts that
+# pay at the next harvest) a fief under the tax cap gives the peasants everything spendable (the gold over the
+# reserve, else the rice over the army's feed, men/2 + 1) before the tax rung; Summer, or nothing left to give, and
+# the rung raises as before. The threat and secure hires still come first.
+# Raced (#149, every start, against #144): TAX_UNDER_LINE fires only on Yamashiro (the one start under the riot line:
+# the player's opening stats are fixed by the scenario). With GUARD_PICK (OA): Yamashiro +19 of 160 at skill 3
+# (z +2.59), +15 at skill 2 (z +2.87), the other 11 starts -3 and -2; holdout (Yamashiro, boards 8000-8099) +54 of
+# 400 at skill 3 (z +4.28), +23 at skill 2 (z +3.26). Promoted with GUARD_PICK. TAX_AFTER_GIFTS (OB against OA): the
+# 2nd fief 0.23 y sooner at skill 2 (z +5.84), wins -20 (z -1.99): year-one invasions 118 -> 132, those at 2 gold or
+# less 24 -> 38 (#115 again: the gifts spend the threat hire's gold). Not promoted. 2: the gold gift goes through
+# #115's gift_reserve (a fief that is not SAFE keeps what its line's shortfall costs to hire).
+TAX_UNDER_LINE = True
+TAX_AFTER_GIFTS = 0
 LADDER_THREAT_FIRST = False             # #87: a threatened fief short of its line hires before the tax rung (Hojo's
                                         # turn 1: COMING, 70 men against a line of 86, 53 gold; the ladder raised the
                                         # tax, and two attacks came that season)
@@ -2021,6 +2038,22 @@ def ladder(m, idx):
         if room >= 1 and (morale >= cliff or not men) and policy._hire_up_to(m, idx, men + min(want, room)):
             HIRES.append((m.r16(M.CURRENT_GAME_YEAR), m.season, idx, "secure-first"))
             LADDER_LOG.append((m.r16(M.CURRENT_GAME_YEAR), m.season, idx, "secure"))
+            return True
+    if (TAX_UNDER_LINE and tax < cap and m.season in (0, 1) and loyalty < cliff - 1 and (not men or morale >= cliff - 1)
+            and len(owned(m, m.fief_owner(idx))) == 1):
+        policy.set_tax(m, idx, cap)
+        LADDER_LOG.append((m.r16(M.CURRENT_GAME_YEAR), m.season, idx, "tax-under"))
+        return True
+    if TAX_AFTER_GIFTS and tax < cap and m.season in (2, 3, 0) and (wealth + loyalty) // 2 < m.r16(f + M.F_HEADER):
+        spare_gold, spare_rice = policy.spendable(gold), rice - men // 2 - 1
+        if TAX_AFTER_GIFTS == 2:
+            spare_gold = gift_reserve(m, idx, spare_gold)
+        if spare_gold >= 1 or spare_rice >= 1:
+            if spare_gold >= 1:
+                policy.give_peasants(m, idx, spare_gold, gold=True)
+            else:
+                policy.give_peasants(m, idx, spare_rice)
+            LADDER_LOG.append((m.r16(M.CURRENT_GAME_YEAR), m.season, idx, "gift-first"))
             return True
     step = next((s for s in range(cap - tax, 0, -1)
                  if loyalty - policy.P.pct_op(loyalty, s) >= cliff - 1), 0)
@@ -3441,6 +3474,35 @@ def empire_rescue(m, idx):
 MORALE_GUARD = 0                        # 0: off; else the morale a capital is kept at
 GUARD_GIVE = 300
 GUARD_LOG = []
+# GUARD_PICK (#148, Chris on Yamashiro s7006: *a small rice give in Spring that does little when the gold give solves
+# the problem instantly*): the guard gave the rice over its men first, any amount (there 5 rice, +2 morale, the turn
+# spent), and gold only with no such rice. Instead each Give is priced (develop_morale on a held copy): the rice
+# over the men if it reaches the guard, else the gold over 20 if it does, each sized to just reach it; if neither
+# reaches, the larger gain. The reserves (the men's rice, 20 gold) are as before. Alone it cost on draw 0 (the freed
+# Summer turn went to a gift paying in 1562); promoted with TAX_UNDER_LINE (#149, which see).
+GUARD_PICK = True
+
+
+def _guard_after(m, idx, amount, gold):
+    """The morale after giving `amount` to the men, on a held copy."""
+    from . import policy
+    with forecast.held(m):
+        policy.give_men(m, idx, amount, gold=gold)
+        return m.s16(m.fief(idx) + M.F_MORALE)
+
+
+def _guard_least(m, idx, spare, gold):
+    """The least Give (1..spare) that reaches MORALE_GUARD (the gain rises with the amount), else None."""
+    if _guard_after(m, idx, spare, gold) < MORALE_GUARD:
+        return None
+    lo, hi = 1, spare
+    while lo < hi:
+        mid = (lo + hi) // 2
+        if _guard_after(m, idx, mid, gold) >= MORALE_GUARD:
+            hi = mid
+        else:
+            lo = mid + 1
+    return lo
 
 
 def morale_guard(m, idx):
@@ -3452,7 +3514,15 @@ def morale_guard(m, idx):
     if men <= 2 or mor >= MORALE_GUARD:
         return False
     rice, gold = m.r16(f + M.F_RICE) - men, m.r16(f + M.F_GOLD) - 20
-    if rice >= 1:
+    if GUARD_PICK:
+        opts = [(a, g) for a, g in ((min(rice, GUARD_GIVE), False), (min(gold, GUARD_GIVE), True)) if a >= 1]
+        if not opts:
+            return False
+        pick = next(((k, g) for a, g in opts for k in [_guard_least(m, idx, a, g)] if k is not None), None)
+        if pick is None:
+            pick = max(opts, key=lambda o: _guard_after(m, idx, *o))
+        policy.give_men(m, idx, pick[0], gold=pick[1])
+    elif rice >= 1:
         policy.give_men(m, idx, min(rice, GUARD_GIVE))
     elif gold >= 1:
         policy.give_men(m, idx, min(gold, GUARD_GIVE), gold=True)

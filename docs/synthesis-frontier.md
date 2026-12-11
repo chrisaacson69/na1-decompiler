@@ -91,6 +91,48 @@ Scenario-start values in `17Diamyo.txt`; the strongest assassins by the entry-#1
 
 ## Ledger (newest first)
 
+### #149 — The opening's rules on every start: one Give for morale and the early tax win Yamashiro; gifts before the tax spend the hire (Chris, 2026-12-11)
+
+Chris: *let's race them and see what pops up ... it is likely it won't affect all of the starts as Yamashiro was special.*
+
+#148's three rules, as switches in `expand.py`:
+- `GUARD_PICK`: the morale guard prices each Give on a held copy and makes the one that reaches the guard (50), sized to just reach it: the rice over the men's count if it does, else the gold over 20; if neither does, the larger gain.
+- `TAX_UNDER_LINE`: a one-fief start with loyalty under 45 (riot-eligible) and morale at 45 or more (no revolt) raises the tax to the cap in Spring or Summer.
+- `TAX_AFTER_GIFTS`: from Fall to Spring, a fief under the tax cap whose (wealth + loyalty)/2 is under its header gives the peasants everything spendable before the tax rung (the gold over the reserve, else the rice over the army's feed).
+
+They raced on the full bench (12 starts × 40 boards × 4 dice, 1,920 games an arm at each skill) against the preset (#144, CY):
+- OA = GUARD_PICK + TAX_UNDER_LINE. On draw 0, GUARD_PICK alone scored 218 against the preset's 298: the Summer turn it frees went to a gift that pays in 1562. With the tax it scored 443.
+- OB = OA + TAX_AFTER_GIFTS.
+
+| arm | skill | won vs preset (z) | Yamashiro (of 160) | the other 11 starts | second fief sooner (z) |
+|---|---|---|---|---|---|
+| OA | 3 | +16 (+0.83) | **+19 (+2.59)** | −3 | +0.11 y (+1.49) |
+| OA | 2 | +13 (+1.64) | **+15 (+2.87)** | −2 | +0.04 y (+1.56) |
+| OB | 3 | +13 (+0.55) | +21 (+2.35) | −8 | +0.31 y (+2.85) |
+| OB | 2 | −7 (−0.60) | +12 (+2.25) | −19 | +0.28 y (+6.38) |
+
+- **Yamashiro is the start the rules are for.** The player's opening stats are fixed by the scenario: the same on every seed and at both skills (checked on ten). Yamashiro alone starts under both lines, at loyalty 38 and morale 36; the next lowest are Omi's loyalty of 58 and Echizen's morale of 56. So TAX_UNDER_LINE fires nowhere else, and elsewhere GUARD_PICK fires only on a capital whose morale later falls under 50. The other 11 starts net −3 and −2, which is nothing.
+- **What OA fixes on Yamashiro.**
+  - Skill 2: 1560 invasions 9 → 2, later ones 9 → 3, revolts 5 → 2. The seven 1560 losses the preset took and OA did not all came in Summer, with the 63 gold untouched and 17-33 of the 52 men left.
+  - Traced (seed 6011): the preset's 5-rice Give leaves morale at 38. A Spring revolt's rebel battle takes 31 men, and Yamato's 48 take the fief. OA's gold Give lifts morale to 50 on turn 1, and the revolt never rolls.
+  - Skill 3: later invasions 33 → 10, revolts 9 → 5.
+- **Gifts before the tax reach the second fief sooner and win less.**
+  - OB against OA: the second fief comes 0.23 y sooner at skill 2 (z +5.84) and 0.19 y at skill 3 (z +2.09), and unification 0.32 y sooner at skill 2 (z −2.89). The exchange rate (#142) predicts +11 and +9 games; observed −20 (z −1.99) and −3.
+  - The cost is the year-one invasions. At skill 2 they rise 118 → 132, and those with 2 gold or less at the attack rise 24 → 38, the whole difference. They fall on Echizen, Hida, Suruga and Mikawa. At skill 3 the empty-treasury ones rise 57 → 78 within a total that hardly moves.
+  - The gifts spend the gold the next season's threat hire needs. This is #115's finding again: 35 of 54 fallen COMING fiefs had given away the gold to hire to their line.
+- **Holdout** (Yamashiro alone, boards 8000-8099, 400 games an arm at each skill, against the preset):
+
+| skill | preset won | OA won | difference (se, z) | second fief sooner (z) | invaded later | revolts |
+|---|---|---|---|---|---|---|
+| 3 | 137 (34%) | **191 (48%)** | **+54 (12.6, +4.28)** | 2.66 y (+7.54) | 63 → 42 | 32 → 24 |
+| 2 | 323 (81%) | **346 (87%)** | **+23 (7.0, +3.26)** | 1.20 y (+10.47); unified 1.93 y sooner (z −6.06) | 27 → 13 | 25 → 16 |
+
+  The win gain is twice what the exchange rate predicts from the second fief (+27 and +12): the revolts and invasions it avoids are lives, not years.
+
+**Promoted:** GUARD_PICK and TAX_UNDER_LINE (module defaults). The preset with them is OA: 48 of 48 games played with the new defaults reproduce OA's rows, which are now the base on both benches. TAX_AFTER_GIFTS is not promoted; at 2 its gold gift goes through #115's `gift_reserve` (a fief that is not SAFE keeps what its line's shortfall costs to hire, at least one hire's minimum). That is racing against OA as OC.
+
+Scratch: `traces/refill/base141.jsonl`, `s3_141.jsonl` (arms OA, OB), `yamho2.jsonl`, `yamho3.jsonl` (the holdout), `tr13_6011.json` (the trace).
+
 ### #148 — The opening's order: morale in one Give, the tax before the first harvest, then the peasants (Chris, 2026-12-10)
 
 Chris, from the viewer's Yamashiro s7006 (skill 3): *a small rice give in Spring that does little when the gold give solves the problem instantly ... could we have gotten loyalty up higher first and done it in one shot? Can we run these first 7 turns on this seed with a runner that chooses all the combinations?* Then: *a riot set you back a year+, but a revolt always killed ... Noto and Yamashiro are special cases in that you have to risk something, so might as well make the best bets; otherwise the tax split rule isn't bad, but it should only apply after we have done all of the peasant gifts we can: give, tax, give, tax is silly.*
