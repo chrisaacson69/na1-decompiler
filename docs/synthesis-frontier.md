@@ -91,6 +91,82 @@ Scenario-start values in `17Diamyo.txt`; the strongest assassins by the entry-#1
 
 ## Ledger (newest first)
 
+### #148 — The opening's order: morale in one Give, the tax before the first harvest, then the peasants (Chris, 2026-12-10)
+
+Chris, from the viewer's Yamashiro s7006 (skill 3): *a small rice give in Spring that does little when the gold give solves the problem instantly ... could we have gotten loyalty up higher first and done it in one shot? Can we run these first 7 turns on this seed with a runner that chooses all the combinations?* Then: *a riot set you back a year+, but a revolt always killed ... Noto and Yamashiro are special cases in that you have to risk something, so might as well make the best bets; otherwise the tax split rule isn't bad, but it should only apply after we have done all of the peasant gifts we can: give, tax, give, tax is silly.*
+
+**What the preset does.** The board starts at morale 36, loyalty 38, tax 20, 63 gold, 57 rice, 52 men. Turn by turn:
+
+| Turn | Move | Rule |
+|---|---|---|
+| Spring 1560 | 5 rice to men (+2) | the morale guard (#85) gives the rice above the men's count first, gold only when there is none |
+| Summer 1560 | 43 gold to men (morale 52) | the morale guard |
+| Fall 1560 | 22 gold to peasants | the ladder's gift rung |
+| Winter 1560 | tax 20 → 39 | the ladder's tax rung, which sits ahead of its gift rungs |
+| Spring 1561 | 16 rice to peasants | the gift rung |
+| Summer 1561 | tax 39 → 55 | the tax rung |
+
+So the 1560 harvest is taxed at 20 (it nets 2 gold and −9 rice). The tax rung takes the largest raise that keeps loyalty at 45 (#103) and refuses every raise while loyalty is under it.
+
+**`na1sim.opening`** plays the preset with a scripted opening (`long_game --opening`, `policy.plan_policy`). It stops at the fief's seventh turn, our Fall 1561 (after that harvest), and scores:
+- **value** = gold + rice × price + `expand.harvest_value` (the next harvest at that state);
+- riots, rebel battles and the cause of any loss before the stop (a lost game scores 0).
+
+Every plan plays the same 20 dice on the same board. The search is `hatakeyama`'s: every pair of moves for the first two turns, then the best 12 extended a move at a time to six. The menu has 17 moves: gold or rice to men or peasants (all, half, or rice keeping the army's feed); tax 55 or 40; the safe tax step; and sized Gives (just enough for morale 50, or for a riot-free raise to 55). 1,105 plans, 22,000 games, 50 minutes.
+
+**What it found** (value over 20 draws):
+
+| Opening | value | vs preset (se) | lost | riots / game |
+|---|---|---|---|---|
+| preset | 368 | — | 0 | 0 |
+| all rice to men / tax 55 / then preset | 532 | +164 (8) | 0 | 0.05 |
+| gold to men for morale 50 / tax 55 / then preset | 513 | +146 (13) | 0 | 0.05 |
+| 45 gold to peasants (loyalty 68) / one riot-free jump to 55 / then preset | 390 | +22 (49) | **5** (3 revolts, 2 invasions) | 0 |
+| gold to men for 50 / rice to peasants keeping the feed / then preset | 390 | +23 (9) | 0 | 0 |
+| gold to men for 50 / all rice to peasants | 0 | — | **all** (the army starves at the 20% harvest; invaded with no rice) | — |
+| **search best:** all rice to men / tax 55 / gold to peasants to loyalty 45 / all rice to peasants (Winter) / preset | **562** | +194 | 0 | 0.05 |
+| Chris's: gold to men for 50 / tax 55 / all gold to peasants / rice a third each Winter, Spring, Summer (the feed kept) | 557 | +190 (18) | 1 | 0.05 |
+
+- **The revolt kills and the riot does not.** Every tax jump made after morale was fixed saw 1 riot in 20 games and lost none. Loyalty sits at 26 for about a season; the Fall gifts bring it to 90-100 by 1561. Loyalty first leaves morale at 36 for three seasons and loses 5 of 20.
+- **Morale with the rice, keeping the gold.** It works because the tax jump makes the 55% harvest cover the upkeep (without the jump, the same Give starves the army). So the morale guard's preference for rice was not the mistake. Its reserve of rice equal to the men's count was: it gave the 5 rice above it.
+- **Keep some gold in Fall.** Chris's plan gives all of it to the peasants and loses draw 10, where a Winter attack costs every version about 25 men. The preset and the search's plan hired with the Fall gold; Chris's had 29 men left when Omi came with 73. Chris: *this all assumes I won the setup coin flips not to get invaded*: the planner has no reset, so the gifts must yield to the threat hire.
+- **The harvest pays on marks** (#54, ROM-checked): the lower of the Summer snapshot and the Fall value. A Spring gift pays this Fall, a Summer gift next Fall, and a raise's drain before the harvest lowers it. So the preset's give-tax-give-tax keeps its Spring gift out of the Winter raise's drain. All the gifts then one raise drains everything once and saves a turn.
+- **The tax's discrete math.** `pct_op` floors, so a raise under 10 points costs `⌊Δ·⌊loyalty/10⌋/10⌋`. At 45-49, two points are free (Chris's *53 → 55 for free*). The rung's 5-point minimum (#101) exempts a raise that reaches the cap.
+
+**Over full games** (200 dice on this board, paired by dice; the race report's clustered errors are 0 with one board, so these are paired over dice):
+
+| opening | won | vs preset (se, z) | unified, both won | second fief (year index) | invaded 1560 / later | old age |
+|---|---|---|---|---|---|---|
+| preset (P) | 125 (62.5%) | — | — | 15.4 | 6 / 21 | 28 |
+| search best (S) | **140 (70.0%)** | +7.5 pts (4.2, +1.79) | **−3.38 y** (0.72) | **11.8** | **15** / 5 | 23 |
+| Chris's, feed kept (C) | 136 (68.0%) | +5.5 (3.8, +1.44) | −3.95 y (0.75) | 10.9 | 13 / 14 | 20 |
+| two moves, rice to men / tax (T) | 132 (66.0%) | +3.5 (4.2, +0.84) | −2.44 y (0.83) | 13.2 | 10 / 10 | 30 |
+
+- **Years sooner everywhere.** The second fief comes 3.5-4.4 years sooner (z +8.7 and +11.8) and unification 3.4-4.0.
+- **The win gain is less than the second fief predicts.** The exchange rate (+2.54 points a year, #142) predicts +18 and +22; observed +15 and +11. Two more arms:
+
+| opening | won | vs R (se, z) | unified, both won | second fief | invaded 1560 / later | old age |
+|---|---|---|---|---|---|---|
+| R: the preset's own first two moves, scripted (5 rice, 43 gold to the men) | 125 | — | — | — | 11 / 19 | 25 |
+| G: gold to men for 50 / tax 55 / gold to peasants to loyalty 45 / all rice to peasants | 140 | +7.5 (4.0, +1.87) | −3.37 y (0.82) | −3.94 y | 13 / 11 | 17 |
+| **H: gold to men for 50 / tax 55 / rice to peasants keeping the feed / half the rice to men** | **142** | **+8.5 (3.9, +2.16)** | −3.24 y (0.69) | −3.59 y | 13 / 8 | 19 |
+
+- **The 1560 invasions are mostly not the openings.** Every scripted arm lost the same extra 1560 draws, mostly to Settsu with 84 men, whatever its first move. The first reading (the rice or the gold each opening strips) was wrong. A scripted copy of the preset's own first two moves (R) is the baseline on the scripted path:
+  - it matches the preset game for game in 186 of 200 draws (wins 125 and 125; unified +0.03 years, se 0.04);
+  - the 14 that differ hold 5 of the extra 1560 invasions (11 against 6).
+
+  So scripting a turn moves a few games, through the preset's own turn (its random draws or a draw-specific move the script does not copy). Against R the openings add 2-4 1560 invasions, which is noise, and their gains are the same as against the preset. Comparisons of scripted play should be made against R.
+- **Unavoidable losses.** Four 1560 invasions in every arm come before our first move (morale still 36), and so do 13 Spring-1560 revolts on the same dice in every arm.
+- **Morale first pays.** The preset loses 4 more to revolts in Summer and Fall 1560, while its morale waits for the Summer Give. The openings lose 0-1.
+- **On this board,** the opening is worth 7-9 points of wins and over three years of unification. The full sequence beats the two-move start (T: +3.5, −2.8 years), so year two's gifts carry half of it.
+
+Next: the rules, raced as switches on every start.
+1. The morale guard gives what reaches the guard in one Give.
+2. When loyalty is already under the riot line, the tax goes to 55 before the first harvest.
+3. The tax rung yields to the gifts from Fall to Spring (Chris: *give, tax, give, tax is silly*): everything spendable to the peasants, then one raise as far as is safe. The threat hire still comes first.
+
+Scratch: `traces/refill/open13_7006.jsonl` (the search), `open13_chris.jsonl` (Chris's plans), `open13_race.jsonl`.
+
 ### #147 — One game viewer, replayed on demand from the race rows (Chris, 2026-12-10)
 
 Chris: *make the stepper and the timeline more adaptable so we can hook them directly into results and keep them in sync ... though this may be rough if we are not capturing enough in our output. They already take up almost 1 GB in testing, so we will have to make choices.* His choices:

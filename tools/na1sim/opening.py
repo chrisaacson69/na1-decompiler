@@ -118,14 +118,19 @@ def _register():
     from . import hatakeyama, policy        # noqa: F401  (hatakeyama registers the halves and tax40)
     policy.OPENING_ACTIONS.update({
         "rice>peasants-feed": _feed, "tax-safe": _tax_safe,
+        "rice>peasants/3": hatakeyama._part(policy.give_peasants, False, 33),    # Chris: a third each, W / Sp / Su
         "men>50-gold": _sized(True, True, 50), "men>50-rice": _sized(True, False, 50),
-        "peasants>55ok-gold": _sized(False, True, 45), "peasants>55ok-rice": _sized(False, False, 45)})
+        "peasants>55ok-gold": _sized(False, True, 45), "peasants>55ok-rice": _sized(False, False, 45),
+        # the preset's own first two moves on Yamashiro s7006, scripted: a scripted turn skips the random draws the
+        # preset's turn makes, so the rest of the game is re-rolled; this is the baseline on the scripted stream
+        "rice>men5": lambda m, idx: policy.give_men(m, idx, 5),
+        "gold>men43": lambda m, idx: policy.give_men(m, idx, 43, gold=True)})
 
 
 def _state(m, idx):
     from . import memmap as M, expand as X
     f = m.fief(idx)
-    return dict(y=m.r16(M.CURRENT_GAME_YEAR), s=m.season, men=m.r16(f + M.F_MEN), morale=m.r16(f + M.F_MORALE),
+    return dict(year=m.r16(M.CURRENT_GAME_YEAR), season=m.season, men=m.r16(f + M.F_MEN), morale=m.r16(f + M.F_MORALE),
                 gold=m.r16(f + M.F_GOLD), rice=m.r16(f + M.F_RICE), wealth=m.r16(f + M.F_WEALTH),
                 loyalty=m.r16(f + M.F_LOYALTY), tax=m.r8(M.FIEF_TAX_RATE + idx),
                 charisma=m.r8(m.fief_daimyo(idx) + M.D_CHARISMA))
@@ -153,7 +158,7 @@ def _hook(fief, depth):
                     hv = X.harvest_value(m, idx)
                     _CAP["end"] = dict(s, price=p, harvest=hv, value=round(s["gold"] + s["rice"] * p + hv, 1))
                     raise Stop
-                _CAP.setdefault("turns", []).append([s[k] for k in ("y", "s", "tax", "gold", "rice", "morale",
+                _CAP.setdefault("turns", []).append([s[k] for k in ("year", "season", "tax", "gold", "rice", "morale",
                                                                     "wealth", "loyalty", "men")])
                 n[0] += 1
             inner(m, idx, rng)

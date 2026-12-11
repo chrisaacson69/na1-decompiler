@@ -263,7 +263,8 @@ def one(job):
         opening = OPENINGS.get(fief)
     plan = ("auto",)
     if opening and opening != "none":
-        from . import hatakeyama                          # registers the opening steps (OPENING_ACTIONS)
+        from . import hatakeyama, opening as steps        # register the opening steps (OPENING_ACTIONS): the halves,
+        steps._register()                                 # the sized Gives and the safe tax step (na1sim.opening)
         plan = tuple(opening.split(",")) if isinstance(opening, str) else tuple(opening)
     rec = Dz.play(fief, seed, years, plan, tail=pol, skill=skill)
     tally = dict(conq=[list(c) for c in X.CONQ], losses=losses, combine=[list(c) for c in X.COMBINE_LOG],
