@@ -188,8 +188,11 @@ def main():
         f, s, d = map(int, g.split(":"))
         jobs.append(job(f, s, d, _skill(a.flags), a.flags))
     for c in json.load(open(a.cases)) if a.cases else []:
-        sk = c.get("skill", 2)
-        jobs.append(job(c["fief"], c["seed"], 0, sk, BASE + (f" --skill {sk}" if sk != 2 else ""), c))
+        f, s, sk = int(c["fief"]), int(c["seed"]), int(c.get("skill", 2))
+        if c.get("flags"):                      # a case under other flags (an older player): played as given, no row
+            jobs.append(((f, s, 0, c["flags"], a.pricing, None), c.get("arm", "game"), c))
+        else:
+            jobs.append(job(f, s, 0, sk, BASE + (f" --skill {sk}" if sk != 2 else ""), c))
     seen, uniq = set(), []
     for j in jobs:                              # a case drawn twice (a pick and a case) is one game; the case's label wins
         k = j[0][:5]

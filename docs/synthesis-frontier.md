@@ -153,7 +153,9 @@ OB's speed was the gold given rather than hired: the economy grew while the army
 
 The split is the least drain without a riot. Its second step drains only its own Δ% of the gifts between. Yamashiro differs because its loyalty starts under the line, so the riot risk is paid either way and the raise goes first (TAX_UNDER_LINE). Chris's own Yamashiro plan was also tax first, then everything to the peasants.
 
-Scratch: `traces/refill/base141.jsonl`, `s3_141.jsonl` (arms OA, OB), `yamho2.jsonl`, `yamho3.jsonl` (the holdout), `tr13_6011.json` (the trace).
+**The viewer** (NA1 Game Viewer, republished) now holds the #149 preset's games: 22 picks (won 4, old age 4, invaded 3 at each skill), all replaying their race rows. It also has Yamashiro s7006 at skill 3 under both openings (#144: unified 1603, second fief 1573; #149: 1592 and 1569) and #145's other five cases under the #144 player. Those six replay their CY rows year for year, under `@expand.GUARD_PICK=0 @expand.TAX_UNDER_LINE=0` (a case's own `flags`, new in `replay --cases`).
+
+Scratch: `traces/refill/base141.jsonl`, `s3_141.jsonl` (arms OA, OB, OC), `viewer149_cases.json`, `yamho2.jsonl`, `yamho3.jsonl` (the holdout), `tr13_6011.json` (the trace).
 
 ### #148 — The opening's order: morale in one Give, the tax before the first harvest, then the peasants (Chris, 2026-12-10)
 
