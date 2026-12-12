@@ -91,6 +91,45 @@ Scenario-start values in `17Diamyo.txt`; the strongest assassins by the entry-#1
 
 ## Ledger (newest first)
 
+### #150 — A full fief's spare rice: the last 1% of growth is not free; rice to the men on top of it wins time (Chris, 2026-12-11)
+
+Chris, on Yamashiro s7006 (skill 3), Spring 1580: *2 gives of 1 rice to grow already capped fiefs! ... these "extra rice" turns might be best to feed morale ... even training would have been better here!* And, before the race: *I dont expect this to test too well ... probably only has like a 3% to 5% MIRR.*
+
+Two switches in `policy.py`:
+- `NEAR_CAP` (percent of the header): `full()` counts a fief as full when (wealth + loyalty)/2 is within that percent of its header. It replaces the exact-cap test in three places: `depot_gift`'s refused Give, reaction's Summer split (the rice goes to the men if full, else to the peasants), and reaction's Spring gold gift (skipped if full). So NC = 1 stops the 1-rice Gives, and also those fiefs' last gold and rice gifts.
+- `MORALE_FILL`: a full fief with men, morale at or under 100 × skill and rice over its feed gives the spare rice to its men, just enough to pass the line (`_guard_least`), else all of it. It runs as the last turn before Train. At 2 it gives only the rice the coming harvest would clamp away at the header.
+
+Raced on the full bench (1,920 games an arm at each skill) against OA (#149). NC = NEAR_CAP 1; N1 and N2 = NC plus MORALE_FILL 1 and 2. A positive year is later:
+
+| arm | skill | won vs OA (z) | unified, years (z) | second fief |
+|---|---|---|---|---|
+| NC | 3 | −20 (−1.14) | +0.05 (+0.27) | same (z −1.06) |
+| NC | 2 | −7 (−1.46) | **+0.26 (+4.34)** | same |
+| N1 | 3 | +13 (+0.71) | **−0.48 (−2.31)** | same |
+| N1 | 2 | −3 (−0.69) | +0.05 (+0.83) | same |
+| N2 | 3 | −7 (−0.39) | −0.44 (−2.00) | same |
+| N2 | 2 | −3 (−0.65) | +0.07 (+1.17) | same |
+
+The fill's own effect, against NC (the same cap):
+- N1: skill 3 +33 won (z +1.94), unified 0.60 y sooner (z −3.04); skill 2 +4 (z +0.82), 0.20 y sooner (z −3.46).
+- N2: skill 3 +13 (z +0.77), 0.71 y sooner (z −3.47); skill 2 +4 (z +0.85), 0.19 y sooner (z −3.48).
+
+Readings:
+- **The last 1% is not free.** Treating a fief within 1% of its header as full costs 0.26 y at skill 2. Not traced: NC moves three branches, not just the 1-rice Give, and which of them costs the time is untested.
+- **Rice to the men pays where the fief is full.** On the same cap the fill brings unification 0.2-0.7 y sooner at both skills. That is Chris's prediction: a few more men at the next conquest. The skill-3 win gain is at the edge of noise.
+- **None of it touches the second fief.** Full fiefs come after the opening.
+- **Not promoted.** N1 against OA nets the two effects. The clean arm is the fill at the exact cap (MORALE_FILL 1, NEAR_CAP 0), raced in #151.
+
+**Chris's question: would more morale have held Yamashiro s7006's 1587 regression?** Not by itself. The chain:
+- the first wave lost a fight priced at 0.69, and a lost attack's survivors, rice and gold garrison the defender ($E03C);
+- the second wave, pledged with the first, attacked with no re-check, by design (#80);
+- the interior fiefs had been emptied to feed the striker;
+- the fed target, Musashi, then held 610 men next to Echigo's 345.
+
+The wave plan prices every man a lost attack costs, but not what the fed target can do next. That loss branch is where to look if regressions are worth chasing.
+
+Scratch: arms NC, N1, N2 in `traces/refill/s3_141.jsonl` and `base141.jsonl`; logs `nc3_*.log`, `nc2_*.log`.
+
 ### #149 — The opening's rules on every start: one Give for morale and the early tax win Yamashiro; gifts before the tax spend the hire (Chris, 2026-12-11)
 
 Chris: *let's race them and see what pops up ... it is likely it won't affect all of the starts as Yamashiro was special.*

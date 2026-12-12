@@ -2530,6 +2530,12 @@ def ai_bill(m, me):
 # short; it attacks on the first War season it holds the line without having spent that turn.
 MIRR_TURNS = False
 HIRE_MOVE = False
+# #151 (Chris, 2026-12-11): the one-step depot. A donor under MORALE_FLOOR keeps its gold for morale, but an
+# empty depot's morale reads 0, so the depot next to the striker never hired (158 of 718 striker-short
+# seasons in the #149 viewer games had one holding 120+ gold). With no men there is nothing to revolt,
+# and recruits enter at morale 52-55 whatever the fief read. HIRE_EMPTY lets an empty donor hire.
+# Two steps out it still sends (Chris's 1-vs-2 fief depot rule).
+HIRE_EMPTY = False
 
 
 def strike_season(m, owner, S, line):
@@ -3303,7 +3309,7 @@ def _hire_for_striker(m, idx, e, men, keep):
     f = m.fief(idx)
     d = next((d for d in e["lines"] if d["kind"] == "attack" and d["men"] > 0
               and d["fief"] in m.neighbor_rows.get(idx, []) and d["fief"] != idx), None)
-    if not d or men - keep >= MARCH_MIN or m.r16(f + M.F_MORALE) < MORALE_FLOOR:
+    if not d or men - keep >= MARCH_MIN or m.r16(f + M.F_MORALE) < MORALE_FLOOR and not (HIRE_EMPTY and not men):
         return False
     gold = m.r16(f + M.F_GOLD) - 20
     rate = (m.r16(M.GOLD_MEN_HIRE_RATE) or 50) / 10
