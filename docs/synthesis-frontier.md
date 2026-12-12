@@ -91,6 +91,31 @@ Scenario-start values in `17Diamyo.txt`; the strongest assassins by the entry-#1
 
 ## Ledger (newest first)
 
+### #151 — The empty depot next to the striker hires; rice to the men at the exact cap is null (Chris, 2026-12-11)
+
+Chris: *depot hires might help slow or prevent regressions like this especially if they are 1 fief away, but they are probably better served to wait and send later if farther away.. this is the 1 vs 2 fief depot rule again.*
+
+- **The rule was already there.** With `HIRE_MOVE` (on in the preset), `_hire_for_striker` has an adjacent SAFE donor hire the striker's shortfall and Move the men the season after. It refused any donor under `MORALE_FLOOR` (55), whose gold raises morale instead. An empty fief's morale reads 0, so an empty depot never hired. `clamp_spend` exempts empty fiefs from the same test (`or not men`); this rule did not.
+- **How often** (the 22 #149 viewer games, OA): of 718 striker-short seasons, 158 had an empty adjacent depot holding 120+ gold, 218 depot turns and 287,411 gold in all. Their turns: send 88 (many refused), refused or idle 80, and hire 15, move 16, give 19 by other rules.
+- **`HIRE_EMPTY`**: a donor with no men passes the morale test. Recruits enter at morale 52-55 whatever the fief read (§7 of the formulas), and an empty fief has no one to revolt. Two steps out the depot still sends.
+
+Raced against OA, on the bench (1,920 games an arm at each skill) and on the holdout (seeds 8000-8019, 960 games; the skill-3 holdout `ho3_151.jsonl` is new). M1 is #150's fill at the exact cap (MORALE_FILL 1, NEAR_CAP 0). A negative year is sooner:
+
+| arm | skill | bench won (z) | bench unified, y (z) | holdout won (z) | holdout unified, y (z) |
+|---|---|---|---|---|---|
+| HE | 2 | +2 (+0.53) | **−0.20 (−3.45)** | +5 (+1.68) | **−0.35 (−4.92)** |
+| HE | 3 | +4 (+0.28) | −0.23 (−1.51) | +15 (+1.60) | 0.00 (0.00) |
+| M1 | 2 | −4 (−1.16) | −0.01 (−0.28) | | |
+| M1 | 3 | +4 (+0.30) | +0.03 (+0.29) | | |
+
+- **HE.** It changes the course of 1,674 of 1,920 games at skill 2 and 1,318 at skill 3, and the second fief in none (depots come later). Wins are up or flat and unification sooner or flat in all four slices. On the skill-2 holdout every start comes sooner. Old-age losses fall 15 → 11 there and 346 → 329 on the skill-3 holdout. Invasions and revolts do not rise.
+- **M1 is null.** It changes 204 games at skill 2 and 818 at 3. #150's fill gain came on the fiefs NC newly counted as full, where it won back part of what NC cost. Chris: *the morale boost wins more, and probably quicker, but there isn't enough of an impact to see gains. also, it is usually a thing that happens when the game is already won.*
+- **This is not the logistics plan.** The hire fires whenever the striker is short, with no timing. Chris: *I still don't think we have logistics right as it requires timing and planning. but having more men both opens up more options and protects against disaster.* The timed hire and Sends stay open.
+
+**Promoted:** `HIRE_EMPTY = True` (module default; it acts through the preset's `HIRE_MOVE`). The default reproduces HE's rows 48 of 48 at each skill. **The preset is now #151: 1,721 of 1,920 (89.6%); holdout 855 of 960 (89.1%); skill 3, 921 of 1,920 (48.0%); skill-3 holdout 458 of 960 (47.7%).** Its rows are arm HE in `traces/refill/base141.jsonl`, `s3_141.jsonl`, `ho141.jsonl` and `ho3_151.jsonl`; a race against the preset pairs with HE there. Replays of OA rows need `@expand.HIRE_EMPTY=0`.
+
+Scratch: logs `he3_*.log`, `he2_*.log`, `heho2.log`, `heho3.log`; smoke files `smoke151*.jsonl`.
+
 ### #150 — A full fief's spare rice: the last 1% of growth is not free; rice to the men on top of it wins time (Chris, 2026-12-11)
 
 Chris, on Yamashiro s7006 (skill 3), Spring 1580: *2 gives of 1 rice to grow already capped fiefs! ... these "extra rice" turns might be best to feed morale ... even training would have been better here!* And, before the race: *I dont expect this to test too well ... probably only has like a 3% to 5% MIRR.*

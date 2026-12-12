@@ -2534,8 +2534,10 @@ HIRE_MOVE = False
 # empty depot's morale reads 0, so the depot next to the striker never hired (158 of 718 striker-short
 # seasons in the #149 viewer games had one holding 120+ gold). With no men there is nothing to revolt,
 # and recruits enter at morale 52-55 whatever the fief read. HIRE_EMPTY lets an empty donor hire.
-# Two steps out it still sends (Chris's 1-vs-2 fief depot rule).
-HIRE_EMPTY = False
+# Two steps out it still sends (Chris's 1-vs-2 fief depot rule). Raced against OA: unified 0.20 y sooner at
+# skill 2 (z -3.45) and 0.23 y at 3 (z -1.51), wins +2 and +4; holdout (seeds 8000-8019) +5 (z +1.68), 0.35 y
+# sooner (z -4.92) at 2, +15 (z +1.60) at 3. Promoted (on in the preset, which needs HIRE_MOVE).
+HIRE_EMPTY = True
 
 
 def strike_season(m, owner, S, line):
