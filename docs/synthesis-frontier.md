@@ -120,7 +120,36 @@ These figures come from the #151 preset's 1,920 skill-3 replay records (#152's c
 
 - **The bias depends on the lead.** Long-range plans are pessimistic (the line's drift), and a strike planned within the year comes nearly a year late. The bias is correctable.
 - **The scatter is not.** It is 4-10 seasons a plan. A War fund held from the first army buy sits about a year on average, and that is the price of the 66% of strikes that come under the line (#153).
-- Unresolved: which run lost at Iga three times before Yamashiro, in 37 years to the west half and 49 to winning. No viewer game and no cached skill-3 game matches. Omi s6018 took Iga at the first try in 1572.
+**Chris's run was hold failures, not lost battles** (Echizen s6010 d0, skill 3). Omi won Iga four times, and each time the prize was left COMING and retaken within a season. The fifth strike, from Yamashiro in Spring 1583, held.
+
+| strike | Omi before (men, gold, morale) | War cap | plan: send, kept, ph | sent | left | retaken by |
+|---|---|---|---|---|---|---|
+| Fall 1575 | 443, 715, 52 | 443 | 271, 184, 0.96 | 199 | 28 | Iseshima, Winter |
+| Spring 1577 | 559, 333, 128 | 333 (gold) | 332, 169, 0.96 | 333 | 57 | Yamato, Summer |
+| Spring 1578 | 431, 193, 114 | 193 (gold) | 221, 137, 0.96 | 193 | 69 | Yamato, Summer |
+| Fall 1582 | 240, 1,353, 61 | 240 (men) | unpriced (line short 227) | 165 | 43 | Yamato, Winter |
+
+Iga's garrison trained to skill 1,095 against Omi's 59 in 1575. In the battle, the side ahead gets 3% of its men per 100 points (ch. 17), so the survivors were a fraction of the plan's.
+
+**Across the 1,920 games:** 3,626 won strikes were not held a year (14.1%), against 2,234 battles lost, in 1,238 games. predlog's `held` (owned four seasons on) also counts a prize lost and retaken within the year as held, as in Spring 1577, so this undercounts.
+- **The hold odds are high at the top.** ph 0.95-1 predicted 0.964 and held 0.912; ph 0.90-0.95 predicted 0.927 and held 0.814.
+- **The survivors are skill-blind.** The keep table reads the men ratio alone. Survivors against the plan's kept (`holdwhy.py`), by the defender's skill lead:
+
+| skill lead | strikes | left / kept, median | held |
+|---|---|---|---|
+| under 0 | 147 | 1.40 | 0.925 |
+| 0-200 | 583 | 1.54 | 0.911 |
+| 200-500 | 1,726 | 1.09 | 0.886 |
+| 500-1,000 | 5,213 | 0.91 | 0.890 |
+| over 1,000 | 6,608 | 0.76 | 0.847 |
+
+  The planner's ph does not move with it: 0.86 to 0.90. The morale lead barely moves the survivors (0.79-0.96).
+- **Under-sending:**
+  - Under 0.8× the plan's send: 2,032 strikes, survivors 0.44 of the plan's, held 0.740 against ph 0.937.
+  - 0.8-1.0×: 2,206 strikes, held 0.856-0.866.
+  - 1.05× or more: 0.914-0.923.
+
+  30% of priced strikes go under their own send. The causes, in Chris's run: the split (Fall 1575, 199 of a 443-man War cap); a gold-short War cap (1577, 1578); and men short with 1,353 gold unspent (1582).
 
 ### #153 — Just-in-time War gold loses: the strike comes before the line, and the War's gold is what lets it go (Chris, 2026-12-14)
 
