@@ -114,6 +114,8 @@ Raced against OA, on the bench (1,920 games an arm at each skill) and on the hol
 
 **Promoted:** `HIRE_EMPTY = True` (module default; it acts through the preset's `HIRE_MOVE`). The default reproduces HE's rows 48 of 48 at each skill. **The preset is now #151: 1,721 of 1,920 (89.6%); holdout 855 of 960 (89.1%); skill 3, 921 of 1,920 (48.0%); skill-3 holdout 458 of 960 (47.7%).** Its rows are arm HE in `traces/refill/base141.jsonl`, `s3_141.jsonl`, `ho141.jsonl` and `ho3_151.jsonl`; a race against the preset pairs with HE there. Replays of OA rows need `@expand.HIRE_EMPTY=0`.
 
+**The viewer** (NA1 Game Viewer, republished) now holds the #151 preset's games: 22 picks from the HE rows (won 4, old age 4, invaded 3 at each skill), Yamashiro s7006 at skill 3 under #151, #149 and #144 (unified 1587, 1592 and 1603), and #145's five boards under #151. All 30 replay their race rows (the two older copies checked by hand against their OA and CY rows). Cases: `traces/refill/viewer151_cases.json`.
+
 Scratch: logs `he3_*.log`, `he2_*.log`, `heho2.log`, `heho3.log`; smoke files `smoke151*.jsonl`.
 
 ### #150 — A full fief's spare rice: the last 1% of growth is not free; rice to the men on top of it wins time (Chris, 2026-12-11)
