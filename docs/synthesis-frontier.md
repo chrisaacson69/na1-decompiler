@@ -91,6 +91,37 @@ Scenario-start values in `17Diamyo.txt`; the strongest assassins by the entry-#1
 
 ## Ledger (newest first)
 
+### #154 — Planning or variance: misfires are the strike's size; the strike's season is biased by lead and scattered (Chris, 2026-12-14)
+
+Chris, on #153: *I don't want to give up on the war gold. The real question is if this is inaccurate planning or just high variance. All these things point to wasted gold: extra upkeep, a war fund that isn't used, but we cannot convert ... it looks like this run we misfired a bit too often.*
+
+These figures come from the #151 preset's 1,920 skill-3 replay records (#152's cache, all reproducing their rows). The scripts are `traces/refill/misfire.py` through `misfire4.py`.
+
+**Misfires are planning.** Our attacks: 28,319, of which 92.1% won.
+- Strikes priced by a MIRR line within the year: 16,050. Every one priced at pw 0.99 or more (mean 0.994), and **0.901 won**. Dice cannot make 0.6% into 9.9%. #145 measured this (skill 3's odds 14 points high) and #146 traced it to the defender's morale lead (`PWIN_MORALE`, off: it priced the odds right and moved no decision).
+- **The losses are the strikes sent at the line's send.** By the turn's own line to the target, all attacks:
+  - Sent 1.00-1.05× the send: 12,877 attacks, won 0.876, and **1,130 of the 2,234 losses**. In 11,237 of them the War could have sent 10% more (warcap), and those won only 0.848. Where the War cap held the strike to the send, 0.936 won.
+  - Over 1.05×: 0.97-0.998 at every morale of ours.
+  - Under 1.00× (opportunistic): 0.93-0.96.
+- **The defender's bribe gate is not it.** With its visible terms shut (the defender's gold ≤ its men, or its men over half ours), the at-send strikes still win 0.822.
+- **The at-send losses grow with the game:** 0.964 won in years 0-10, 0.944 in 10-20, 0.898 in 20-30, 0.825 from 30.
+- **Repeated misfires:** a target lost to 3 times in a game 69 times, 4+ times 117 times, in 1,920 games. Before the first conquest only 29 games lost an attack, so misfires are a later-game cost.
+- **So:** the planner sizes the strike to its line and sends exactly that while it holds more. #146's open lever (*send more, or Give to the men, whichever raises the odds for less*) is still unbuilt, and these figures size it: half the lost attacks.
+
+**The strike's season is both biased and scattered.** These are the campaign's army plans (k 0) made before the first conquest: 4,782 plans, scored against the fief's first strike at any target.
+
+| the plan's lead | plans | error, mean | sd | struck sooner |
+|---|---|---|---|---|
+| 0-4 seasons | 432 | +3.4 | 4.2 | 0% |
+| 4-8 | 706 | +1.4 | 5.0 | 37% |
+| 8-12 | 948 | −0.5 | 6.2 | 57% |
+| 12-20 | 1,598 | −3.2 | 7.6 | 71% |
+| 20+ | 1,098 | −11.3 | 10.5 | 88% |
+
+- **The bias depends on the lead.** Long-range plans are pessimistic (the line's drift), and a strike planned within the year comes nearly a year late. The bias is correctable.
+- **The scatter is not.** It is 4-10 seasons a plan. A War fund held from the first army buy sits about a year on average, and that is the price of the 66% of strikes that come under the line (#153).
+- Unresolved: which run lost at Iga three times before Yamashiro, in 37 years to the west half and 49 to winning. No viewer game and no cached skill-3 game matches. Omi s6018 took Iga at the first try in 1572.
+
 ### #153 — Just-in-time War gold loses: the strike comes before the line, and the War's gold is what lets it go (Chris, 2026-12-14)
 
 Chris, on #152's census: *It makes sense to keep enough gold to strike, but in most of these cases we are not striking yet so the gold does not fulfill a purpose. A head start on the first conquest means an easier path down the road.* His model: *use gold to grow up to point X, switch over to use all the gold to buy only men in order to reach strike army level, then account for the last strike turn to make sure we have enough to actually do the strike.* And: *I do not see any difference between a "strike" and a planned "campaign".* No gold growth on hire turns (rice still grows).
