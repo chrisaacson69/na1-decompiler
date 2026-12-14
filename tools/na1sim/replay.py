@@ -49,7 +49,7 @@ def code_hash():
     import inspect
     h = hashlib.sha1()
     for n in sorted(os.listdir(HERE)):
-        if n.endswith(".py") and n != "replay.py":
+        if n.endswith(".py") and n not in ("replay.py", "wait.py"):     # wait.py only reads records
             h.update(n.encode())
             h.update(open(os.path.join(HERE, n), "rb").read())
     h.update(inspect.getsource(record).encode())

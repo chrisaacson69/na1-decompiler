@@ -326,7 +326,7 @@ else:                                              clean look          ; neutral
 
 ## 7. Hire ($A5F4 driver → Men:$A553 / Ninja:$A2D2; dilution $8BF4)
 
-> The driver `$A5F4` prompts **"(Men/Ninja)?"** and branches: **Men → `effect_hire_men` ($A553)** (the recruit-soldiers formula below, animation **id 33**); **Ninja → `$A2D2`** (the *sabotage*-mission menu — Uprising/Revolt/Dams/Assassin/Arson, animation id 12 — the same subsystem **Bribe** uses, NOT recruitment). The per-man gold cost uses `gold_men_hire_rate` ($6E11), which **re-rolls every turn** (market-rate table) — so hiring is cheaper some seasons.
+> The driver `$A5F4` prompts **"(Men/Ninja)?"** and branches: **Men → `effect_hire_men` ($A553)** (the recruit-soldiers formula below, animation **id 33**); **Ninja → `$A2D2`** (the *sabotage*-mission menu — Uprising/Revolt/Dams/Assassin/Arson, animation id 12 — the same subsystem **Bribe** uses, NOT recruitment). The per-man gold cost uses `gold_men_hire_rate` ($6E11, ×10), rolled once a **year** at the year wrap by `roll_period_market_rates` (`pct_op(((year−1560)//2 + 2)·10 + rng(51), 70)`, $9214) and raised by 1 on every hire by anyone (`cycle_economy_rate(4)` in `effect_hire_men`). So a man costs about 3.15 + 0.35·(year−1560) gold plus that year's random 0–3.5: hiring is cheaper early, and cheaper in some years (#152: 3.3 gold a man in 1560-64 to 23 in the 1610s, as hired). *(Corrected 2026-12-14: this said it re-rolled every turn.)*
 
 ### Recruit base stats (random per hire)
 ```

@@ -91,6 +91,53 @@ Scenario-start values in `17Diamyo.txt`; the strongest assassins by the entry-#1
 
 ## Ledger (newest first)
 
+### #152 — The striker's wait: half the seasons between conquests are a shortfall over a treasury; the hire price climbs 0.35 gold a man a year (Chris, 2026-12-14)
+
+Chris (#151): *I still don't think we have logistics right as it requires timing and planning.* On the census proposed: *that is a good census of logistics ... probably better than my overly detailed nitpick of a single run!* Then, on Echizen s6010 (skill 3) in the viewer: *could we have delayed the partial hires in order to use that to boom instead, and then full hires until predicted rate? what we lose in army cost we more than make up for in the better economy?*
+
+**The tool**, `na1sim.wait` (new):
+- It reads replay records: all 1,920 skill-3 games of the #151 preset, every one reproducing its race row.
+- For each attack of ours (S on T), the gap is every season since our previous attack. Each season gets one cause from S's turn: S's men, gold and hire rate at the turn's start, and its line to T.
+- `trace` now records every target's line and the turn's start state and hire rate. Play is unchanged. The replay cache's code hash skips `wait.py`.
+
+**The first attack** (1,578 gaps): 49.5 seasons on average. The striker is short with no gold for 62% of them, and over a treasury for 28%: the one-fief economy.
+
+**Every later attack** (26,741 gaps, 145,200 seasons): 5.4 seasons a gap.
+
+| cause | share | seasons a gap |
+|---|---|---|
+| short: the hire costs over a treasury (S's header of gold) | **48.5%** | 2.63 |
+| the strike | 16.5% | 0.89 |
+| short: S had the gold, its turn did something else | 6.3% | 0.34 |
+| short: no gold in the empire | 5.6% | 0.30 |
+| short: the line is over S's men cap | 4.8% | 0.26 |
+| short: the gold was in our other fiefs | 4.7% | 0.25 |
+| ready: Summer (no War) | 3.9% | 0.21 |
+| ready: a blocker, the plan's timing, a fief not quiet, no turn, T not a target | 9.7% | 0.52 |
+
+- **Small empires wait longest.** A gap is 10.5 seasons at 2-4 fiefs (47% of the seasons), 5.35 at 5-8 and 2.9 at 9+. Over-a-treasury seasons are 5.7 of the 10.5.
+- **Over a treasury is mostly the striker's gold, and often the gold existed.** In 57% of those seasons S held under half a treasury, and its turn grew (48%) or did something else (30%). In 63% the rest of the empire's gold over 20 could have filled S's treasury: 24.7% with S under half, 38.4% with S at half or more. That count ignores those fiefs' own lines and the distance. Other fiefs fed S (Move, hire-move or Send) in only 34% of those seasons, and 0.15 Sends a season were refused.
+- **The striker's early hires** (Chris's question):
+  - Before the first attack, the striker hires 495 men a gap. 48% of them come three or more Fall harvests before the strike, and their upkeep before it (half the men in gold and in rice each Fall) is 30% of their hire gold again.
+  - By rule: the campaign's hires are 65% of the men, with 17% upkeep (32% of them three or more harvests early). The defensive Fall and secure hires are 19% of the men, with about 90% upkeep (96% early); they buy safety, not the strike.
+  - After the first attack it is small: 92 men a gap, upkeep 7% of the hire gold.
+  - Each hire keeps about the War gold: 236 gold left against a send of 363 before the first attack, 524 against 623 after.
+- **The hire price climbs all game.** As hired: 3.3 gold a man in 1560-64, then 5.3, 7.0, 8.8, 10.7, 12.5 and 14.4, up to 23 in the 1610s. The cartridge rolls the rate once a year: `pct_op(((year−1560)//2 + 2)·10 + rng(51), 70)`, $9214. That is 3.15 + 0.35 a year gold a man, plus that year's random 0-3.5, and +0.1 a man after every hire by anyone (`cycle_economy_rate(4)`). The formulas appendix said it re-rolled every turn; corrected.
+  - So deferring a hire a year costs 0.35 gold a man, saves 0.5 gold and 0.5 rice of upkeep, and leaves the gold growing in the meantime.
+  - The year's roll is ten times the drift, so buying in the cheap years is a lever.
+
+**Candidates** (Chris to choose):
+- (a) fill the striker's treasury from the empire's spare gold when its shortfall is over a treasury: the logistics;
+- (b) just-in-time hires before the first strike, with cheap-year buying (the plan's strike date was right in Echizen s6010; #145 measured how far re-plans move it);
+- (c) #115's `GIFT_RESERVE` again, on the full bench (Echizen's Summer 1561: a COMING fief gave its gold through `depot_gift`).
+
+Echizen s6010's own turns:
+- the opening's split tax was #149's order, and gifts before the raise were +2 of 160 there at skill 3 (z +0.26);
+- Spring 1561's rice to the men was #95's striker-morale rule (morale 54 after the plague, the hire floor 55);
+- the Summer 1561 gold gift came from `depot_gift`, which does not check COMING.
+
+Scratch: `traces/refill/wait152_s3.json` and `.log`; replays in `traces/replay`.
+
 ### #151 — The empty depot next to the striker hires; rice to the men at the exact cap is null (Chris, 2026-12-11)
 
 Chris: *depot hires might help slow or prevent regressions like this especially if they are 1 fief away, but they are probably better served to wait and send later if farther away.. this is the 1 vs 2 fief depot rule again.*

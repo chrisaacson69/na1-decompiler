@@ -108,8 +108,10 @@ def _board(m):
     return out
 
 
-def _cheapest(m, idx):
-    """(target, send, line, short, gold) for the cheapest target to take and hold, or None."""
+def _cheapest(m, idx, lines=None):
+    """(target, send, line, short, gold) for the cheapest target to take and hold, or None. With `lines` (a dict),
+    every target's [send, line, short, gold] goes into it (#152: the striker's wait census reads the line to the
+    target it actually struck, which need not be the cheapest)."""
     me = m.fief_owner(idx)
     f = m.fief(idx)
     men = m.r16(f + M.F_MEN)
@@ -119,6 +121,8 @@ def _cheapest(m, idx):
         send, line = X._stage_line(m, idx, t, me)
         short = max(0, line - men)
         gold = short * rate // 10 + send
+        if lines is not None:
+            lines[t] = [send, line, short, gold]
         if best is None or gold < best[4]:
             best = (t, send, line, short, gold)
     return best
@@ -212,9 +216,11 @@ def install(seasons, pricing=True):
                  q.get("k40")] for q in p["pairs"]])
         f = m.fief(idx)
         f0 = [m.r16(f + k) for k in FIELDS]
-        tgt = _cheapest(m, idx)
+        rate0 = m.r16(M.GOLD_MEN_HIRE_RATE) or 50
+        lines = {}
+        tgt = _cheapest(m, idx, lines)
         info = dict(state=X.fief_state(m, idx), need=X.own_need(m, idx), capped=bool(X.capped(m, idx)),
-                    allsafe=all(X.quiet(s) for s in X.empire(m, me).values()), tgt=tgt)
+                    allsafe=all(X.quiet(s) for s in X.empire(m, me).values()), tgt=tgt, lines=lines)
         if info["allsafe"] and m.season in X.SEASONS:
             info["block"] = _blockers(m, idx)
             info["warcap"] = X.war_cap(m, idx)
@@ -244,7 +250,8 @@ def install(seasons, pricing=True):
             e = (X.DEPOT_LOG if act == "depot" else X.COMBINE_LOG)[-1]
             info["tag"] = e[3]
             info["to"] = e[4]
-        info["after"] = f1
+        info["before"], info["after"] = f0, f1      # #152: the turn's start too (Sends and Moves land before it)
+        info["rate"] = rate0
         cur["row"]["turns"][idx] = info
 
     X.expand_policy = wrapped
