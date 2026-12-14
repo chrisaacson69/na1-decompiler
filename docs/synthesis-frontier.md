@@ -91,6 +91,40 @@ Scenario-start values in `17Diamyo.txt`; the strongest assassins by the entry-#1
 
 ## Ledger (newest first)
 
+### #153 — Just-in-time War gold loses: the strike comes before the line, and the War's gold is what lets it go (Chris, 2026-12-14)
+
+Chris, on #152's census: *It makes sense to keep enough gold to strike, but in most of these cases we are not striking yet so the gold does not fulfill a purpose. A head start on the first conquest means an easier path down the road.* His model: *use gold to grow up to point X, switch over to use all the gold to buy only men in order to reach strike army level, then account for the last strike turn to make sure we have enough to actually do the strike.* And: *I do not see any difference between a "strike" and a planned "campaign".* No gold growth on hire turns (rice still grows).
+
+**The switches** (`expand.py`, off):
+- `CAMP_BOOM_PURE` (JB): while the campaign plans boom for a fief, the ladder's attack-line hires stand down (strike_plan's save and empire_move's striker). Boom years boom, as the projection plays them.
+- `CAMP_WAR_LATE` 1 (JA): an army buy keeps the War's gold only when it completes the line. Otherwise all but 20 gold goes to men. The rule applies in play and in the projection.
+- `CAMP_WAR_LATE` 2 (JG) instead grew the War gold until the last buy. It was stopped at 547 games (-16) on Chris's no-gold-growth rule.
+- Echizen s6010 (skill 3): JB removes the 1565-66 strike hires (67 and 51 men, each keeping 173-175 gold for the War) in the campaign's boom.
+
+**Race** (skill 3, 1,920 games, against HE, the #151 preset):
+
+| arm | wins | z | unified, both won | 2nd fief | old age |
+|---|---|---|---|---|---|
+| JB | -3 | -0.15 | -0.02 y (z -0.07) | 0.07 y later (z -1.08) | 653 (HE 649) |
+| JA | -18 | -0.87 | 0.99 y later (z +3.84) | 0.32 y later (z -5.30) | 669 |
+| JAB | -22 | -1.08 | 0.15 y later (z +0.50) | 0.45 y later (z -5.34) | 672 |
+
+**Why JA is later.** 150 random pairs were replayed, all reproducing their rows, with the campaign fief's turns logged. In the 126 pairs where both arms conquered, JA's first conquest came 3.35 seasons later: later in 69 pairs, the same season in 36, sooner in 21.
+- **The strike comes before the line.** 66% of HE's first conquests struck with the striker under the campaign's line, at a median 0.92 of it. best_attack fires when the target is beatable. The line is the planner's pessimistic number, and the season it is beaten cannot be dated.
+- **The War sends min(men, gold).** Take the 69 pairs where JA was later, at HE's strike season. In 60, JA's gold was under the men HE sent. In 52 of those 60, JA had as many men as HE. JA had the army and lacked the War gold.
+- **Example:** start 10, s7015.
+  - HE, Fall y10: 371 men, 1,101 gold, line 550. It bought to 492 men, kept 254 gold, and struck in Spring y11.
+  - JA: went from 393 to 520 men and kept 26 gold. It conquered in Spring y14.
+- **The plan agrees, so JA boomed longer.** The army began later in 33 of 124 pairs and sooner in 5. At f1 s6015, Fall 1565, the army-now projection strikes in 17 seasons when the War gold is kept, and in 21 under JA, so JA's plan boomed one more year. In the projection:
+  - Each army Fall's harvest is 30-60 gold smaller, the upkeep (half a gold a man) of men bought earlier.
+  - The completing buys chase the line's drift and eat the gold left: 220, then 162, then 93.
+  - The bigger buys dilute morale, which costs a Fall spent on morale.
+- **JB is neutral.** The ladder's strike and attack hires in the campaign's boom years cost nothing measurable.
+
+**So the War gold has a purpose before the strike.** It is the option to strike the season the target becomes beatable. Just in time belongs to the campaign's boom-to-army switch, not to the War gold. Not promoted. JB is a coherence choice (strike = campaign) and would need skill 2 and the holdouts.
+
+Probes (gitignored): `traces/refill/jit_probe.py`, `jit_stats.py`, `jit_proj.py` and `jit_show.py`. The probe's first tally was wrong because a pool worker plays several games, and the hook of one game also logged the next game's turns. It now unwraps after each game.
+
 ### #152 — The striker's wait: half the seasons between conquests are a shortfall over a treasury; the hire price climbs 0.35 gold a man a year (Chris, 2026-12-14)
 
 Chris (#151): *I still don't think we have logistics right as it requires timing and planning.* On the census proposed: *that is a good census of logistics ... probably better than my overly detailed nitpick of a single run!* Then, on Echizen s6010 (skill 3) in the viewer: *could we have delayed the partial hires in order to use that to boom instead, and then full hires until predicted rate? what we lose in army cost we more than make up for in the better economy?*

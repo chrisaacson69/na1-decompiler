@@ -4052,12 +4052,16 @@ def switch_project(m, idx, T, kboom, stop=None, trace=None):
                 policy.gift_planned(m, idx, policy.spendable(gold), max(0, rice - policy.rice_left(men // 2 + 1)))
         else:
             rate = (m.r16(M.GOLD_MEN_HIRE_RATE) or 50) / 10
-            buy = men < line and gold - send >= rate + 1 and (owed or campaign_buys(s, men, line, gold - send, rate))
+            keep = war_keep(men, line, gold, send, rate)    # #153
+            buy = men < line and gold - keep >= rate + 1 and (owed or campaign_buys(s, men, line, gold - keep, rate))
             spare = rice - (men // 2 + 1 + war_rice)
             if buy and CAMPAIGN_MORALE >= 2 and men and m.r16(f + M.F_MORALE) < MORALE_FLOOR:
                 owed = morale_give(m, idx, send) or owed     # the play's Give; the buy waits for the next turn
-            elif buy and policy._hire_up_to(m, idx, line * 11 // 10, gold - send):
+            elif buy and policy._hire_up_to(m, idx, line * 11 // 10, gold - keep):
                 owed = False
+            elif (CAMP_WAR_LATE == 2 and men < line and gold - send < (line - men) * rate
+                  and gold - 20 >= SEND_MIN and not policy.full(m, idx)):
+                policy.give_peasants(m, idx, gold - 20, gold=True)  # #153: as the play's
             elif CAMPAIGN_MORALE >= 2 and men and spare >= 1 and m.r16(f + M.F_MORALE) < MORALE_FLOOR + CAMP_MORALE_PAD:
                 policy.give_men(m, idx, min(spare, 200))
             elif s in policy.GIFTS_LEFT and spare > 0 and not (CAMPAIGN and CAMP_RICE_KEEP):
@@ -4121,6 +4125,8 @@ def switch_plan(m, idx, prev=None):
 
 
 def _switch_boom(idx):
+    if CAMP_BOOM_PURE and CAMPAIGN and (_CAMP.get(idx) or {}).get("mode") == "boom":
+        return True                                     # #153: the campaign's boom years boom
     p = _SWITCH.get(idx) if SWITCH == 1 else None      # 2: boom years keep the ladder's own hires
     return bool(p) and p["mode"] == "boom"
 
@@ -4227,6 +4233,38 @@ def campaign_buys(s, men, line, spare, rate):
     return not CAMPAIGN or s == 2 or spare >= (line - men) * rate
 
 
+# Just in time (Chris, 2026-12-14, #153, on #152's census: *it makes sense to keep enough gold to strike, but in most of
+# these cases we are not striking yet so the gold does not fulfill a purpose ... a head start on the first conquest
+# means an easier path down the road*). Before the first strike the striker hires 495 men a gap, 48% of them three or
+# more Fall harvests early, and their upkeep before the strike is 30% of their hire gold (#152). Echizen s6010 (skill 3):
+# the ladder's strike rule bought 67 and 51 men in 1565-66 during the campaign's boom, each time keeping 173-175 gold
+# for the War; the campaign's army began in Fall 1567 and struck in Fall 1572.
+# CAMP_BOOM_PURE: while the campaign plans boom for a fief, the ladder's attack-line hires stand down (empire_move's
+# striker and strike_plan's save, as #135's SWITCH 1 did for the switch rung): boom years boom, as the projection plays
+# them. The striker may still attack a target that dips, with the men it has.
+# CAMP_WAR_LATE: the War's gold before the buy that completes the line. 1: it buys men (the buy keeps it only when it
+# completes the line, else what is left over the line's cost, at least 20). Smoke (48 games, skill 3): the second fief
+# 0.14 y later, 14 won against 20: the gold hires earlier, the opposite of just in time. 2: it grows (Chris: the gold
+# *does not fulfill a purpose* until the strike): the buy keeps it as before, and the striker's next turn gives the
+# gold over 20 to the peasants while the line is not completable and the fief is not full (a full fief refuses the
+# Give). In play and in the projection alike.
+# Race (skill 3, 1,920 games against HE): BOOM_PURE -3 (z -0.15), neutral. WAR_LATE 1 -18 (z -0.87), the second fief
+# 0.32 y later (z -5.30), unification 0.99 y later; both -22. Why (150 pairs replayed): 66% of first conquests strike
+# under the line (median 0.92 of it), and the War sends min(men, gold): in 60 of the 69 pairs WAR_LATE took later, it
+# had the men at the base's strike and not the gold. The War's gold is the option to strike the season the target is
+# beatable, which the plan cannot date. Off (#153). WAR_LATE 2 stopped at 547 games (-16), Chris: no gold growth.
+CAMP_BOOM_PURE = False
+CAMP_WAR_LATE = 0
+
+
+def war_keep(men, line, gold, send, rate):
+    """The gold a campaign buy keeps back (`rate` in gold a man): the War's, `send`; with CAMP_WAR_LATE, only when the
+    buy completes the line."""
+    if CAMP_WAR_LATE != 1 or gold - send >= (line - men) * rate:
+        return send
+    return max(20, int(gold - (line - men) * rate))
+
+
 def campaign_rung(m, idx):
     """The campaign's turn. -> True if it took the turn."""
     from . import policy
@@ -4264,8 +4302,9 @@ def campaign_rung(m, idx):
             return False
     rate = (m.r16(M.GOLD_MEN_HIRE_RATE) or 50) / 10
     owed = CAMPAIGN_MORALE and plan.get("owed")         # a Fall spent on morale: its buy, once, later this year
-    yld = ("fence", send) if CAMP_YIELD else False      # #144: the ladder's turn, the War's gold out of its reach
-    if men < line and gold - send >= rate + 1 and (owed or campaign_buys(m.season, men, line, gold - send, rate)):
+    keep = war_keep(men, line, gold, send, rate)        # #153: the War's gold, or (CAMP_WAR_LATE) only at the last buy
+    yld = ("fence", keep) if CAMP_YIELD else False      # #144: the ladder's turn, the War's gold out of its reach
+    if men < line and gold - keep >= rate + 1 and (owed or campaign_buys(m.season, men, line, gold - keep, rate)):
         if m.r16(f + M.F_MORALE) < MORALE_FLOOR and men:
             if not CAMPAIGN_MORALE:
                 return yld                      # recruits would dilute a low morale: the ladder's morale rungs
@@ -4274,9 +4313,15 @@ def campaign_rung(m, idx):
             plan["owed"] = True
             CAMP_MORALE_LOG.append((yr, m.season, idx, "floor", m.r16(f + M.F_MORALE)))
             return True
-        if policy._hire_up_to(m, idx, line * 11 // 10, gold - send):
+        if policy._hire_up_to(m, idx, line * 11 // 10, gold - keep):
             plan["owed"] = False
             HIRES.append((yr, m.season, idx, "campaign", plan["T"]))
+            return True
+    if (CAMP_WAR_LATE == 2 and men < line and gold - send < (line - men) * rate and gold - 20 >= SEND_MIN
+            and not policy.full(m, idx)):               # a full fief refuses the Give: the gold stays for the War
+        policy.give_peasants(m, idx, gold - 20, gold=True)      # #153: the War's gold grows until the last buy
+        if m.r16(f + M.F_GOLD) != gold:
+            CAMP_LOG.append((yr, m.season, idx, "war-grow", plan["T"], gold - 20, 0))
             return True
     if CAMP_YIELD:
         return yld
