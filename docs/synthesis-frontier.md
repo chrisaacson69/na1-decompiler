@@ -91,9 +91,60 @@ Scenario-start values in `17Diamyo.txt`; the strongest assassins by the entry-#1
 
 ## Ledger (newest first)
 
-### #157 — Retakes: the 1v1 line holds against any number of neighbours once it is met; short of it, each extra attacker adds about half (Chris, 2026-12-15)
+### #158 — The price of an attack that does not stick: a conquest cycle of time, dear early and on the clock's front, cheap when ahead (Chris, 2026-12-15)
 
-Chris, on the board: *taking a fief only if you can hold it and only if you can still protect home is correct ... we will probably have to tweak the RTS formula as it is based on 1v1 and does not take into account n > 3.* Then: *measure the third-party retakes.*
+Chris, on #157: *what we were working on here was that our games are being slowed by not keeping conquered territory.. we are expending time and resources on attacks that do not do anything. While it might be catastrophic for 1 particular enemy, the rest of the world is expanding fast enough to recover. the pricing might help us determine when this is a problem and when it is not. (the model game had 3 examples on when this held us back)*
+
+**The measure** (`traces/refill/price157.py`): 1,845 of the bench's games (the other 75 ended in year 1 before a board was recorded: 70 invasions, 5 revolts). They hold 27,850 attacks of ours: 20,796 kept, 4,863 retaken within four seasons (#157) and 2,191 failed. The **delay** is how long until we hold h+2 fiefs (h held at the season's start), against kept attacks.
+
+| fiefs held at the attack | to h+2 after a kept attack (median seasons) | after a retaken one | after a failed one | a waste's delay | retaken, never got there |
+|---|---|---|---|---|---|
+| 1 | 13 | 29 | 28 | **16** | 0.14 |
+| 2-4 | 9 | 18 | 15 | **8** | 0.13 |
+| 5-8 | 5 | 9 | 8 | **4** | 0.10 |
+| 9+ | 3 | 6 | 7 | **3** | 0.08 |
+
+- **A waste costs about one conquest cycle at its stage.** That is four years with one fief and under a year from nine fiefs on. The men lost and the counterattacks are inside the measure.
+- **The price in win chance** is the delay read through the value table V = P(win | age, harvest share) (#156): V(age, share) − V(age + delay, share). It matches what happened. The final win rate after kept attacks minus after wasted ones, in the same age × share × held cells, pooled over 6,942 wastes, is **+0.028 (se 0.005) against 0.030 priced**. By stage: 1 fief +0.079 ± 0.024 (priced 0.092), 2-4 +0.024 ± 0.012 (0.049), 5-8 +0.025 ± 0.010 (0.030), 9+ +0.026 ± 0.007 (0.017).
+
+| a waste's price in win chance, by age × our harvest share | 10-20% | 20-30% | 30-40% | 40-50% | 50-60% | 60-70% | 70-80% |
+|---|---|---|---|---|---|---|---|
+| 35 | .094 | .044 | .025 | .009 | | | |
+| 40 | .110 | .074 | .042 | .016 | .007 | .002 | .001 |
+| 45 | .091 | .081 | .065 | .024 | .011 | .005 | .002 |
+| 50 | .060 | .074 | .067 | .043 | .021 | .013 | .003 |
+| 55 | .020 | .047 | .053 | .057 | .045 | .029 | .009 |
+| 60 | .004 | .014 | .017 | .029 | .039 | .039 | .024 |
+
+- **When it is a problem:**
+  - Small and before 55 (under 40% of the harvest): 3-11 points of win chance a waste, because the early conquest cycle is slow.
+  - Late, on the clock's front (55-60 with 40-60%): 3-6 points, because each season is dear.
+- **When it is not:**
+  - Ahead before 50 (50%+ of the harvest): about 1 point.
+  - Far ahead (70-80%) until 55: under 1 point.
+  - Already past saving (under 20% at 55+).
+  - The rest of the world recovers the enemy's loss, as Chris says, but at these positions it does not matter to us.
+- **Per game, wastes are a tax on every game, not what separates the old-age losses from the wins.**
+  - Won games had 4.9 wastes and spent 3.5 years recovering, priced 0.13 in all.
+  - Games lost to old age had 3.8 wastes and spent 4.5 years recovering, priced 0.14.
+  - In 20% of the old-age losses, the wastes priced over 0.25; in 3%, over 0.5.
+
+**The model game** (Echizen s6010, dice 0, lost to old age at 70 with 11 fiefs and 71% of the harvest). Seven retakes, priced 0.48 together, among the worst few percent of the old-age losses:
+
+| retaken | age | share | to | priced |
+|---|---|---|---|---|
+| Iga, 1575 / 1577 / 1578 / 1582 | 42-49 | 20-30% | Iseshima ×4 | 0.07-0.09 each, 0.31 together |
+| Yamato, 1583 | 50 | 29% | Musashi | 0.04 |
+| Hida, 1594 | 61 | 51% | Musashi | 0.07 |
+| Shinano, 1598 | 65 | 61% | Owari | 0.06 |
+
+**The decision rule.** A short strike and a wait are both delays at the same position, so V's slope cancels. Strike short if P(waste) × the stage's delay is less than the seasons the holding strike would wait; V then says how much the choice is worth. Short of the line a conquest is lost 0.37 of the time (#157). That is an expected 6 seasons with one fief, 3 at 2-4, 1.5 at 5-8 and 1.1 at 9+. Early, waiting up to a year and a half to reach the line pays; from nine fiefs on, waiting more than a season does not. Chris (#155): *this cost matters a lot early to mid game, not so much late game*. Here it is in seasons.
+
+**Next:** a switch that applies the rule. P(waste) comes from the battle odds and #157's formula on the planned survivors, and the delay from the table. It is weighed against the wait `strike_plan` projects for the holding strike. Unlike #70 and #155, which enforced the line everywhere, it enforces it only where it pays. Then a race.
+
+### #157 — Retakes: met, the per-neighbour hold line keeps the prize whatever the number of neighbours; short of it, each extra attacker adds about half (Chris, 2026-12-15)
+
+Chris, on the board: *taking a fief only if you can hold it and only if you can still protect home is correct ... we will probably have to tweak the RTS formula as it is based on 1v1 and does not take into account n > 3.* Then: *measure the third-party retakes.* (**Chris's correction, #158:** the n > 3 point is the attrition rule, not the hold line. A player twice as strong as one enemy can lose twice as much and stay even, against that enemy but not against the whole game. It is a breakthrough tactic for when we cannot reach a winning lead over a nearly capped enemy, and it waits for that topic. The retakes below were the actual question: conquests that do not stick slow our games.)
 
 **The measure** (`traces/refill/retake3.py`, `retake3b.py`; read-only over the bench's 1,920 replays, the #151 preset at skill 3, which h156 reproduced): each of our 26,085 won attacks, the prize's enemy neighbours on the season's board (the start of the season the attack was made in) against our survivors in it, each at the AI's line against a human fief (`ai_try_war_attack` `$949A`: share (X × 100)/(X + L) > 47, X the neighbour's provisioned men). Lost = taken from us the same season, or within four seasons after (as #156).
 
@@ -132,9 +183,9 @@ Chris, on the board: *taking a fief only if you can hold it and only if you can 
 - **Footholds keep a quarter** (#155). Against a lord's last fief, the keep table overstates the survivors.
 - **The send aims at the line in expectation** (`send = h / keep + 1`, `expand.py:1723`), so battle variance alone leaves some prizes short.
 
-**What it prices.** The 1v1 rule needs no change in its form for n > 2. What needs changing is its inputs (every neighbour, the foothold keep, a margin for variance) and the price of going in short, from the formula above. #70 (`HOLD_ALL`) and #155 (`STRIKE_ODDS`) each enforced part of this and lost time rather than gaining wins, and #156 says the clock is what beats a winning position. So a short strike is a trade, not a mistake: P(lost) × what the loss costs (the prize's harvest share and the survivors) against the seasons a full strike waits.
+**What it prices.** The hold line needs no change in its form for more neighbours. What needs changing is its inputs (every neighbour, the foothold keep, a margin for variance) and the price of going in short, from the formula above. #70 (`HOLD_ALL`) and #155 (`STRIKE_ODDS`) each enforced part of this and lost time rather than gaining wins, and #156 says the clock is what beats a winning position. So a short strike is a trade, not a mistake: P(lost) × what the loss costs (the prize's harvest share and the survivors) against the seasons a full strike waits.
 
-**Next:** score strike against wait with V = P(win | age, harvest share) (#156) and this P(lost). Then race only the options it favours.
+**Next:** score strike against wait with V = P(win | age, harvest share) (#156) and this P(lost). Then race only the options it favours. (**#158** prices it.)
 
 ### #156 — The economy is the harvest: the Economic Index misread the sim, our fiefs out-harvest the AI's, and the board's harvest share is the position (Chris, 2026-12-15)
 
