@@ -1722,8 +1722,20 @@ HOLD_PRICE_B = .55                      # #157: each further neighbour past the 
 HOLD_PRICE_Q = (.5, .25, .1)            # the stricter lines: survivors at these quantiles of their spread
 HOLD_PRICE_LOG = []                     # score's vetoes, one a fief, target and season: (year, season, S, T, fiefs,
                                         # men sent, cost now, the cheapest line's cost, its line)
-_HP = {}
+_HP = {}                                # _hp_key -> hold_price's answer
 _HP_SEEN = set()
+_HP_FIELDS = (M.F_MEN, M.F_GOLD, M.F_RICE, M.F_WEALTH, M.F_LOYALTY, M.F_TOWN, M.F_OUTPUT, M.F_HEADER, M.F_MORALE)
+
+
+def _hp_key(m, S, T, owner):
+    """hold_price reads most of the board (the striker's donors and keep, the prize's and its neighbours' men, gold and
+    rice), so its cache keys on all of it: a key on S's and T's men alone served a price made earlier in the season
+    on other treasuries, and the replay's recorder (trace._cheapest, before every turn) changed which (#158). The
+    growth slopes too: the recorder prices before the season's record_men, so its price read last season's history."""
+    n = m.r16(M.SCENARIO_FIEF_COUNT)
+    board = tuple((m.fief_owner(i),) + tuple(m.r16(m.fief(i) + o) for o in _HP_FIELDS) for i in range(n))
+    return (m.r16(M.CURRENT_GAME_YEAR), m.season, S, T, owner, frozenset(getattr(m, "acted", ())),
+            m.r16(M.GOLD_MEN_HIRE_RATE), MEN_HIST.get("_t"), board)
 
 
 def _hp_delay(n):
@@ -1801,8 +1813,7 @@ def hold_price(m, S, T, owner, loose=None):
     fs, ft = m.fief(S), m.fief(T)
     nb = _hp_nb(m, T, owner)
     xs = [m.fief_men_if_provisioned(e) for e in nb]
-    key = (m.r16(M.CURRENT_GAME_YEAR), m.season, S, T, owner, S in m.acted, m.r16(ft + M.F_MEN), tuple(xs)) \
-        + tuple(m.r16(fs + o) for o in (M.F_MEN, M.F_GOLD, M.F_RICE, M.F_HEADER))
+    key = _hp_key(m, S, T, owner)
     if key in _HP:
         return _HP[key]
     if len(_HP) > 20000:
@@ -2827,7 +2838,13 @@ _HONEST = {}                            # (year, season, fief, its marks) -> (th
 
 def _honest_income(m, S):
     fs = m.fief(S)
-    key = (m.r16(M.CURRENT_GAME_YEAR), m.season, S) + tuple(m.r16(fs + o) for o in (M.F_WEALTH, M.F_LOYALTY, M.F_OUTPUT))
+    # every input of harvest_fief for our fief (#158: keyed on wealth, loyalty and output alone, a price asked before a
+    # turn served one made on another treasury, town or debt later in the season; HOLD_PRICE asks from everywhere)
+    mk = m.mark(S)
+    key = (m.r16(M.CURRENT_GAME_YEAR), m.season, S, m.r8(M.FIEF_TAX_RATE + S)) \
+        + tuple(m.r16(fs + o) for o in (M.F_WEALTH, M.F_LOYALTY, M.F_OUTPUT, M.F_TOWN, M.F_DAMS, M.F_GOLD, M.F_HEADER,
+                                        M.F_DEBT)) \
+        + tuple(m.r16(mk + o) for o in (M.MK_OUTPUT, M.MK_DAMS, M.MK_LOYALTY, M.MK_WEALTH))
     v = _HONEST.get(key)
     if v is None:
         if len(_HONEST) > 256:
