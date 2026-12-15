@@ -91,6 +91,51 @@ Scenario-start values in `17Diamyo.txt`; the strongest assassins by the entry-#1
 
 ## Ledger (newest first)
 
+### #157 — Retakes: the 1v1 line holds against any number of neighbours once it is met; short of it, each extra attacker adds about half (Chris, 2026-12-15)
+
+Chris, on the board: *taking a fief only if you can hold it and only if you can still protect home is correct ... we will probably have to tweak the RTS formula as it is based on 1v1 and does not take into account n > 3.* Then: *measure the third-party retakes.*
+
+**The measure** (`traces/refill/retake3.py`, `retake3b.py`; read-only over the bench's 1,920 replays, the #151 preset at skill 3, which h156 reproduced): each of our 26,085 won attacks, the prize's enemy neighbours on the season's board (the start of the season the attack was made in) against our survivors in it, each at the AI's line against a human fief (`ai_try_war_attack` `$949A`: share (X × 100)/(X + L) > 47, X the neighbour's provisioned men). Lost = taken from us the same season, or within four seasons after (as #156).
+
+| the strongest neighbour's share against our survivors | conquests | lost the same season | within 4 seasons | to the defender | to a third clan |
+|---|---|---|---|---|---|
+| ≤ 47 (under every neighbour's line) | 13,517 | 0.001 | **0.023** | 0.011 | 0.011 |
+| 48-55 | 3,835 | 0.066 | 0.163 | 0.098 | 0.066 |
+| 56-65 | 4,103 | 0.152 | 0.314 | 0.168 | 0.146 |
+| 66+ | 4,630 | 0.338 | 0.600 | 0.271 | 0.329 |
+
+- **Met, the per-neighbour line holds against any number of neighbours.** Under every line, the prize was lost within four seasons 3.0% of the time with one enemy neighbour, 2.4% with two and 1.8% with three or more. 94% of the conquests we lost (4,700 of 5,003) were short of some neighbour's line at the battle.
+- **The AI does not gang up, so the sum is the wrong measure.** Every AI fief attacks alone, at its own weakest neighbour (`$93B3`). Scored on the seed set it was not fitted on (Brier, 6000s ↔ 7000s, lost within four seasons): the strongest neighbour alone 0.1053, **the sum of all of them 0.1168 (worse)**, the strongest × how many are over the line 0.1037, base rate 0.1550.
+- **Short of the line, each extra attacker counts about half.** The rule, with one neighbour over the line priced by its share, p(r) within four seasons: 0.11 at 48-51, 0.20 at 52-55, 0.25 at 56-59, 0.31 at 60-64, 0.34 at 65-69, 0.51 at 70-79, 0.61 at 80+ (same season 0.03 / 0.09 / 0.11 / 0.15 / 0.15 / 0.25 / 0.33):
+
+  P(lost) = 1 − (1 − p(r₁)) × Π over the other neighbours over the line of (1 − b · p(rᵢ))
+
+  The weight b fits 0.50-0.60 over four seasons and 0.65-0.70 in the same season. Held out it scores 0.1036 (same season 0.0664), level with the strongest × count table (0.1037 / 0.0666) on one parameter. Treating the attackers as independent (b = 1) overstates the loss and the strongest alone understates it:
+
+  | over the line | observed | b fitted | independent (b = 1) | strongest alone |
+  |---|---|---|---|---|
+  | 2 | 0.432 | 0.427 | 0.492 | 0.349 |
+  | 3 | 0.557 | 0.545 | 0.651 | 0.390 |
+  | 4+ | 0.615 | 0.662 | 0.789 | 0.422 |
+
+- **It is a fresh conquest's problem.** Over all 612,184 seasons our fiefs started with an enemy neighbour (not sending an army), one under every line was lost under 0.1% of the time (475,792 seasons). Over the line, the loss a season was 0.007 / 0.029 / 0.149 by the strongest share (48-55 / 56-65 / 66+). More neighbours over the line did not raise it (at 66+: 0.20 with one, 0.13 with two, 0.11 with three or more), and the count scores no better than the strongest alone (Brier 0.00527 vs 0.00529).
+
+**Why 55% of conquests come in short.** Of the 22,925 conquests with any enemy neighbour, 55% are short of the full line (every neighbour, the defender's own fiefs too). Short ones were lost 37% of the time and the rest 2.4%. There are three sources:
+
+| prize | conquests | short of the full line | survivors / line (median) | lost when short |
+|---|---|---|---|---|
+| not a capital | 12,408 | 0.62 | 0.82 | 0.38 |
+| a lord's last fief (capital) | 4,712 | 0.71 | 0.68 | 0.42 |
+| a capital whose lord holds more | 5,736 | 0.26 | 1.51 | 0.27 |
+
+- **The line leaves out the defender's own fiefs.** With `HOLD_ALL` off (`expand.py:1676`), `hold_line` counts only third clans. 4,696 conquests (18%) held against every third clan but were short against the defender's own neighbouring fiefs. 40% of those were lost, nearly all (39%) to the defender. The largest "third party" is the second one.
+- **Footholds keep a quarter** (#155). Against a lord's last fief, the keep table overstates the survivors.
+- **The send aims at the line in expectation** (`send = h / keep + 1`, `expand.py:1723`), so battle variance alone leaves some prizes short.
+
+**What it prices.** The 1v1 rule needs no change in its form for n > 2. What needs changing is its inputs (every neighbour, the foothold keep, a margin for variance) and the price of going in short, from the formula above. #70 (`HOLD_ALL`) and #155 (`STRIKE_ODDS`) each enforced part of this and lost time rather than gaining wins, and #156 says the clock is what beats a winning position. So a short strike is a trade, not a mistake: P(lost) × what the loss costs (the prize's harvest share and the survivors) against the seasons a full strike waits.
+
+**Next:** score strike against wait with V = P(win | age, harvest share) (#156) and this P(lost). Then race only the options it favours.
+
 ### #156 — The economy is the harvest: the Economic Index misread the sim, our fiefs out-harvest the AI's, and the board's harvest share is the position (Chris, 2026-12-15)
 
 Chris, on the viewer's board: *Echigo's bar never seems to grow in economy ... Yamashiro and Iga show 0 economy end of game.. makes no sense.. maybe we are reading figures incorrectly?* Then: *harvest is the proper measure of economy, this might be why some of our figures are off.. so lets clean up and retest.*
@@ -122,7 +167,7 @@ Chris, on the viewer's board: *Echigo's bar never seems to grow in economy ... Y
 
 **The viewer** (Chris: *Mikawa invaded Shinano on t1.. 86 to 87 ... Mino was not attacked! even from Owari when it was 186 to 53*). The board is the season's start, and the ROM shuffles the turn order each season. In Spring 1560 (Echizen s6010) Kaga changed hands three times: Shinano sent 63 of its 87 men into Kaga, and Mikawa then took Shinano's 24 with 59 (71%: the AI-against-AI test, share > 70 + rng(skill × 3), and a coin). Owari aims at its weakest neighbour (`$93B3`), not its best odds, and needs the military pass (9 in 10), the share test (7 in 9 at 77%) and a coin: about one season in three at 186 to 53. By Summer, Mikawa was weaker than Mino, so Owari hit Mikawa. The board now numbers each season's battles in the order fought and lists them under the map with both sides' men.
 
-**Retakes** (Chris: *taking a fief only if you can hold it and only if you can still protect home is correct* ... *the RTS formula is based on 1v1 and does not take into account n > 3*; `traces/refill/retake.py`, the bench's 1,920 replays, 26,085 won attacks). About one conquest in five is lost within a year, at every stage (kept 0.79-0.84). With one fief held, 14.5% go to a third clan and 4.2% to the clan we took it from. Men lost per defender rise from 1.48 to 1.78 at 13+ fiefs. After a failed early attack, a third clan takes the target within a year 81% of the time (31 cases). `hold_line` counts each enemy neighbour of the prize one at a time, as it stands, at the AI's 47% line. It misses their growth over the year, two attackers in a season, and the fiefs we drain to send the army.
+**Retakes** (Chris: *taking a fief only if you can hold it and only if you can still protect home is correct* ... *the RTS formula is based on 1v1 and does not take into account n > 3*; `traces/refill/retake.py`, the bench's 1,920 replays, 26,085 won attacks). About one conquest in five is lost within a year, at every stage (kept 0.79-0.84). With one fief held, 14.5% go to a third clan and 4.2% to the clan we took it from. Men lost per defender rise from 1.48 to 1.78 at 13+ fiefs. After a failed early attack, a third clan takes the target within a year 81% of the time (31 cases). `hold_line` counts each enemy neighbour of the prize one at a time, as it stands, at the AI's 47% line. It misses their growth over the year, two attackers in a season, and the fiefs we drain to send the army. (**#157:** the line, once met against every neighbour, holds whatever their number. The losses are conquests short of it: the defender's own fiefs left out of the line, footholds' low keep, and variance. Short of it, each extra attacker adds about half.)
 
 **Next:** the value function's economy axis is the harvest share (V = P(win | age, share)); a per-battle RTS rule priced against everyone who can collect the losses, not just the target's owner; `STRIKE_ODDS` with its gate on the harvest.
 
