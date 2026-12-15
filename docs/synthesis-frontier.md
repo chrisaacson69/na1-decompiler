@@ -91,6 +91,32 @@ Scenario-start values in `17Diamyo.txt`; the strongest assassins by the entry-#1
 
 ## Ledger (newest first)
 
+### #155 — Strike odds: capitals need 3.5×, and footholds keep a quarter; enforcing it loses time, not battles (Chris, 2026-12-14)
+
+Chris, on #154: *I think we need to include morale and skill into the odds as well as make sure our attacks work as planned instead of sending short. A bad attack is costly, and this cost matters a lot early to mid game, not so much late game when we are already out-econ everyone.* And on the late game: *if your economy is 2x your enemy, you can lose 2x as much stuff and still be even! ... this rule is good to make sure early/mid attacks go well, but it might lose games to old age if applied to lategame battles where we would struggle to get good odds.*
+
+**The real odds**, from the #151 preset's 28,497 skill-3 attacks (`traces/refill/realgrid.py`, `realgrid2.py`):
+- **Capitals are the misfires.** 54% of attacks hit a capital (a daimyo-led defence). Capitals at a men ratio of 2.5-3 won 0.98 / 0.90 / 0.77 / 0.74 / 0.73 / 0.67 by the defender's morale lead (< −50, < 0, < 50, < 100, < 150, more); at 3-3.5, 0.98 / 0.95 / 0.84 / 0.87 / 0.82 / 0.47; from 3.5, 0.98-1.00. Other fiefs won 0.94-1.00 at 2.5-3 at every lead: the charge's 2.0 × skill_scale (2.86) holds for them.
+- **Skill does not move the win.** It shaves the survivors by about 10%.
+- **Footholds keep a quarter.** A lord's last fief (9,129 attacks) keeps 0.26 / 0.35 / 0.44 / 0.54 / 0.78 of the men sent at ratio 2.5 / 3 / 3.5 / 4 / 5+, against 0.52 / 0.60 / 0.65 / 0.72 / 0.85 for a lord of 2+ fiefs. The planner's keep table reads the ratio alone.
+- **The battle lab** (`statlab.py`: 33,600 charges on the sim's battle map with set skill and morale) matches the real wins. Its targets are each lord's only fief at the start, and it keeps 0.25 at 2.5-3, the real last-fief figure.
+
+**The switch** (`expand.py`, off): `STRIKE_ODDS`. A capital needs 3.5× its men (3.0× when our morale leads its by 50). A last fief's survivors are the keep × the measured last-to-others ratio, so the hold check sees the foothold. `ODDS_ECON` (an int percent) turns the rule off once our Economic Index (the sum over our fiefs of cbrt(town × output × wealth)) reaches that share of the target owner's; 0 keeps it on all game.
+
+**Race** (skill 3, against HE). It was stopped by low memory at 960 games (SO, seeds 6000:20) and 828 (SO0):
+
+| arm | games | wins | z | unified, both won | 2nd fief | lord died | invasion |
+|---|---|---|---|---|---|---|---|
+| SO (off at 2× econ) | 960 | −13 | −0.90 | 0.34 y later (z +0.95) | 0.25 y later (z −3.15) | 343 (HE 327) | 165 (165) |
+| SO0 (always) | 828 | −19 | −1.54 | 0.31 y later (z +0.80) | 0.28 y later (z −3.19) | 294 (273) | 154 (154) |
+
+- **The first slice misled.** At 192 games, unification came 0.63 and 1.21 years sooner. That did not hold.
+- **The cost is time.** The 3.5× need binds at the first conquest, which is nearly always a one-fief lord's capital, and only 29 of 1,920 HE games lost an attack before it. The 2nd-fief delay alone predicts −6 wins (`camp_second.py`, 2.54 points a year); the rest is later conquests, and every extra loss is a lord dying.
+- **Chris's 2× switch helps a little.** SO0 (strict all game) is worse than SO, as his RTS rule predicts, but the difference is within noise.
+- **Not measured:** whether the footholds fell. That needs replays of SO.
+
+**So:** refusing a capital strike until 3.5× costs more seasons than the lost footholds cost. Not promoted. The candidates: exempt the first conquest (first strikes rarely fail), and price the foothold in the hold check without raising the capital's win need.
+
 ### #154 — Planning or variance: misfires are the strike's size; the strike's season is biased by lead and scattered (Chris, 2026-12-14)
 
 Chris, on #153: *I don't want to give up on the war gold. The real question is if this is inaccurate planning or just high variance. All these things point to wasted gold: extra upkeep, a war fund that isn't used, but we cannot convert ... it looks like this run we misfired a bit too often.*

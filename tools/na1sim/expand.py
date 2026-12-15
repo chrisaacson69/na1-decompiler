@@ -96,9 +96,81 @@ def skill_scale(m):
     return 100 / (115 - 15 * m.skill) if SKILL_AWARE else 1.0
 
 
-def fought_need(m, tgt):
+def fought_need(m, tgt, src=None):
     need = CHARGE_NEED if CHARGE else FOUGHT_NEED
-    return int(m.r16(m.fief(tgt) + M.F_MEN) * need[bool(m.is_capital(tgt))] * skill_scale(m)) + 1
+    dmen = m.r16(m.fief(tgt) + M.F_MEN)
+    base = int(dmen * need[bool(m.is_capital(tgt))] * skill_scale(m)) + 1
+    if m.is_capital(tgt) and _odds_on(m, tgt):          # #155: a daimyo-led defence
+        r = ODDS_NEED_CAP[m.skill]
+        if src is not None and m.r16(m.fief(src) + M.F_MORALE) - m.r16(m.fief(tgt) + M.F_MORALE) >= ODDS_LEAD:
+            r = ODDS_NEED_LEAD[m.skill]
+        return max(base, int(dmen * r) + 1)
+    return base
+
+
+# Strike odds (Chris, 2026-12-14, #155: *include morale and skill into the odds as well as make sure our attacks work
+# as planned instead of sending short. A bad attack is costly, and this cost matters a lot early to mid game, not so
+# much late game when we are already out-econ everyone* ... *if your economy is 2x your enemy, you can lose 2x as much
+# stuff and still be even*). The #151 preset's 28,497 skill-3 attacks (traces/refill/realgrid2.py), by the target:
+#   capital (54%, a daimyo-led defence), men ratio 2.5-3: won 0.98 / 0.90 / 0.77 / 0.74 / 0.73 / 0.67 by its morale
+#   lead (< -50, < 0, < 50, < 100, < 150, more); 3-3.5: 0.98 / 0.95 / 0.84 / 0.87 / 0.82 / 0.47; from 3.5: 0.98-1.00.
+#   not a capital: 0.94-1.00 at 2.5-3 at every lead (the charge's 2.0 x skill_scale = 2.86 holds).
+#   The skill lead moves neither (0.92-0.94 won at 2.5-3 past a lead of 800); it shaves the survivors ~10%.
+#   A lord's last fief keeps 0.26 / 0.35 / 0.44 / 0.54 / 0.78 of the men sent (ratio 2.5 / 3 / 3.5 / 4 / 5+) against
+#   0.52 / 0.60 / 0.65 / 0.72 / 0.85 for a lord of 2+ fiefs: the foothold. The battle lab agrees (traces/refill/
+#   statlab.py: its targets are each lord's only fief at the start; 0.25 at 2.5-3).
+# STRIKE_ODDS: a capital needs ODDS_NEED_CAP x its men (ODDS_NEED_LEAD when our morale leads its by ODDS_LEAD), and a
+# last fief's survivors are the keep x ODDS_LAST (the measured last / others) - while our Economic Index (sum over
+# our fiefs of cbrt(town x output x wealth)) is under ODDS_ECON% of the target owner's (0: always). Measured at skill 3.
+# Race (skill 3, against HE; stopped by low memory at 960 and 828 of the 1,920 games): SO (ODDS_ECON 200) -13 (z -0.90),
+# SO0 (always) -19 (z -1.54). The 2nd fief 0.25 / 0.28 y later (z -3.2), unification 0.34 / 0.31 y later (z +0.9);
+# the extra losses are old age (+16 / +21), invasions equal. The first slice's sooner unification (192 games) did
+# not hold. Off (#155).
+STRIKE_ODDS = False
+ODDS_NEED_CAP = {3: 3.5}
+ODDS_NEED_LEAD = {3: 3.0}
+ODDS_LEAD = 50
+ODDS_LAST = {3: ((0, .50), (3.0, .58), (3.5, .68), (4.0, .75), (5.0, .92))}
+ODDS_ECON = 200                         # percent (an int: dicerace's @ settings are ints)
+
+
+def _econ(m, i):
+    f = m.fief(i)
+    return (max(0, m.r16(f + M.F_TOWN)) * max(0, m.r16(f + M.F_OUTPUT)) * max(0, m.r16(f + M.F_WEALTH))) ** (1 / 3)
+
+
+def _odds_on(m, tgt):
+    """#155: is the strict strike in force against tgt (STRIKE_ODDS, a measured skill, our economy under ODDS_ECON%
+    of its owner's)?"""
+    if not STRIKE_ODDS or m.skill not in ODDS_NEED_CAP:
+        return False
+    if not ODDS_ECON:
+        return True
+    foe, us, them = m.fief_owner(tgt), 0.0, 0.0
+    for i in range(m.r16(M.SCENARIO_FIEF_COUNT)):
+        s = m.province_ai_state(i)
+        if s == M.EMPTY:
+            continue
+        if s == M.PLAYER_DIRECT:
+            us += _econ(m, i)
+        elif m.fief_owner(i) == foe:
+            them += _econ(m, i)
+    return us * 100 < ODDS_ECON * them
+
+
+def keep_at(m, tgt, ratio):
+    """fought_keep at this ratio, and (#155, STRIKE_ODDS) a lord's last fief at the measured share of it."""
+    k = fought_keep(ratio, skill_scale(m), m.skill)
+    if _odds_on(m, tgt):
+        foe = m.fief_owner(tgt)
+        if sum(1 for i in range(m.r16(M.SCENARIO_FIEF_COUNT))
+               if m.province_ai_state(i) != M.EMPTY and m.fief_owner(i) == foe) == 1:
+            f = 1.0
+            for r, v in ODDS_LAST[m.skill]:
+                if ratio >= r:
+                    f = v
+            k *= f
+    return k
 
 
 # The keep's low tail (#61): conquests ended HUNTABLE or COMING under SAFE-only rules 6 / 15 / 18% of the
@@ -199,8 +271,8 @@ def player_war(m, idx, tgt, men, rice, led=False, rng=None, fought=None):
             m.w16(ft + M.F_MEN, m.r16(ft + M.F_MEN) + b)
             men -= b
         dmen = m.r16(ft + M.F_MEN)
-        if men >= fought_need(m, tgt):
-            left = int(men * fought_keep(men / max(1, dmen), skill_scale(m), m.skill))
+        if men >= fought_need(m, tgt, idx):
+            left = int(men * keep_at(m, tgt, men / max(1, dmen)))
             game._conquest(m, idx, tgt, max(0, left - dmen // 2), men + b, rice,
                            m.r16(f + M.F_ARMS), m.r16(f + M.F_SKILL), m.r16(f + M.F_MORALE), random.Random(0))
         else:
@@ -223,7 +295,7 @@ def player_war(m, idx, tgt, men, rice, led=False, rng=None, fought=None):
 
 def wins(m, idx, tgt, men, led=False):
     if FOUGHT:
-        return not led and men >= fought_need(m, tgt)
+        return not led and men >= fought_need(m, tgt, idx)
     a, d = game.siege_strengths(m, idx, tgt, men, bool(led and m.is_capital(idx)))
     return a > d
 
@@ -1650,14 +1722,14 @@ def strike_plan(m, idx):
     best = {}
     for t in targets(m, idx):
         m_t, g_t = m.r16(m.fief(t) + M.F_MEN), growth(m, t)
-        ratio = fought_need(m, t) / max(1, m_t)                # the need ratio, skill-aware
+        ratio = fought_need(m, t, idx) / max(1, m_t)                # the need ratio, skill-aware
         h0 = hold_line(m, t, me) if HOLD and tol_safe else 0
         for name, (bank0, inc) in plans.items():
             for s in range(STRIKE + 1):
                 proj = m_t + g_t * s
                 send = int(proj * ratio) + 1
                 if h0:
-                    kr = max(.05, fought_keep(send / max(1, proj), skill_scale(m), m.skill))
+                    kr = max(.05, keep_at(m, t, send / max(1, proj)))
                     send = max(send, int((h0 + g_t * s) / kr) + 1)
                 line = send + int(keep0 + g_keep * s * 52 / 48)
                 if line > header:
@@ -1748,11 +1820,11 @@ def combine_plan(m, owner):
             for T in targets(m, S):
                 # the men to send: enough to win, and (#62's stall: 114 of 218 blocked fief-turns
                 # were a prize left COMING) enough that the survivors hold the prize's share line
-                need = send = fought_need(m, T)
+                need = send = fought_need(m, T, S)
                 if COMBINE_HOLD:
                     h = hold_line(m, T, owner)
                     for _ in range(3):              # the keep depends on the ratio sent
-                        kr = max(.05, fought_keep(send / max(1, m.r16(m.fief(T) + M.F_MEN)), skill_scale(m), m.skill))
+                        kr = max(.05, keep_at(m, T, send / max(1, m.r16(m.fief(T) + M.F_MEN))))
                         send = max(need, int(h / kr) + 1)
                 line = send + own_need(m, S)
                 short = line - men
@@ -1801,10 +1873,10 @@ _STAGE = {}
 
 def _stage_line(m, S, T, owner):
     """(send, line) for S to take T and the survivors hold T's share line, S keeping its own."""
-    need = send = fought_need(m, T)
+    need = send = fought_need(m, T, S)
     h = hold_line(m, T, owner)
     for _ in range(3):                      # the keep depends on the ratio sent
-        kr = max(.05, fought_keep(send / max(1, m.r16(m.fief(T) + M.F_MEN)), skill_scale(m), m.skill))
+        kr = max(.05, keep_at(m, T, send / max(1, m.r16(m.fief(T) + M.F_MEN))))
         send = max(need, int(h / kr) + 1)
     keep = own_need(m, S)
     if KEEP_EXCL_T:
@@ -2207,7 +2279,7 @@ def attack_price(m, owner, S, T, bill0):
     if line > m.r16(fs + M.F_HEADER):
         return None
     short = max(0, line - m.r16(fs + M.F_MEN))
-    kr = max(.05, fought_keep(send / max(1, m.r16(ft + M.F_MEN)), skill_scale(m), m.skill))
+    kr = max(.05, keep_at(m, T, send / max(1, m.r16(ft + M.F_MEN))))
     kept = int(send * kr)
     with forecast.held(m):
         m.w8(M.FIEF_TO_DAIMYO_MAP + T, owner)
@@ -2627,9 +2699,9 @@ def attack_mirr(m, owner, S, T, bill0, r):
                 # the header wall: S sends what its header allows over its own keep; the survivors
                 # and the neighbours' follow-up Moves must reach the prize's hold line
                 send = m.r16(fs + M.F_HEADER) - own_need(m, S)
-                if send < fought_need(m, T):
+                if send < fought_need(m, T, S):
                     return None
-                kr = max(.05, fought_keep(send / max(1, proj), skill_scale(m), m.skill))
+                kr = max(.05, keep_at(m, T, send / max(1, proj)))
                 if int(send * kr) * COORD_MARGIN // 100 + wall_help(m, owner, S, T) < hold_line(m, T, owner):
                     return None
                 line = m.r16(fs + M.F_HEADER)
@@ -2643,7 +2715,7 @@ def attack_mirr(m, owner, S, T, bill0, r):
                 break
             ka = max(ka, k2)
     short = max(0, line - m.r16(fs + M.F_MEN))
-    kr = max(.05, fought_keep(send / max(1, proj), skill_scale(m), m.skill))
+    kr = max(.05, keep_at(m, T, send / max(1, proj)))
     kept = int(send * kr)
     lost = send - kept
     rate, p = (m.r16(M.GOLD_MEN_HIRE_RATE) or 50) / 10, _rice_price(m)
@@ -4603,7 +4675,7 @@ def _ladder_tail(m, idx, rng):
             STRIKES.append((m.r16(M.CURRENT_GAME_YEAR), m.season, idx, t, line, x, plan))
             if plan == "save":
                 gold, rate = m.r16(f + M.F_GOLD), m.r16(M.GOLD_MEN_HIRE_RATE) or 50
-                war_gold = fought_need(m, t)            # War costs a gold per man sent: keep it
+                war_gold = fought_need(m, t, idx)       # War costs a gold per man sent: keep it
                 if STRIKE_HARVEST and m.season in (0, 1) and gold_income(m, idx, reset=False) >= war_gold:
                     war_gold = 0                        # the Fall harvest pays it before the first War season
                 budget = min(gold - war_gold, gold * STRIKE_SHARE // 100)
