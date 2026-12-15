@@ -1463,6 +1463,15 @@ def risk_ok(m, idx, t):
 
 
 def score(m, idx, move):
+    """_score's (ok, value); with HOLD_PRICE (#158) an approved strike is vetoed when waiting for the cheapest line
+    is the smaller expected delay."""
+    ok, v = _score(m, idx, move)
+    if ok and HOLD_PRICE and not _hp_ok(m, idx, move[0], move[1]):
+        return False, None
+    return ok, v
+
+
+def _score(m, idx, move):
     """(ok, value) of a move. ok: it wins and every owned fief is SAFE after it. value, in order:
     the owned fiefs left with no enemy neighbour, the target's harvest, the rice carried (it lands
     in the new fief: its upkeep and its shield; gold is fixed at one per man), then fewer men."""
@@ -1691,6 +1700,163 @@ def hold_line(m, t, me):
     return max([m.fief_men_if_provisioned(e) * 52 // 48 + 1 for e in nb] or [0])
 
 
+# The situational hold (Chris, 2026-12-15, #158: *a failed conquest hurts much more early than it does late, so let's
+# try the situational planner*; on #155's and #70's races: *a stable rule brought us to the average*). A waste (the
+# battle lost, or the prize retaken within four seasons) delays the next conquests by about one conquest cycle at its
+# stage (#158: 16 / 8 / 4 / 3 seasons at 1 / 2-4 / 5-8 / 9+ fiefs held), and a stricter line delays the strike by the
+# seasons it takes to hire to it. Both are delays at the same position, so the value table's slope cancels and the
+# plan with the smaller expected delay wins: W + P(waste) x D. P(waste) = 1 - p_win x (1 - P(retaken)), P(retaken)
+# averaged over the survivors' spread (the battle lab's kept shares, keep_q.json, scaled to the planner's mean keep,
+# and a lord's last fief at #155's measured share of it) by #157's rule: 0.023 under every neighbour's line, else
+# 1 - (1 - p(r1)) x prod(1 - b p(ri)) over the neighbours past the AI's 47% line (every AI neighbour of the prize, its
+# owner's too). HOLD_PRICE: _stage_line offers the current line and lines whose survivors at the HOLD_PRICE_Q
+# quantiles hold every neighbour's line; each is priced W (strike_season, the honest projection: the gold in hand and
+# the Falls' harvests) + P(waste) x D, and the cheapest is the one hired to (the campaign, the empire's ledger and the
+# ladder's strike_plan). score() vetoes a strike now whose own P(waste) x D is over it. It never approves what score
+# would refuse: early it waits for a line that holds, late it strikes as before.
+HOLD_PRICE = 0
+HOLD_PRICE_D = ((1, 16), (4, 8), (8, 4), (10 ** 6, 3))     # fiefs held -> a waste's delay in seasons (#158)
+HOLD_PRICE_P = ((52, .107), (56, .198), (60, .248), (65, .310), (70, .335), (80, .506), (101, .605))   # #157
+HOLD_PRICE_BASE = .023                  # #157: lost within four seasons under every neighbour's line
+HOLD_PRICE_B = .55                      # #157: each further neighbour past the line, at this weight
+HOLD_PRICE_Q = (.5, .25, .1)            # the stricter lines: survivors at these quantiles of their spread
+HOLD_PRICE_LOG = []                     # score's vetoes, one a fief, target and season: (year, season, S, T, fiefs,
+                                        # men sent, cost now, the cheapest line's cost, its line)
+_HP = {}
+_HP_SEEN = set()
+
+
+def _hp_delay(n):
+    return next(d for k, d in HOLD_PRICE_D if n <= k)
+
+
+def _hp_p1(r):
+    return next(p for k, p in HOLD_PRICE_P if r < k)
+
+
+def _hp_retaken(xs, L):
+    """#157: P(the prize is lost within four seasons) with L men in it against neighbours of xs provisioned men."""
+    if L <= 0:
+        return 1.0
+    over = sorted((r for r in (x * 100 // (x + L) for x in xs) if r > 47), reverse=True)
+    if not over:
+        return HOLD_PRICE_BASE
+    q = 1 - _hp_p1(over[0])
+    for r in over[1:]:
+        q *= 1 - HOLD_PRICE_B * _hp_p1(r)
+    return 1 - q
+
+
+def _hp_spread(m, T, ratio):
+    """The survivors' kept shares at this ratio: 20 quantiles of the lab's won battles, scaled to the planner's mean
+    keep; a lord's last fief at #155's measured share (measured at skill 3, applied where measured)."""
+    k = fought_keep(ratio, skill_scale(m), m.skill)
+    if m.skill in ODDS_LAST:
+        foe, n = m.fief_owner(T), m.r16(M.SCENARIO_FIEF_COUNT)
+        if sum(1 for i in range(n) if m.province_ai_state(i) != M.EMPTY and m.fief_owner(i) == foe) == 1:
+            f = 1.0
+            for r, v in ODDS_LAST[m.skill]:
+                if ratio >= r:
+                    f = v
+            k *= f
+    ks = None
+    for r, v in _keep_table().get(m.skill, []):
+        if ratio >= r and v:
+            ks = v
+    if not ks:
+        return [k]
+    mu = sum(ks) / len(ks)
+    return [k * ks[int((j + .5) * len(ks) / 20)] / mu for j in range(20)]
+
+
+def _hp_nb(m, T, owner):
+    n = m.r16(M.SCENARIO_FIEF_COUNT)
+    return [e for e in m.neighbor_rows.get(T, []) if e < n and e != T and m.province_ai_state(e) == 0
+            and m.fief_owner(e) != owner]
+
+
+def _hp_waste(m, T, send, dmen, xs):
+    """P(waste) of sending `send` at T's dmen: the battle lost, or won and the prize retaken (#157)."""
+    ratio = send / max(1, dmen)
+    pw = p_win(m.skill, ratio)
+    if pw <= 0:
+        return 1.0
+    ks = _hp_spread(m, T, ratio)
+    return 1 - pw * (1 - sum(_hp_retaken(xs, int(send * k)) for k in ks) / len(ks))
+
+
+def _hp_season(m, owner, S, line):
+    """strike_season on the honest projection (CAMPAIGN_HONEST): the gold in hand and the Falls' harvests."""
+    global CAMPAIGN_HONEST
+    was, CAMPAIGN_HONEST = CAMPAIGN_HONEST, True
+    try:
+        return strike_season(m, owner, S, line)
+    finally:
+        CAMPAIGN_HONEST = was
+
+
+def hold_price(m, S, T, owner, loose=None):
+    """HOLD_PRICE: the cheapest line for S on T by expected delay, (cost, send, line), or None (no line within
+    MIRR_H under the header). loose: the current (send, line), _stage_line_base's."""
+    fs, ft = m.fief(S), m.fief(T)
+    nb = _hp_nb(m, T, owner)
+    xs = [m.fief_men_if_provisioned(e) for e in nb]
+    key = (m.r16(M.CURRENT_GAME_YEAR), m.season, S, T, owner, S in m.acted, m.r16(ft + M.F_MEN), tuple(xs)) \
+        + tuple(m.r16(fs + o) for o in (M.F_MEN, M.F_GOLD, M.F_RICE, M.F_HEADER))
+    if key in _HP:
+        return _HP[key]
+    if len(_HP) > 20000:
+        _HP.clear()
+    if loose is None:
+        loose = _stage_line_base(m, S, T, owner)
+    send0, line0 = loose
+    keep, dmen, hdr = line0 - send0, m.r16(ft + M.F_MEN), m.r16(fs + M.F_HEADER)
+    need = fought_need(m, T, S)
+    h_all = max([x * 52 // 48 + 1 for x in xs] or [0])
+    cands = {(send0, line0)}
+    for q in HOLD_PRICE_Q:
+        send = need
+        for _ in range(3):                      # the keep depends on the ratio sent
+            ks = sorted(_hp_spread(m, T, send / max(1, dmen)))
+            kq = max(.05, ks[min(len(ks) - 1, int(q * len(ks)))])
+            send = max(need, int(h_all / kq) + 1)
+        cands.add((send, send + keep))
+    D = _hp_delay(len(owned(m, owner)))
+    best = None
+    for send, line in sorted(cands):
+        if line > hdr:
+            continue
+        w = _hp_season(m, owner, S, line)
+        if w is None:
+            continue
+        p = _hp_waste(m, T, send, dmen + growth(m, T) * w, [x + growth(m, e) * w for x, e in zip(xs, nb)])
+        c = w + p * D
+        if best is None or c < best[0]:
+            best = (c, send, line)
+    _HP[key] = best
+    return best
+
+
+def _hp_ok(m, S, T, send):
+    """HOLD_PRICE's veto: may S strike T now with `send` men (P(waste) x D against the cheapest line's cost)?"""
+    owner = m.fief_owner(S)
+    best = hold_price(m, S, T, owner)
+    if best is None:
+        return True
+    D = _hp_delay(len(owned(m, owner)))
+    nb = _hp_nb(m, T, owner)
+    now = _hp_waste(m, T, send, m.r16(m.fief(T) + M.F_MEN), [m.fief_men_if_provisioned(e) for e in nb]) * D
+    if now <= best[0] + 1e-9:
+        return True
+    k = (m.r16(M.CURRENT_GAME_YEAR), m.season, S, T)
+    if k not in _HP_SEEN:
+        if len(_HP_SEEN) > 20000:
+            _HP_SEEN.clear()
+        _HP_SEEN.add(k)
+        HOLD_PRICE_LOG.append(k + (len(owned(m, owner)), send, round(now, 2), round(best[0], 2), best[2]))
+    return False
+
+
 def strike_plan(m, idx):
     """-> (target, line, X, plan) for the earliest strike within STRIKE seasons, plan "save"/"grow";
     or None. The fief itself need not be SAFE (its line includes its own gate); every other owned
@@ -1721,6 +1887,7 @@ def strike_plan(m, idx):
         m_t, g_t = m.r16(m.fief(t) + M.F_MEN), growth(m, t)
         ratio = fought_need(m, t, idx) / max(1, m_t)                # the need ratio, skill-aware
         h0 = hold_line(m, t, me) if HOLD and tol_safe else 0
+        hp = _stage_line(m, idx, t, me)[0] if HOLD_PRICE else 0     # #158: the priced line's send, now
         for name, (bank0, inc) in plans.items():
             for s in range(STRIKE + 1):
                 proj = m_t + g_t * s
@@ -1728,6 +1895,8 @@ def strike_plan(m, idx):
                 if h0:
                     kr = max(.05, keep_at(m, t, send / max(1, proj)))
                     send = max(send, int((h0 + g_t * s) / kr) + 1)
+                if hp:
+                    send = max(send, int(hp * proj / max(1, m_t)) + 1)
                 line = send + int(keep0 + g_keep * s * 52 / 48)
                 if line > header:
                     break
@@ -1869,6 +2038,17 @@ _STAGE = {}
 
 
 def _stage_line(m, S, T, owner):
+    """(send, line) for S to take T and the survivors hold T's share line, S keeping its own; with HOLD_PRICE (#158)
+    the cheapest line by expected delay."""
+    send, line = _stage_line_base(m, S, T, owner)
+    if HOLD_PRICE:
+        best = hold_price(m, S, T, owner, (send, line))
+        if best:
+            return best[1], best[2]
+    return send, line
+
+
+def _stage_line_base(m, S, T, owner):
     """(send, line) for S to take T and the survivors hold T's share line, S keeping its own."""
     need = send = fought_need(m, T, S)
     h = hold_line(m, T, owner)

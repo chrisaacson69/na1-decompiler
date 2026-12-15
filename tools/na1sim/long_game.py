@@ -185,6 +185,10 @@ def one(job):
     from . import policy as _pol
     _pol.GIFT_GUARD = X.gift_reserve if X.GIFT_RESERVE else None
     X._RISK_OK.clear()            # #80: two waves from two fiefs' spare men
+    X._HP.clear()                 # #158: HOLD_PRICE's lines, its vetoes, and the honest projection's income cache
+    X._HP_SEEN.clear()
+    X.HOLD_PRICE_LOG.clear()
+    X._HONEST.clear()
     X.WAVE_LOG.clear()            # #79: the held-back commander bribes away spare gold
     X.COORD_LOG.clear()
     X._PLEDGE.clear()
