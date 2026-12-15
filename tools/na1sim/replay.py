@@ -13,7 +13,7 @@ recorder installed inside it and predlog's hooks on, and checks the yearly rows 
   (timeline's: battles with the survivors, disasters, deaths, successions), pred (predlog.view: per season, the
   campaign plans, the MIRR line, the strikes and the running totals), seasons: per season
     y, s, board (every fief at the season's first turn of ours: owner, men, gold, rice, wealth, loyalty, town, output,
-    header, morale, capital), turns (each turn of ours: state, own line, the cheapest target, why no attack, the
+    header, morale, capital, the harvest's gold and rice: trace._harvest), turns (each turn of ours: state, own line, the cheapest target, why no attack, the
     command and the rule that took it), walls (with --pricing), c (per clan: fiefs, men, gold, rice, output,
     wealth), h (per clan: the Fall harvest), idle (our men over our lines), keep, age (our lord).
 The cache key is the row's flags, dice, start and seed, the pricing switch and a hash of every na1sim source file,
@@ -146,7 +146,8 @@ def board_info():
     names = [{"Yamashir": "Yamashiro"}.get(x, x) for x in names[:n]]     # the ROM keeps eight letters
     nb = {str(i): [b for b in m.neighbor_rows.get(i, []) if b < n] for i in range(n)}
     return dict(names=names, clans=deaths.NAMES, neighbors=nb,
-                fields=["owner", "men", "gold", "rice", "wealth", "loyalty", "town", "output", "header", "morale", "capital"])
+                fields=["owner", "men", "gold", "rice", "wealth", "loyalty", "town", "output", "header", "morale", "capital",
+                        "hgold", "hrice"])
 
 
 def board_map(out_dir, scale=2):

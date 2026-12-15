@@ -120,7 +120,7 @@ tbody tr { cursor: pointer; }
     <div class="stats" id="boardstats" style="margin-top:6px"></div>
     <div class="board scroll" id="board"><svg id="boardsvg" viewBox="0 0 704 304" role="img" aria-label="The 17 fiefs on the game's map: each fief's army and economy this season, and this season's battles"></svg><div class="tip" id="tip" hidden></div></div>
     <div class="legend" id="boardlegend"></div>
-    <p class="note">The map is the cartridge's own (the Map command's two sections, from the ROM). Each fief shows the board at the season's first turn of ours. The circle's area is the men, colored by owner, with a &#9733; on a capital. The green bar is the Economic Index, the cube root of town &times; output &times; wealth, full at 2,000. The arrows are the battles fought this season, in the attacker's color: solid if the attacker won, dashed if it lost. Hover a fief for its numbers; click it to select it below.</p>
+    <p class="note">The map is the cartridge's own (the Map command's two sections, from the ROM). Each fief shows the board at the season's first turn of ours. The circle's area is the men, colored by owner, with a &#9733; on a capital. The green bar is the fief's harvest, the gold and rice the Fall harvest formula pays from the fief as it stands (mean rolls), full at 4,000; gold and rice each stop at the fief's header. Wealth and loyalty feed both, town only gold, and output only rice, so a topped fief is full whatever its town (a battle razes the defender's town). The arrows are the battles fought this season, in the attacker's color: solid if the attacker won, dashed if it lost. Hover a fief for its numbers; click it to select it below.</p>
   </div>
 
   <div class="panel">
@@ -178,7 +178,7 @@ tbody tr { cursor: pointer; }
 
 <script>
 const SEASON = ['Spring', 'Summer', 'Fall', 'Winter'];
-const F = { owner: 0, men: 1, gold: 2, rice: 3, wealth: 4, loyalty: 5, town: 6, output: 7, header: 8, morale: 9, capital: 10 };
+const F = { owner: 0, men: 1, gold: 2, rice: 3, wealth: 4, loyalty: 5, town: 6, output: 7, header: 8, morale: 9, capital: 10, hgold: 11, hrice: 12 };
 let INFO = null, LIST = [], G = null, cur = 0, selFief = null, fo = 'all', fk = 'all';
 const FILES = new Map();
 const sel = document.getElementById('game');
@@ -418,8 +418,11 @@ function draw() {
 }
 
 /* ---------- the board: the cartridge's map, every fief's army and economy ---------- */
-const ECON_FULL = 2000;                         // the Economic Index's bar scale (the largest fief header is 1,980)
-const econIndex = b => Math.cbrt(Math.max(0, b[F.town]) * Math.max(0, b[F.output]) * Math.max(0, b[F.wealth]));
+// The bar is the harvest the ROM pays (trace._harvest: gold + rice at mean rolls, each at most the header), not the
+// Economic Index: the planner tops wealth and loyalty, which feed both, and leaves town and output (#36), and a battle
+// razes the defender's town, so the index read near 0 on full fiefs. Records made before 2026-12-14 have no harvest.
+const HARVEST_FULL = 4000;                      // gold and rice each stop at the header (the largest is 1,980)
+const harvest = b => b.length > F.hrice ? b[F.hgold] + b[F.hrice] : null;
 const radius = men => Math.max(4, 0.55 * Math.sqrt(Math.max(0, men)));
 let showNames = store('na1v-names') !== '0';
 function ownerColor(c) { const s = G.series.find(s => s.c === c); return s ? css(s.color) : clanColor(c); }
@@ -453,24 +456,26 @@ function drawBoard(row) {
       g += `<circle class="ring" cx="${x}" cy="${y}" r="6" fill="${panel}" stroke="${muted}" stroke-width="1.5" stroke-dasharray="3 2"></circle>`;
       if (showNames) g += `<text class="nm" x="${x}" y="${y - 11}" text-anchor="middle" font-size="11" fill="${muted}">${name}</text>`;
     } else {
-      const r = radius(b[F.men]), e = econIndex(b), bw = 40;
+      const r = radius(b[F.men]), e = harvest(b), bw = 40;
       if (sel) g += `<circle cx="${x}" cy="${y}" r="${r + 5}" fill="none" stroke="${accent}" stroke-width="2.5"></circle>`;
       g += `<circle cx="${x}" cy="${y}" r="${r + 2}" fill="${panel}"></circle>`;
       g += `<circle class="ring" cx="${x}" cy="${y}" r="${r}" fill="${ownerColor(b[F.owner])}" stroke="${ink}" stroke-opacity="0.55" stroke-width="1"></circle>`;
       if (b[F.capital]) g += `<text x="${x + r * 0.75 + 4}" y="${y - r * 0.75 - 1}" text-anchor="middle" font-size="12" fill="${ink}">&#9733;</text>`;
       if (showNames) g += `<text class="nm" x="${x}" y="${y - r - 6}" text-anchor="middle" font-size="11" fill="${b[F.owner] === G.player ? ink : muted}">${name}</text>`;
       g += `<text x="${x}" y="${y + r + 12}" text-anchor="middle" font-size="11" fill="${ink}">${b[F.men]}</text>`;
-      g += `<rect x="${x - bw / 2}" y="${y + r + 17}" width="${bw}" height="4" rx="1" fill="${css('--rule')}"></rect>`;
-      g += `<rect x="${x - bw / 2}" y="${y + r + 17}" width="${Math.min(bw, bw * e / ECON_FULL)}" height="4" rx="1" fill="${css('--grow')}"></rect>`;
+      if (e !== null) {
+        g += `<rect x="${x - bw / 2}" y="${y + r + 17}" width="${bw}" height="4" rx="1" fill="${css('--rule')}"></rect>`;
+        g += `<rect x="${x - bw / 2}" y="${y + r + 17}" width="${Math.min(bw, bw * e / HARVEST_FULL)}" height="4" rx="1" fill="${css('--grow')}"></rect>`;
+      }
     }
     h += `<g class="fief" data-k="${k}" tabindex="0" role="button" aria-label="${name}">${g}<circle cx="${x}" cy="${y}" r="${(b ? radius(b[F.men]) : 6) + 8}" fill="transparent"></circle></g>`;
   });
   svg.innerHTML = h;
-  // the season's balance: our share of the board's economy and men (fiefs with an owner)
+  // the season's balance: our share of the board's harvest and men (fiefs with an owner)
   let eu = 0, ea = 0, mu = 0, ma = 0;
-  row.board.forEach(b => { if (!b) return; const e = econIndex(b); ea += e; ma += b[F.men]; if (b[F.owner] === G.player) { eu += e; mu += b[F.men]; } });
+  row.board.forEach(b => { if (!b) return; const e = harvest(b) || 0; ea += e; ma += b[F.men]; if (b[F.owner] === G.player) { eu += e; mu += b[F.men]; } });
   const ours = fights.filter(d => d.ao === G.player || d.do === G.player).length;
-  document.getElementById('boardstats').innerHTML = `<span><b>Our economy</b>${Math.round(100 * eu / Math.max(1, ea))}% of the board</span>` +
+  document.getElementById('boardstats').innerHTML = (ea ? `<span><b>Our harvest</b>${Math.round(100 * eu / ea)}% of the board</span>` : '') +
     `<span><b>Our men</b>${Math.round(100 * mu / Math.max(1, ma))}% of the board</span><span><b>Battles this season</b>${fights.length}${fights.length ? ` (${ours} ours)` : ''}</span>`;
   document.getElementById('boardlegend').innerHTML = G.series.filter(s => s.c !== null).map(s => `<span><i class="sw" style="background:var(${s.color})"></i>${s.label}</span>`).join('') +
     `<span><i class="sw" style="background:${clanColor(G.series[0].c + 1)}"></i>other clans (pale tints)</span><span>&#9711; dashed: an empty fief</span>`;
@@ -488,7 +493,8 @@ function showTip(k, row) {
   tip.innerHTML = !b ? `<b>${G.names[k]}</b><br>empty` :
     `<b>${G.names[k]}</b> ${clanName(b[F.owner])}${b[F.owner] === G.player ? ' (us)' : ''}${b[F.capital] ? ' &#9733;' : ''}<br>` +
     `<span class="m">men ${fmt(b[F.men])} &middot; morale ${b[F.morale]}</span><br><span class="m">gold ${fmt(b[F.gold])} &middot; rice ${fmt(b[F.rice])}</span><br>` +
-    `<span class="m">economy ${fmt(econIndex(b))} (town ${b[F.town]}, output ${b[F.output]}, wealth ${b[F.wealth]})</span>` +
+    (harvest(b) !== null ? `<span class="m">harvest ${fmt(harvest(b))}: ${fmt(b[F.hgold])} gold + ${fmt(b[F.hrice])} rice</span><br>` : '') +
+    `<span class="m">wealth ${b[F.wealth]} &middot; loyalty ${b[F.loyalty]} &middot; town ${b[F.town]} &middot; output ${b[F.output]} &middot; header ${b[F.header]}</span>` +
     fights.map(d => `<br>${d.a === k ? `attacked ${G.names[d.d]}` : `attacked by ${G.names[d.a]}`} with ${d.men}: ${d.won ? 'attacker won' : 'attacker lost'}`).join('');
   tip.hidden = false;
   const svg = document.getElementById('boardsvg'), vb = svg.viewBox.baseVal, rect = svg.getBoundingClientRect(), outer = box.getBoundingClientRect();
