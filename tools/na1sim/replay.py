@@ -24,8 +24,9 @@ From tools/:
   py -3.14 -m na1sim.replay OUT_DIR --race S3.jsonl --race S2.jsonl --arm ARM --pick "" --cases na1sim/stepper_cases.json --pricing
   py -3.14 -m na1sim.replay OUT_DIR --game F:S:D --flags "--recover 1 --skill 3" [--pricing]
   py -3.14 -m na1sim.replay --prune
+  py -3.14 -m na1sim.replay OUT_DIR --pick ""                     (no games: rebuilds the page, the map and index.json)
 --pick draws from each --race; --game and --cases take the --race row's flags (and check against it) when there is one.
-OUT_DIR gets index.html (the viewer), index.json (the board's names, clans and neighbours, one line per game; a later run
+OUT_DIR gets index.html (the viewer), map17.png (the board), index.json (the board's names, clans, neighbours and map anchors, one line per game; a later run
 adds to it) and g_<key>.json (each game); publish the folder as the "NA1 Game Viewer" artifact (the page and its files).
 """
 import argparse
@@ -148,6 +149,24 @@ def board_info():
                 fields=["owner", "men", "gold", "rice", "wealth", "loyalty", "town", "output", "header", "morale", "capital"])
 
 
+def board_map(out_dir, scale=2):
+    """The viewer's board (Chris, 2026-12-14: *a turn by turn graphic that shows the economy and army level of all fiefs
+    ... having the physical locations tied to them help show what is strong and what is weak*): the 17-fief scenario's
+    strategic map as the cartridge draws it (tools/render-strategic-map.py: sections 0-1, record-aligned), saved as
+    map17.png, and each fief's anchor, the centre of its number on the map, from the sections' fief records. A record's
+    fief id is the sim's index (the map's numbers are id + 1); adjacent fiefs' anchors sit 122 px apart on average,
+    other pairs 299."""
+    import importlib.util
+    path = os.path.join(HERE, "..", "render-strategic-map.py")
+    spec = importlib.util.spec_from_file_location("render_strategic_map", path)
+    rs = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(rs)
+    vm = rs.NobunagaVM()
+    img, fief_px = rs.render_faithful_stitch(vm, rs.load_palettes(vm), [0, 1], scale=scale, labels=False)
+    img.save(os.path.join(out_dir, "map17.png"))
+    return dict(image="map17.png", size=[img.width, img.height], at={str(k - 1): list(v) for k, v in sorted(fief_px.items())})
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("out", nargs="?")
@@ -208,6 +227,7 @@ def main():
         recs = list(ex.map(cached, [j for j, _, _ in jobs], [code] * len(jobs)))
     info = board_info()
     os.makedirs(a.out, exist_ok=True)
+    info["map"] = board_map(a.out)
     idx = os.path.join(a.out, "index.json")
     old = json.load(open(idx))["games"] if os.path.exists(idx) else []
     games = []

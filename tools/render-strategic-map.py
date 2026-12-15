@@ -413,7 +413,7 @@ def _draw_label(px, W, H, lx, ly, text):
                         px[x, y] = (255, 255, 255)
 
 
-def render_faithful_stitch(vm, pals, sections, scale=2, seed=0, placed=None, shear=False):
+def render_faithful_stitch(vm, pals, sections, scale=2, seed=0, placed=None, shear=False, labels=True):
     """Record-aligned virtual-tilemap stitch:
       - place sections by their fief-record offsets onto an unbounded canvas;
       - keep TERRAIN tiles only (skip baked font/number tiles, v<=80) so boundary
@@ -421,7 +421,8 @@ def render_faithful_stitch(vm, pals, sections, scale=2, seed=0, placed=None, she
       - nearest-neighbour fill the notch corners + the stripped label cells;
       - redraw each fief's number ONCE from the record list, at its true position.
 
-    `placed` overrides the layout with explicit {section: (dy, dx_by_row)}.
+    `placed` overrides the layout with explicit {section: (dy, dx_by_row)}. labels=False leaves the numbers off
+    (the game viewer's board draws its own markers on them).
     Returns (img, fief_px) where fief_px = {fief_id: (cx, cy)} is each fief number's
     centre in OUTPUT (scaled) pixels -- the anchor for clickable hotspots."""
     rom = _rt._rom()
@@ -465,7 +466,8 @@ def render_faithful_stitch(vm, pals, sections, scale=2, seed=0, placed=None, she
         text = str(fid + 1)
         lx = min(max(0, (vx - x0) * 8), W - (len(text) * 8 + 2))
         ly = min(max(1, (vy - y0) * 8), H - 10)      # keep the box on-canvas
-        _draw_label(px, W, H, lx, ly, text)
+        if labels:
+            _draw_label(px, W, H, lx, ly, text)
         # 1-based fief number -> centre of the label box, in output (scaled) pixels
         fief_px[fid + 1] = ((lx + len(text) * 4) * scale, (ly + 4) * scale)
     if scale != 1:
