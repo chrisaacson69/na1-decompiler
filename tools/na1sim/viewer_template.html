@@ -77,6 +77,9 @@ tbody tr { cursor: pointer; }
 .board .fief:focus-visible .ring { stroke: var(--accent); stroke-width: 2.5; }
 .board text { font-family: var(--mono); paint-order: stroke; stroke: var(--panel); stroke-width: 3px; stroke-linejoin: round; }
 .board text.nm { font-family: var(--body); font-weight: 600; }
+.fights { margin: 6px 0 0; padding-left: 22px; font-size: 12px; color: var(--muted); columns: 2 320px; column-gap: 24px; }
+.fights li { margin: 1px 0; break-inside: avoid; }
+.fights li.us { color: var(--ink); }
 .tip { position: absolute; z-index: 2; pointer-events: none; background: var(--panel); border: 1px solid var(--rule); border-radius: 6px; padding: 6px 9px; font-size: 12px; line-height: 1.5; box-shadow: 0 2px 10px rgb(0 0 0 / .15); white-space: nowrap; }
 .tip b { font-family: var(--display); font-size: 13px; }
 .tip .m { font-family: var(--mono); }
@@ -119,8 +122,9 @@ tbody tr { cursor: pointer; }
     </div>
     <div class="stats" id="boardstats" style="margin-top:6px"></div>
     <div class="board scroll" id="board"><svg id="boardsvg" viewBox="0 0 704 304" role="img" aria-label="The 17 fiefs on the game's map: each fief's army and economy this season, and this season's battles"></svg><div class="tip" id="tip" hidden></div></div>
+    <ol class="fights" id="boardfights"></ol>
     <div class="legend" id="boardlegend"></div>
-    <p class="note">The map is the cartridge's own (the Map command's two sections, from the ROM). Each fief shows the board at the season's first turn of ours. The circle's area is the men, colored by owner, with a &#9733; on a capital. The green bar is the fief's harvest, the gold and rice the Fall harvest formula pays from the fief as it stands (mean rolls), full at 4,000; gold and rice each stop at the fief's header. Wealth and loyalty feed both, town only gold, and output only rice, so a topped fief is full whatever its town (a battle razes the defender's town). The arrows are the battles fought this season, in the attacker's color: solid if the attacker won, dashed if it lost. Hover a fief for its numbers; click it to select it below.</p>
+    <p class="note">The map is the cartridge's own (the Map command's two sections, from the ROM). Each fief shows the board at the season's first turn of ours. The circle's area is the men, colored by owner, with a &#9733; on a capital. The green bar is the fief's harvest, the gold and rice the Fall harvest formula pays from the fief as it stands (mean rolls), full at 4,000; gold and rice each stop at the fief's header. Wealth and loyalty feed both, town only gold, and output only rice, so a topped fief is full whatever its town (a battle razes the defender's town). The arrows are the battles fought this season, in the attacker's color: solid if the attacker won, dashed if it lost, numbered in the order fought and listed under the map with the men on each side when it was fought. The board is the season's start and the turn order is shuffled each season, so a fief can be hit after its own army has marched out. Hover a fief for its numbers; click it to select it below.</p>
   </div>
 
   <div class="panel">
@@ -418,7 +422,7 @@ function draw() {
 }
 
 /* ---------- the board: the cartridge's map, every fief's army and economy ---------- */
-// The bar is the harvest the ROM pays (trace._harvest: gold + rice at mean rolls, each at most the header), not the
+// The bar is the harvest the ROM pays (forecast.harvest_yields: gold + rice at mean rolls, each at most the header), not the
 // Economic Index: the planner tops wealth and loyalty, which feed both, and leaves town and output (#36), and a battle
 // razes the defender's town, so the index read near 0 on full fiefs. Records made before 2026-12-14 have no harvest.
 const HARVEST_FULL = 4000;                      // gold and rice each stop at the header (the largest is 1,980)
@@ -440,14 +444,21 @@ function drawBoard(row) {
     if (+a < b && at(a) && at(b)) h += `<line x1="${at(a)[0]}" y1="${at(a)[1]}" x2="${at(b)[0]}" y2="${at(b)[1]}" stroke="${ink}" stroke-opacity="0.22" stroke-width="1.5"></line>`;
   }));
   const men = k => (row.board[k] ? row.board[k][F.men] : 0);
-  const fights = G.battles[row.y * 4 + row.s] || [];
-  fights.forEach(d => {
+  const fights = G.battles[row.y * 4 + row.s] || [];   // in the order fought (the ROM shuffles the turn order each season)
+  let tags = '';
+  fights.forEach((d, n) => {
     const [x1, y1] = at(d.a), [x2, y2] = at(d.d), L = Math.hypot(x2 - x1, y2 - y1) || 1, ux = (x2 - x1) / L, uy = (y2 - y1) / L;
     const r1 = radius(men(d.a)) + 3, r2 = radius(men(d.d)) + 5, ax = x1 + ux * r1, ay = y1 + uy * r1, bx = x2 - ux * r2, by = y2 - uy * r2;
     const c = ownerColor(d.ao), w = d.ao === G.player || d.do === G.player ? 3 : 2;
     h += `<line x1="${ax}" y1="${ay}" x2="${bx - ux * 6}" y2="${by - uy * 6}" stroke="${c}" stroke-width="${w}" stroke-linecap="round"${d.won ? '' : ' stroke-dasharray="5 4"'}></line>`;
     h += `<polygon points="${bx},${by} ${bx - ux * 10 - uy * 5},${by - uy * 10 + ux * 5} ${bx - ux * 10 + uy * 5},${by - uy * 10 - ux * 5}" fill="${c}" stroke="${panel}" stroke-width="1"></polygon>`;
+    const mx = (ax + bx) / 2, my = (ay + by) / 2;      // the battle's place in the season, on the arrow
+    tags += `<circle cx="${mx}" cy="${my}" r="7.5" fill="${panel}" stroke="${c}" stroke-width="1.5"></circle><text x="${mx}" y="${my + 3.5}" text-anchor="middle" font-size="10" font-weight="600" fill="${ink}">${n + 1}</text>`;
   });
+  const side = (k, c) => `${G.names[k]} (${clanName(c)}${c === G.player ? ', us' : ''})`;
+  document.getElementById('boardfights').innerHTML = fights.map(d =>
+    `<li${d.ao === G.player || d.do === G.player ? ' class="us"' : ''}>${side(d.a, d.ao)} &rarr; ${side(d.d, d.do)}: ${fmt(d.men)} against ${fmt(d.dmen)}, ` +
+    `${d.won ? `taken (${fmt(d.left || 0)} left)` : 'held'}</li>`).join('');
   G.names.forEach((name, k) => {
     if (!at(k)) return;
     const [x, y] = at(k), b = row.board[k], sel = k === selFief;
@@ -470,7 +481,7 @@ function drawBoard(row) {
     }
     h += `<g class="fief" data-k="${k}" tabindex="0" role="button" aria-label="${name}">${g}<circle cx="${x}" cy="${y}" r="${(b ? radius(b[F.men]) : 6) + 8}" fill="transparent"></circle></g>`;
   });
-  svg.innerHTML = h;
+  svg.innerHTML = h + `<g pointer-events="none">${tags}</g>`;
   // the season's balance: our share of the board's harvest and men (fiefs with an owner)
   let eu = 0, ea = 0, mu = 0, ma = 0;
   row.board.forEach(b => { if (!b) return; const e = harvest(b) || 0; ea += e; ma += b[F.men]; if (b[F.owner] === G.player) { eu += e; mu += b[F.men]; } });
@@ -489,13 +500,13 @@ function drawBoard(row) {
 }
 function showTip(k, row) {
   const tip = document.getElementById('tip'), b = row.board[k], at = INFO.map.at[k], box = document.getElementById('board');
-  const fights = (G.battles[row.y * 4 + row.s] || []).filter(d => d.a === k || d.d === k);
+  const fights = (G.battles[row.y * 4 + row.s] || []).map((d, n) => ({ ...d, n: n + 1 })).filter(d => d.a === k || d.d === k);
   tip.innerHTML = !b ? `<b>${G.names[k]}</b><br>empty` :
     `<b>${G.names[k]}</b> ${clanName(b[F.owner])}${b[F.owner] === G.player ? ' (us)' : ''}${b[F.capital] ? ' &#9733;' : ''}<br>` +
     `<span class="m">men ${fmt(b[F.men])} &middot; morale ${b[F.morale]}</span><br><span class="m">gold ${fmt(b[F.gold])} &middot; rice ${fmt(b[F.rice])}</span><br>` +
     (harvest(b) !== null ? `<span class="m">harvest ${fmt(harvest(b))}: ${fmt(b[F.hgold])} gold + ${fmt(b[F.hrice])} rice</span><br>` : '') +
     `<span class="m">wealth ${b[F.wealth]} &middot; loyalty ${b[F.loyalty]} &middot; town ${b[F.town]} &middot; output ${b[F.output]} &middot; header ${b[F.header]}</span>` +
-    fights.map(d => `<br>${d.a === k ? `attacked ${G.names[d.d]}` : `attacked by ${G.names[d.a]}`} with ${d.men}: ${d.won ? 'attacker won' : 'attacker lost'}`).join('');
+    fights.map(d => `<br>${d.n}. ${d.a === k ? `attacked ${G.names[d.d]}` : `attacked by ${G.names[d.a]}`}: ${fmt(d.men)} against ${fmt(d.dmen)}, ${d.won ? 'attacker won' : 'attacker lost'}`).join('');
   tip.hidden = false;
   const svg = document.getElementById('boardsvg'), vb = svg.viewBox.baseVal, rect = svg.getBoundingClientRect(), outer = box.getBoundingClientRect();
   const sx = rect.width / vb.width, x = rect.left - outer.left + box.scrollLeft + (at[0] - vb.x) * sx, y = rect.top - outer.top + (at[1] - vb.y) * sx;

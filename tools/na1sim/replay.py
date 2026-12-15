@@ -13,7 +13,7 @@ recorder installed inside it and predlog's hooks on, and checks the yearly rows 
   (timeline's: battles with the survivors, disasters, deaths, successions), pred (predlog.view: per season, the
   campaign plans, the MIRR line, the strikes and the running totals), seasons: per season
     y, s, board (every fief at the season's first turn of ours: owner, men, gold, rice, wealth, loyalty, town, output,
-    header, morale, capital, the harvest's gold and rice: trace._harvest), turns (each turn of ours: state, own line, the cheapest target, why no attack, the
+    header, morale, capital, the harvest's gold and rice: forecast.harvest_yields), turns (each turn of ours: state, own line, the cheapest target, why no attack, the
     command and the rule that took it), walls (with --pricing), c (per clan: fiefs, men, gold, rice, output,
     wealth), h (per clan: the Fall harvest), idle (our men over our lines), keep, age (our lord).
 The cache key is the row's flags, dice, start and seed, the pricing switch and a hash of every na1sim source file,
@@ -57,6 +57,13 @@ def code_hash():
     return h.hexdigest()[:12]
 
 
+def same_game(a, b):
+    """Two runs' yearly rows describe the same game: the game's state (year, held, live, owners, age, exposed, bill,
+    men) year by year. The economy columns are an instrument (the Economic Index until 2026-12-15, the harvest since),
+    so they are left out and older race rows still check."""
+    return [list(r[:8]) for r in a] == [list(r[:8]) for r in b]
+
+
 def cache_key(flags, d, f, s, pricing, code):
     return hashlib.sha1(f"{flags}|{d}|{f}|{s}|{int(bool(pricing))}|{code}".encode()).hexdigest()[:16]
 
@@ -83,7 +90,7 @@ def record(job):
     return dict(f=f, s=s, d=d, flags=flags, me=tg["me"], won=tg["won"], won_year=tg["won_year"], end=tg["end"],
                 end_year=tg["end_year"], yr=tg["yr"], events=tg["events"], seasons=seasons,
                 pred={str(t): v for t, v in predlog.view(tg).items()},
-                matches=None if yr is None else json.loads(json.dumps(tg["yr"])) == yr)
+                matches=None if yr is None else same_game(json.loads(json.dumps(tg["yr"])), yr))
 
 
 def cached(job, code):
@@ -94,7 +101,7 @@ def cached(job, code):
         with gzip.open(path, "rt", encoding="utf8") as fh:
             rec = json.load(fh)
         if yr is not None and rec.get("matches") is None:
-            rec["matches"] = rec["yr"] == yr
+            rec["matches"] = same_game(rec["yr"], yr)
         return rec
     rec = record(job)
     os.makedirs(CACHE, exist_ok=True)

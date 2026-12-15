@@ -6,7 +6,7 @@ through where the empire stalls (Chris, 2026-11-17: "I want to step through some
 Reuses long_game.one unchanged (the same player, flags and setup), wrapping expand.expand_policy to
 record, at each of the player's turns:
   - the board at the start of the season: every fief's owner, men, gold, rice, wealth, loyalty, town,
-    output, header, morale, capital, and its harvest yield (gold, rice: _harvest);
+    output, header, morale, capital, and its harvest yield (gold, rice: forecast.harvest_yields);
   - for the fief whose turn it is: its state (SAFE/HUNTABLE/COMING), its own line (own_need), whether
     the economy has topped out (capped), the command it took and which rule took it (attack, assign,
     stage/combine/depot move or send, strike/gate/topped hire, else the reader's season: grow, hire,
@@ -96,27 +96,17 @@ class Spy:
             setattr(mod, attr, fn)
 
 
-def _harvest(m, i):
-    """Fief i's harvest yield from the board as it stands: the (gold, rice) the harvest formula gives
-    (game.harvest_fief: the marks re-seeded from the live stats as at Summer, every roll at its mean), each at most
-    the header, before the treasury's own cap. ev.income_capacity reads the treasury instead, so a full treasury
-    reads 0 there. This is the economy the ROM pays, where the Economic Index misses the peasant shortcut (#36:
-    wealth and loyalty feed both gold and rice; town feeds only gold and output x dams only rice)."""
-    from . import forecast, game
-    with forecast.held(m):
-        game.reset_marks(m)
-        return list(game.harvest_fief(m, i, forecast.Mean()))
-
-
 def _board(m):
+    from . import forecast
     n = m.r16(M.SCENARIO_FIEF_COUNT)
+    hv = forecast.harvest_yields(m)             # each fief's harvest yield (gold, rice)
     out = []
     for i in range(n):
         if m.province_ai_state(i) == M.EMPTY:
             out.append(None)
             continue
         f = m.fief(i)
-        out.append([m.fief_owner(i)] + [m.r16(f + k) for k in FIELDS] + [int(m.is_capital(i))] + _harvest(m, i))
+        out.append([m.fief_owner(i)] + [m.r16(f + k) for k in FIELDS] + [int(m.is_capital(i))] + hv[i])
     return out
 
 

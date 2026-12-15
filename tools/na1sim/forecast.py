@@ -22,6 +22,25 @@ class Mean:
         return n // 2
 
 
+def harvest_yields(m):
+    """Every fief's harvest yield from the board as it stands: [gold, rice] from the harvest formula
+    (game.harvest_fief: the marks re-seeded from the live stats as at Summer, every roll at its mean), each at most
+    the header and before the treasury's own cap; None for an empty fief. The economy as the ROM pays it (Chris,
+    2026-12-15: *harvest is the proper measure of economy*). The Economic Index, cbrt(town x output x wealth),
+    misreads the sim: the harvest's base holds wealth and loyalty and feeds both gold and rice (the peasant
+    shortcut, #36), town feeds only gold and output x dams only rice, and a battle razes the defender's town
+    ($9DA8). ev.income_capacity reads the treasury instead, so a full treasury reads 0 there."""
+    from . import game
+    n = m.r16(M.SCENARIO_FIEF_COUNT)
+    out = [None] * n
+    with held(m):
+        game.reset_marks(m)
+        for i in range(n):                      # a fief's harvest reads and writes only its own record and marks
+            if m.province_ai_state(i) != M.EMPTY:
+                out[i] = list(game.harvest_fief(m, i, Mean()))
+    return out
+
+
 def snapshot(m):
     return bytes(m.m), m.rng.getstate(), m.r16(M.SELECTED_PROVINCE), getattr(m, "selected", None)
 

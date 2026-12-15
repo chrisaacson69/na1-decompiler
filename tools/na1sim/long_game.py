@@ -12,7 +12,9 @@ point of this file. Keep them here and change them by flag, not by copy.
 
 From tools/:  py -3.14 -m na1sim.long_game FIEFS SEEDS YEARS [OUT.json] [--first 3000]
   e.g.  py -3.14 -m na1sim.long_game 0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16 20 70 long70.json
-Yearly rows: (year, held, live, owners, age, exposed, bill, men, econ index per own fief, per AI fief).
+Yearly rows: (year, held, live, owners, age, exposed, bill, men, harvest per own fief, per AI fief, our share of the
+board's harvest %, the largest rival clan's %): the harvest is gold + rice at mean rolls (forecast.harvest_yields).
+Rows of 10 (before 2026-12-15) hold the Economic Index per own and per AI fief in slots 8-9 instead.
 `--keep-q 0.25` sizes conquests on the battle lab's q-quantile of survivors, not the mean (#61).
 `--stage N` (#63): when no fief can strike alone, the whole empire marches its spare men (and Sends the War
 gold) toward one striker sized to hold the prize, kept up to N seasons; tally stage = (year, season, event, ...).
@@ -45,7 +47,7 @@ import json
 import time
 from concurrent.futures import ProcessPoolExecutor
 
-from . import deaths as Dz, ev, policy, reaction, tactical, strike, expand as X, memmap as M
+from . import deaths as Dz, ev, forecast, policy, reaction, tactical, strike, expand as X, memmap as M
 
 OPENING = dict(no_retreat=1, summer_rice_first=1, line_first=1, shield_rice=4)
 # #106: searched first turns by start (hatakeyama.py): Hatakeyama (Noto): Spring hire with all the gold, Summer the
@@ -54,10 +56,18 @@ OPENINGS = {0: ("hire", "tax", "rice>peasants")}
 SKILL = 1
 
 
-def econ_index(m, i):
-    """Chris's Economic Index for one fief: the cube root of town x output x wealth."""
-    f = m.fief(i)
-    return (max(0, m.r16(f + M.F_TOWN)) * max(0, m.r16(f + M.F_OUTPUT)) * max(0, m.r16(f + M.F_WEALTH))) ** (1 / 3)
+def economy(m, me, mine, ai, live):
+    """The yearly rows' economy (2026-12-15: the harvest, forecast.harvest_yields, gold + rice at mean rolls; the
+    rows carried the Economic Index per fief until then): (per own fief, per AI fief, our share of the board's
+    harvest %, the largest rival clan's %)."""
+    hv = forecast.harvest_yields(m)
+    clan = {}
+    for i in live:
+        clan[m.fief_owner(i)] = clan.get(m.fief_owner(i), 0) + sum(hv[i])
+    board = sum(clan.values()) or 1
+    rival = max((v for c, v in clan.items() if c != me), default=0)
+    return (round(sum(sum(hv[i]) for i in mine) / max(1, len(mine))), round(sum(sum(hv[i]) for i in ai) / max(1, len(ai))),
+            round(100 * clan.get(me, 0) / board, 1), round(100 * rival / board, 1))
 
 
 def ev_base(m, idx, rng):
@@ -255,9 +265,7 @@ def one(job):
             mine = X.owned(m, owner[0])
             ai = [i for i in live if m.fief_owner(i) != owner[0]]
             yearly.append((m.r16(M.CURRENT_GAME_YEAR), held, len(live), len({m.fief_owner(i) for i in live}),
-                           age, exposed, bill, men,
-                           round(sum(econ_index(m, i) for i in mine) / max(1, len(mine)), 1),
-                           round(sum(econ_index(m, i) for i in ai) / max(1, len(ai)), 1)))
+                           age, exposed, bill, men) + economy(m, owner[0], mine, ai, live))
     opening = job[67] if len(job) > 67 and job[67] else "default"
     if opening == "default":                              # #106: the searched openings, where a start has one
         opening = OPENINGS.get(fief)

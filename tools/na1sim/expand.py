@@ -120,8 +120,9 @@ def fought_need(m, tgt, src=None):
 #   0.52 / 0.60 / 0.65 / 0.72 / 0.85 for a lord of 2+ fiefs: the foothold. The battle lab agrees (traces/refill/
 #   statlab.py: its targets are each lord's only fief at the start; 0.25 at 2.5-3).
 # STRIKE_ODDS: a capital needs ODDS_NEED_CAP x its men (ODDS_NEED_LEAD when our morale leads its by ODDS_LEAD), and a
-# last fief's survivors are the keep x ODDS_LAST (the measured last / others) - while our Economic Index (sum over
-# our fiefs of cbrt(town x output x wealth)) is under ODDS_ECON% of the target owner's (0: always). Measured at skill 3.
+# last fief's survivors are the keep x ODDS_LAST (the measured last / others) - while our harvest (gold + rice,
+# forecast.harvest_yields) is under ODDS_ECON% of the target owner's (0: always). Measured at skill 3. The race below
+# gated on the Economic Index, cbrt(town x output x wealth), which reads our topped fiefs low (2026-12-15).
 # Race (skill 3, against HE; stopped by low memory at 960 and 828 of the 1,920 games): SO (ODDS_ECON 200) -13 (z -0.90),
 # SO0 (always) -19 (z -1.54). The 2nd fief 0.25 / 0.28 y later (z -3.2), unification 0.34 / 0.31 y later (z +0.9);
 # the extra losses are old age (+16 / +21), invasions equal. The first slice's sooner unification (192 games) did
@@ -134,27 +135,23 @@ ODDS_LAST = {3: ((0, .50), (3.0, .58), (3.5, .68), (4.0, .75), (5.0, .92))}
 ODDS_ECON = 200                         # percent (an int: dicerace's @ settings are ints)
 
 
-def _econ(m, i):
-    f = m.fief(i)
-    return (max(0, m.r16(f + M.F_TOWN)) * max(0, m.r16(f + M.F_OUTPUT)) * max(0, m.r16(f + M.F_WEALTH))) ** (1 / 3)
-
-
 def _odds_on(m, tgt):
-    """#155: is the strict strike in force against tgt (STRIKE_ODDS, a measured skill, our economy under ODDS_ECON%
+    """#155: is the strict strike in force against tgt (STRIKE_ODDS, a measured skill, our harvest under ODDS_ECON%
     of its owner's)?"""
     if not STRIKE_ODDS or m.skill not in ODDS_NEED_CAP:
         return False
     if not ODDS_ECON:
         return True
-    foe, us, them = m.fief_owner(tgt), 0.0, 0.0
+    foe, us, them = m.fief_owner(tgt), 0, 0
+    hv = forecast.harvest_yields(m)
     for i in range(m.r16(M.SCENARIO_FIEF_COUNT)):
         s = m.province_ai_state(i)
         if s == M.EMPTY:
             continue
         if s == M.PLAYER_DIRECT:
-            us += _econ(m, i)
+            us += sum(hv[i])
         elif m.fief_owner(i) == foe:
-            them += _econ(m, i)
+            them += sum(hv[i])
     return us * 100 < ODDS_ECON * them
 
 
