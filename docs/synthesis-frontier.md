@@ -91,6 +91,41 @@ Scenario-start values in `17Diamyo.txt`; the strongest assassins by the entry-#1
 
 ## Ledger (newest first)
 
+### #156 — The economy is the harvest: the Economic Index misread the sim, our fiefs out-harvest the AI's, and the board's harvest share is the position (Chris, 2026-12-15)
+
+Chris, on the viewer's board: *Echigo's bar never seems to grow in economy ... Yamashiro and Iga show 0 economy end of game.. makes no sense.. maybe we are reading figures incorrectly?* Then: *harvest is the proper measure of economy, this might be why some of our figures are off.. so lets clean up and retest.*
+
+**Why the index misread.** ∛(town × output × wealth) is Chris's measure from his Tokugawa playthrough. The planner develops by the peasant shortcut (#36): Give raises wealth and loyalty, the harvest's base, which feeds both gold and rice; town feeds only gold and output × dams only rice, and each is capped at the header. So the planner never builds town or output. Echigo (s6002) ends at town 48 and output 36, with wealth and loyalty at its 1,980 header: an index of about 150 of 2,000, while it harvests 1,579 gold and 1,567 rice. A battle razes the defender's town (town-chaos, `$9DA8`), so a conquered fief's index reads 0. The AI builds town and output (`effect_send`, `$B3FB` / `$B4B7`), so the index favoured the AI by construction.
+
+**The measure** (`forecast.harvest_yields`): every fief's gold and rice from `game.harvest_fief` on the board as it stands (the marks re-seeded as at Summer, mean rolls), each at most the header, before the treasury's cap. It replaces the index in `long_game`'s yearly rows (now 12: the harvest per own and per AI fief, our share of the board's harvest, the largest rival clan's share), in `STRIKE_ODDS`'s `ODDS_ECON` gate and in the viewer's board. `replay` checks a replay against its race row on the game state (`yr[:8]`), so the older rows still check.
+
+**The retest** (the #151 preset on the skill-3 bench, 1,920 games; `traces/refill/h156.jsonl`, `econ156.py`, `econ156b.py`). Every game reproduces its `s3_141` row: the outcome and the yearly state 1,920 of 1,920, 921 won.
+
+| ours over the AI's, per fief (median of the living) | year 0 | 2 | 5 | 10 | 15 | 20 | 25 | 30 |
+|---|---|---|---|---|---|---|---|---|
+| Economic Index | 0.81 | 0.78 | 0.72 | 0.57 | 0.60 | 0.63 | 0.62 | 0.61 |
+| harvest | 0.92 | 1.23 | **1.97** | **2.31** | 1.88 | 1.65 | 1.45 | 1.27 |
+
+- **The economy is not the wall at skill 3.** Our fiefs out-harvest the AI's from year 2, about twice from year 5. #59's *0.71 → 0.46* and #61's econ column read the index. Those were older players, and the current preset is what was remeasured, so they stand unsupported rather than refuted. The AI closes after year 10 as its fiefs mature (a fief's harvest stops at twice its header).
+- **The board's harvest share is the better position measure.** Scored on the seed set it was not fitted on (6000s ↔ 7000s), the Brier score is 0.224 for age alone, 0.154 for age × fiefs held, and **0.147 for age × harvest share**. Adding fiefs held, or the largest rival's share, to the share adds nothing (0.148). With 2 fiefs, the win rate is 0.34 at a 10-20% share and 0.60 at 20-30%. With 5-8 fiefs, it runs 0.25 / 0.46 / 0.63 / 0.74 / 0.92 from 20-30% to 60-70%.
+
+| P(win) by age (rows) × our share of the board's harvest | 0-10% | 10-20% | 20-30% | 30-40% | 40-50% | 50-60% | 60-70% | 70-80% | 90-100% |
+|---|---|---|---|---|---|---|---|---|---|
+| 30 | .49 | .72 | .90 | .99 | 1.00 | | | | |
+| 40 | .14 | .39 | .67 | .85 | .93 | .98 | 1.00 | 1.00 | 1.00 |
+| 45 | .05 | .23 | .45 | .73 | .86 | .94 | .99 | .99 | 1.00 |
+| 50 | .00 | .09 | .27 | .47 | .74 | .87 | .94 | .97 | .98 |
+| 55 | .00 | .01 | .11 | .24 | .47 | .73 | .83 | .93 | .98 |
+| 60 | .00 | .00 | .01 | .05 | .12 | .22 | .36 | .45 | .87 |
+
+- **Chris's winning position holds, and only the clock beats it.** 1,307 games passed 50% of the board's harvest; 921 won, and 384 of the 386 losses are the lord dying (1 invasion, 1 riot). Won games unify a median 10 years after passing it (quartiles 8 / 13), holding 7-8 fiefs when they pass it (Chris's model game: about 12-14 years from 9-10 fiefs). Won, by the age it was passed: 40 or under 0.99, 45 0.92, 50 0.87, 55 0.70, 60 0.32, 65 0.08.
+
+**The viewer** (Chris: *Mikawa invaded Shinano on t1.. 86 to 87 ... Mino was not attacked! even from Owari when it was 186 to 53*). The board is the season's start, and the ROM shuffles the turn order each season. In Spring 1560 (Echizen s6010) Kaga changed hands three times: Shinano sent 63 of its 87 men into Kaga, and Mikawa then took Shinano's 24 with 59 (71%: the AI-against-AI test, share > 70 + rng(skill × 3), and a coin). Owari aims at its weakest neighbour (`$93B3`), not its best odds, and needs the military pass (9 in 10), the share test (7 in 9 at 77%) and a coin: about one season in three at 186 to 53. By Summer, Mikawa was weaker than Mino, so Owari hit Mikawa. The board now numbers each season's battles in the order fought and lists them under the map with both sides' men.
+
+**Retakes** (Chris: *taking a fief only if you can hold it and only if you can still protect home is correct* ... *the RTS formula is based on 1v1 and does not take into account n > 3*; `traces/refill/retake.py`, the bench's 1,920 replays, 26,085 won attacks). About one conquest in five is lost within a year, at every stage (kept 0.79-0.84). With one fief held, 14.5% go to a third clan and 4.2% to the clan we took it from. Men lost per defender rise from 1.48 to 1.78 at 13+ fiefs. After a failed early attack, a third clan takes the target within a year 81% of the time (31 cases). `hold_line` counts each enemy neighbour of the prize one at a time, as it stands, at the AI's 47% line. It misses their growth over the year, two attackers in a season, and the fiefs we drain to send the army.
+
+**Next:** the value function's economy axis is the harvest share (V = P(win | age, share)); a per-battle RTS rule priced against everyone who can collect the losses, not just the target's owner; `STRIKE_ODDS` with its gate on the harvest.
+
 ### #155 — Strike odds: capitals need 3.5×, and footholds keep a quarter; enforcing it loses time, not battles (Chris, 2026-12-14)
 
 Chris, on #154: *I think we need to include morale and skill into the odds as well as make sure our attacks work as planned instead of sending short. A bad attack is costly, and this cost matters a lot early to mid game, not so much late game when we are already out-econ everyone.* And on the late game: *if your economy is 2x your enemy, you can lose 2x as much stuff and still be even! ... this rule is good to make sure early/mid attacks go well, but it might lose games to old age if applied to lategame battles where we would struggle to get good odds.*
@@ -101,7 +136,7 @@ Chris, on #154: *I think we need to include morale and skill into the odds as we
 - **Footholds keep a quarter.** A lord's last fief (9,129 attacks) keeps 0.26 / 0.35 / 0.44 / 0.54 / 0.78 of the men sent at ratio 2.5 / 3 / 3.5 / 4 / 5+, against 0.52 / 0.60 / 0.65 / 0.72 / 0.85 for a lord of 2+ fiefs. The planner's keep table reads the ratio alone.
 - **The battle lab** (`statlab.py`: 33,600 charges on the sim's battle map with set skill and morale) matches the real wins. Its targets are each lord's only fief at the start, and it keeps 0.25 at 2.5-3, the real last-fief figure.
 
-**The switch** (`expand.py`, off): `STRIKE_ODDS`. A capital needs 3.5× its men (3.0× when our morale leads its by 50). A last fief's survivors are the keep × the measured last-to-others ratio, so the hold check sees the foothold. `ODDS_ECON` (an int percent) turns the rule off once our Economic Index (the sum over our fiefs of cbrt(town × output × wealth)) reaches that share of the target owner's; 0 keeps it on all game.
+**The switch** (`expand.py`, off): `STRIKE_ODDS`. A capital needs 3.5× its men (3.0× when our morale leads its by 50). A last fief's survivors are the keep × the measured last-to-others ratio, so the hold check sees the foothold. `ODDS_ECON` (an int percent) turns the rule off once our Economic Index (the sum over our fiefs of cbrt(town × output × wealth)) reaches that share of the target owner's; 0 keeps it on all game. (**#156:** the race below gated on the index; the gate now compares harvests.)
 
 **Race** (skill 3, against HE). It was stopped by low memory at 960 games (SO, seeds 6000:20) and 828 (SO0):
 
@@ -1945,7 +1980,7 @@ Chris: at 9 fiefs, back-line chances are target selection; the interesting lever
 
 Chris: at skill 3 the opponents outgrow us and we stagnate, so expand sooner by forgoing growth. *How much econ can we give up without putting us at risk?* Nail the principles at skill 1 first. It is context-sensitive: some fiefs can strike sooner because their neighbours are weak.
 
-**The uniform dial: `--topped`** (hire the attack army before the economy is full; #58 swept it at skill 3 only). Skill 1, 340 games, 70 years; econ = the Economic Index per own fief over the AI's, median:
+**The uniform dial: `--topped`** (hire the attack army before the economy is full; #58 swept it at skill 3 only). Skill 1, 340 games, 70 years; econ = the Economic Index per own fief over the AI's, median (**#156:** the index reads the player's fiefs low; the economy is the harvest):
 
 | topped at | unified | alive at 6 | first conquest, year quartiles | econ, years 5 / 10 / 20 |
 |---|---|---|---|---|
@@ -2135,7 +2170,7 @@ Chris: hire before the economy tops out, but *top-out is probably too long, and 
 
 - **Gate hire saves 39 openings** and nearly doubles expansion. It runs before the reader's fallback, so it does reach the opening (#58's "none of these knobs reach it" was true of the attack and topping knobs only).
 - **It costs the economy**, as Chris warned: by year 20 your fiefs are at 0.37 of the AI's, from 0.46. The gold that holds the gates did not develop.
-- **The economy is the wall at skill 3.** Without gate hire you start at 0.71 of the AI's per fief and slide to 0.46; at skill 1 you start ahead (1.10) and drift to 0.76. Every develop gain is × (6 − skill) on the player's √ curve (`$8814`-`$89EE`), and the AI's cascade does not pay it. Neither topping earlier nor holding the gates sooner can close a gap that opens from year 5.
+- **The economy is the wall at skill 3.** (**#156:** read with the Economic Index, which scores the player's peasant-shortcut fiefs low and the AI's town and output high; under the harvest the #151 preset's fiefs out-harvest the AI's from year 2, about twice from year 5.) Without gate hire you start at 0.71 of the AI's per fief and slide to 0.46; at skill 1 you start ahead (1.10) and drift to 0.76. Every develop gain is × (6 − skill) on the player's √ curve (`$8814`-`$89EE`), and the AI's cascade does not pay it. Neither topping earlier nor holding the gates sooner can close a gap that opens from year 5.
 
 The skill-1 control reproduces 155 exactly. (Checked: the AI's town and output grow through `effect_send` at $B3FB / $B4B7, a clamped one-for-one transfer of surplus gold with no √ and no skill term.)
 
