@@ -218,7 +218,44 @@ Chris, after #159: *it seems we are finding real issues, but the solutions are n
 
 **The rules-and-search question** (the design session's page, *Rules Are Cached Search*: do the current player's misses sit where constraints reach past one fief?). `tag160.py` tagged #160's 41 one-fief sites at the strike turn. The four where waiting won did not have more fronts or more third parties: 3.25 fronts against 4.03, and 2.25 third parties beside the prize against 2.81. They had a stronger one. In three of the four, exactly one third clan bordered the prize, holding 0.71-1.08 of the men we sent, against 0.52 at the other sites. So the misses are non-local but concentrated: a single strong collector beside the prize. Four sites; an anecdote.
 
-**Next** (with the design session): the target search is moot, since the plan's target does not matter. Instead, step 2 mirrored: at the one-fief army seasons where `score` declines every target, branch "strike the best candidate now" (the battle forecast passes, the safety or line check fails) against the player's wait. That is where a search could find time the rules leave. The switch timing and the plan's target are parked.
+**Step 2 mirrored: a strike earlier than the player's checks accept** (`tools/na1sim/earlyfork.py` on `engine` `6ea6f83`; data `traces/refill/ef160.jsonl`, analysis `ef160.py`; Chris's choice: the hold and safety classes, 6 dice).
+- **Sites, chosen before outcomes:** per board and class, the first War season at one fief where `best_attack` finds nothing but a move wins the battle forecast.
+- **The classes,** by what `_score`'s checks say after the forecast:
+  - hold: the prize is past the tolerance;
+  - safety: the source or capital is left unsafe, or the rice shield is short;
+  - both: the smoke run's 8 of 9 such strikes ended in invasion; not run.
+- **What was struck:** the class's strongest move on the cheapest target, played as `best_attack` plays it, then the current player.
+- **Checks:** 48 boards, 51 sites (hold 12, safety 39), 612 branches. Every strike arm played its move, and no base arm struck at its site.
+
+| class | sites | strike − base: seasons to the 2nd fief kept | wins | invaded: base → strike |
+|---|---|---|---|---|
+| safety | 39 | **+42.8** (se 3.6), slower at 37 | **−0.496** (se 0.052) | **0.026 → 0.786** |
+| hold | 12 | +1.1 (se 3.6), faster at 4, slower at 8 | −0.014 (se 0.080) | 0.028 → 0.042 |
+
+- **Past the home's safety, striking is ruin.** 184 of 234 strike branches ended in invasion, and the win rate fell from 0.61 to 0.12. That is the design session's prediction measured: where ruin scores zero, expectimax turns minimax-like, and the rule's hard veto is right.
+- **Past the hold check alone, striking is neutral on average.** The hold check sits near break-even. The state the prize is left in after the win separates the strikes, the test of Chris's rule (take a fief only if it ends SAFE or HUNTABLE, never COMING):
+
+  | the prize after a won strike | branches | seasons vs the site's base |
+  |---|---|---|
+  | COMING | 48 | +7.3 |
+  | HUNTABLE | 18 | **−13.8** |
+  | SAFE | 6 | −4.3 |
+
+  The strongest neighbour's share after the win (the AI's pick line reads X/(X+L) > 47) agrees: under 60% −7.1 seasons; 60-69% +9.5; 70% and up +8.6.
+  The state after the win depends on the battle's survivors, so this is read after the fact. The forecast already put every one of these prizes past the tolerance, and the luckier battles left them HUNTABLE or SAFE. Twelve sites at one fief.
+- **The third-party ratio does not repeat** step 2's anecdote: sites with a strong third clan beside the prize (≥ 0.7 of the men sent) were −3.8 seasons, the rest +5.9; six sites each.
+
+**The stage from one fief to two, in every direction tested:**
+- the switch year is flat;
+- the plan's target is irrelevant;
+- once a strike passes the checks, striking is right at nine sites in ten;
+- a strike past the safety check is ruin, and past the hold check it is neutral.
+
+The current player's decisions there are near their best. The eleven years are set by the economy and what the board offers, not by its choices.
+
+**Next** (Chris decides; the design session's two candidates):
+1. **The endgame.** At skill 3, 384 of the 386 games lost after passing half the harvest are lost to the clock, and conversion takes a median 10 years. That is where P(T < D) is decided; its open question is serial conquest against parallel fronts.
+2. **Chris's SAFE-or-HUNTABLE rule at 2-8 fiefs.** Hold-only failures are common there, since the home has neighbours to cover it and retakes run 18-21% at every stage (#159). Use the same harness, with sites at the first hold-only season per stage, and the forecast's own post-win state as the rule's input, so it is decided before the dice.
 
 ### #159 — The situational hold: it keeps more conquests and gives the time back; waiting is dearer and a waste cheaper than #158 priced (Chris, 2026-12-15)
 
