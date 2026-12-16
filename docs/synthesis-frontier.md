@@ -344,6 +344,28 @@ How the choices are compared:
 - **Search or taper:** a cross-validated per-site choice equals the band's best fixed choice (15.07 against 15.10 seasons over all bands; worse at 2-4 and 5-8, +0.2 at 9+). The taper wins again.
 - **One pattern from two rules.** Below 5 fiefs, be cautious and serial: no COMING prizes, and the whole-empire gate. From 5 fiefs on, be loose and parallel: take COMING prizes (RISK 3) and use the scoped gate. That is the multi-front endgame turned on by stage, and #158's waste price (16 / 8 / 4 / 3 seasons) explains the switch point.
 
+**The integration test: the two rules as one taper** (`expand.TAPER_N`, `stagefork --policy`; `engine` `df0190b`; data `traces/refill/tp160.jsonl`, analysis `taper160.py`; Chris: *yes, I think we need the integration test*).
+- **The switch, `TAPER_N=5`.** Below 5 fiefs held, RISK's pass on a COMING prize is off and the empire-wide gate applies. From 5 on, RISK 3's pass and `GATE_SCOPE`. At 0 nothing changes: 24 of h156's games reproduce.
+- **The test:** 96 boards (seeds 8000-8007). The taper is on from each board's first turn holding two fiefs to the game's end, against the current player, on quieted dice, 5 streams. 82 boards reach two fiefs, 820 branches.
+
+| | current player | taper |
+|---|---|---|
+| won | 0.663 (272) | **0.688** (282) |
+| ends: lord died / invasion | 137 / 1 | 127 / 1 |
+| seasons to 5 / 9 / 13 fiefs kept | 46.2 / 79.3 / 100.8 | 45.4 / 76.5 / 96.6 |
+
+| taper − current player, per board | difference | boards better / worse |
+|---|---|---|
+| seasons to 5 fiefs kept | −0.87 (se 0.84) | 34 / 34 |
+| seasons to 9 kept | **−2.79** (se 1.40, z −1.99) | 53 / 28 |
+| seasons to 13 kept | **−4.22** (se 1.63, z −2.58) | 55 / 23 |
+| wins | **+0.024** (se 0.019, z +1.28) | 21 / 15 |
+| years to unification, stream pairs both unified | **−0.59** (se 0.30, n 243) | |
+
+- **The taper converts faster and wins a little more.** The gain builds through the conquest: none by 5 fiefs, about a season by 9 and a year by 13. Ten games move from the lord's death to a win, with no more invasions. #142's +2.54 points a year predicts about 1.5 points from 0.6 years; 2.4 came, inside the se.
+- **The stage switch worked as one rule.** The two forks, each at one decision per stage, both said 5 fiefs. Together, on every decision from two fiefs to the end, the gains add up where a single decision's did not reach unification.
+- **Not yet measured: one fief.** `TAPER_N=5` also turns RISK's COMING pass off at one fief, and the test started at two. Promotion should either keep one fief as it is (the veto at 2-4 only, as measured) or fork the one-fief pass first.
+
 **Next** (Chris decides): the endgame proper. At skill 3, 384 of the 386 games lost after passing half the harvest are lost to the clock, and conversion takes a median 10 years. The open question is serial conquest, one front at a time, against parallel fronts. The stage-tapered COMING rule is a small side candidate.
 
 ### #159 — The situational hold: it keeps more conquests and gives the time back; waiting is dearer and a waste cheaper than #158 priced (Chris, 2026-12-15)
