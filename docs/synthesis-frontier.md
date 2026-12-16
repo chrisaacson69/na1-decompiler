@@ -329,6 +329,21 @@ How the choices are compared:
 
   Each is measured with one harness: the rule applied at the first turn in each stage band where it would act differently, then the current player.
 
+**Candidate 1, `GATE_SCOPE` by stage** (`tools/na1sim/stagefork.py` on `engine` `4406c94`; data `traces/refill/gs160.jsonl`, analysis `stage160.py`; 48 boards, 65 sites, 780 branches, 6 dice).
+- **The harness:** any rule given as module flags, applied at the first turn in each band where it acts differently, then the current player.
+- **Dropped:** 48 stream pairs where the rule changed nothing at the site.
+
+| fiefs held | sites | rule − base: seasons to h+1 kept | to h+2 kept | wins | years to unification (both unified) |
+|---|---|---|---|---|---|
+| 2-4 | 11 | +1.44 (se 1.64) | **+4.38** (se 1.83); worse at 9, better at 1 | −0.045 (se 0.075) | **+1.87** (se 0.73) |
+| 5-8 | 21 | **−1.47** (se 0.49); better at 17, worse at 4 | −2.33 (se 1.28) | +0.056 (se 0.044) | −0.03 (se 0.44) |
+| 9+ | 25 | **−1.51** (se 0.62); better at 18, worse at 6 | −1.35 (se 0.91) | +0.007 (se 0.018) | −0.01 (se 0.20) |
+
+- **The scoped gate flips with the stage, the same way as never-COMING.** Below 5 fiefs, attacking while a fief that is not the striker's neighbour is short costs about 4 seasons and nearly 2 years to unification. From 5 fiefs on, it brings the next fief about 1.5 seasons sooner.
+- **One decision's gain does not reach unification** (−0.03 and −0.01 years). #131's whole-game race (always on: unified 0.78 years sooner, 0 wins) suggests the gains add up when it acts at every decision, and that its 2-4 cost hid them in the wins.
+- **Search or taper:** a cross-validated per-site choice equals the band's best fixed choice (15.07 against 15.10 seasons over all bands; worse at 2-4 and 5-8, +0.2 at 9+). The taper wins again.
+- **One pattern from two rules.** Below 5 fiefs, be cautious and serial: no COMING prizes, and the whole-empire gate. From 5 fiefs on, be loose and parallel: take COMING prizes (RISK 3) and use the scoped gate. That is the multi-front endgame turned on by stage, and #158's waste price (16 / 8 / 4 / 3 seasons) explains the switch point.
+
 **Next** (Chris decides): the endgame proper. At skill 3, 384 of the 386 games lost after passing half the harvest are lost to the clock, and conversion takes a median 10 years. The open question is serial conquest, one front at a time, against parallel fronts. The stage-tapered COMING rule is a small side candidate.
 
 ### #159 — The situational hold: it keeps more conquests and gives the time back; waiting is dearer and a waste cheaper than #158 priced (Chris, 2026-12-15)
