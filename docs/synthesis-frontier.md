@@ -253,9 +253,36 @@ Chris, after #159: *it seems we are finding real issues, but the solutions are n
 
 The current player's decisions there are near their best. The eleven years are set by the economy and what the board offers, not by its choices.
 
-**Next** (Chris decides; the design session's two candidates):
-1. **The endgame.** At skill 3, 384 of the 386 games lost after passing half the harvest are lost to the clock, and conversion takes a median 10 years. That is where P(T < D) is decided; its open question is serial conquest against parallel fronts.
-2. **Chris's SAFE-or-HUNTABLE rule at 2-8 fiefs.** Hold-only failures are common there, since the home has neighbours to cover it and retakes run 18-21% at every stage (#159). Use the same harness, with sites at the first hold-only season per stage, and the forecast's own post-win state as the rule's input, so it is decided before the dice.
+**Chris's rule, decided before the dice** (`tools/na1sim/holdfork.py` on `engine` `1716866`; data `traces/refill/hf160.jsonl`, analysis `hf160.py`; Chris: *let's go down that route*). The rule: take a fief only if it is left SAFE or HUNTABLE, never COMING.
+- **Where it differs from the current player.** Under aim 4 a HUNTABLE prize already grades as SAFE in `score`'s hold check, so the current player already takes SAFE and HUNTABLE prizes. The rule differs only where RISK 3's `risk_ok` passes a prize the forecast leaves COMING (its MIRR beats r).
+- **Sites, chosen before outcomes:** per board and stage band, the first turn at 2+ fiefs on which the current player strikes with `best_attack`'s own move (target and men matched) and the forecast leaves the prize COMING. All were RISK passes.
+- **Arms:** strike (the current player) against veto (that one strike declined; the player decides again next season). Then the current player, over 6 streams.
+- **Checks:** 48 boards, 45 sites, 540 branches. No veto arm struck at its site, and every strike arm struck.
+
+| fiefs held | sites | strike − veto: seasons to h+1 kept | to h+2 kept | wins |
+|---|---|---|---|---|
+| 2-4 | 10 | +1.8 (se 1.3) | **+4.7** (se 2.4); striking worse at 7 of 10 | **−0.033** (se 0.021) |
+| 5-8 | 11 | −4.2 (se 2.3) | **−5.6** (se 2.2); better at 10 of 11 | −0.030 (se 0.067) |
+| 9+ | 24 | −1.0 (se 1.2) | **−5.5** (se 2.8); better at 14, worse at 8 | **+0.028** (se 0.013) |
+| all | 45 | −1.1 (se 1.0) | −3.3 (se 1.8) | 0.000 (se 0.019) |
+
+- **The rule's verdict flips with the stage.**
+  - At 2-4 fiefs, declining a COMING prize pays: about 5 seasons to h+2 kept and 3 points of win, suggestive at ten sites.
+  - From 5 fiefs on, taking it pays: about 5.5 seasons, and at 9+ about 3 points (z 2.2). The current RISK 3 pass is right there.
+
+  This is #158's tapered price measured directly. A waste costs about one conquest cycle at its stage (16 / 8 / 4 / 3 seasons), so from 5 fiefs on the churn of COMING prizes costs less than the tempo they buy. One criterion in seasons, with its sign set by the position: the tapered evaluation.
+- **The prize's realized state after the win** does not separate the branches here as it did at one fief. From 5 fiefs on, strikes that left the prize COMING still gained −6.8 (5-8) and −5.9 (9+) seasons.
+- **For the endgame.** #134's churn (54% of conquests left COMING in the old-age stalls, 79% of those lost within a season) is not what holds conversion back. Refusing those prizes would slow it. The candidate is a stage-tapered rule: veto COMING at 2-4 fiefs, keep RISK 3 from 5 on. It fires at about one board in five, at roughly 0.6 points a game: small.
+
+**A correction, the one-fief economy** (`sat160.py`). Step 3.1's follow-up said the one-fief harvest "never tops out" (net gold and rice gained, a median 54% of twice the header in 1572-75). That measure was net of upkeep and debt, against a ceiling it cannot reach. The gross yields (`forecast.harvest_yields` on the current code's boards, 1,920 HP replays) do saturate:
+
+| one-fief Falls | 1564-67 | 1568-71 | 1572-75 | 1576-79 on |
+|---|---|---|---|---|
+| gold yield / header, median (90th percentile) | 0.25 (0.41) | 0.50 (0.65) | 0.71 (0.80) | 0.80 (0.80) |
+
+The ceiling is about 0.8 × header at the player's tax, not the header. The design session's formula curve agrees (`mencurve`: the cap at about 0.77 × header at tax 55; reached by 1572-73 with gold and rice gifts; the best switch for the most men is boom 8 years, with 7-9 within 5%). So the one-fief economy tops out about when the first strike comes. Booming past it buys nothing, which is why the switch is flat (step 3.2).
+
+**Next** (Chris decides): the endgame proper. At skill 3, 384 of the 386 games lost after passing half the harvest are lost to the clock, and conversion takes a median 10 years. The open question is serial conquest, one front at a time, against parallel fronts. The stage-tapered COMING rule is a small side candidate.
 
 ### #159 — The situational hold: it keeps more conquests and gives the time back; waiting is dearer and a waste cheaper than #158 priced (Chris, 2026-12-15)
 
