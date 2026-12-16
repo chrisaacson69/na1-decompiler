@@ -125,27 +125,44 @@ class Geometry:
         return tuple(guards)
 
     def engagers(self, cells, land, guards):
-        """Units that hit the commander by day 2: adjacent now, or a distinct free step cell."""
-        occ = sum(BIT[c] for c in cells) | BIT[land] | sum(BIT[g] for g in guards)
-        adjacent = [c for c in cells if BIT[c] & NBMASK[land]]
-        open_ = [n for n in NB[land] if BIT[n] & self.freemask and not BIT[n] & occ]
-        movers = [c for c in cells if c not in adjacent]
-        return len(adjacent) + _matching(movers, open_)
+        """Units that hit the commander by day 2: adjacent now, or a distinct free step cell.
+        On bitmasks (2026-12-16, the engine branch: this was 60% of a game's time): a unit that neighbours no open
+        step cell can never be matched, so it is left out; a maximum matching's size does not depend on the order."""
+        nb = NBMASK[land]
+        occ = BIT[land]
+        for c in cells:
+            occ |= BIT[c]
+        for g in guards:
+            occ |= BIT[g]
+        openmask = nb & self.freemask & ~occ
+        adj, movers = 0, []
+        for c in cells:
+            if BIT[c] & nb:
+                adj += 1
+            elif NBMASK[c] & openmask:
+                movers.append(c)
+        if not movers:
+            return adj
+        return adj + _matching(movers, openmask)
 
 
-def _matching(units, targets):
-    """Maximum bipartite matching: each unit to a distinct target cell it neighbours."""
+def _matching(units, openmask):
+    """Maximum bipartite matching (Kuhn): each unit to a distinct open cell (a bit of `openmask`) it neighbours."""
     match = {}
 
     def aug(u, seen):
-        for t in targets:
-            if t in NB[u] and t not in seen:
-                seen.add(t)
-                if t not in match or aug(match[t], seen):
-                    match[t] = u
-                    return True
+        cand = NBMASK[u] & openmask
+        while cand:
+            b = cand & -cand
+            cand ^= b
+            if b & seen[0]:                 # visited deeper in this search (as the set version re-checked)
+                continue
+            seen[0] |= b
+            if b not in match or aug(match[b], seen):
+                match[b] = u
+                return True
         return False
-    return sum(1 for u in units if aug(u, set()))
+    return sum(1 for u in units if aug(u, [0]))
 
 
 _PLANS = {}
