@@ -153,6 +153,20 @@ Chris, after #159: *it seems we are finding real issues, but the solutions are n
 - **HOLD_PRICE's veto gated on a 1-year read.** The read flagged all four wait-better sites; the veto caught three of them with nine false alarms.
 - **Same-season reinforcement**, for a search that sees the season's turn order.
 
+**Step 3.1: the eleven years taken apart** (`traces/refill/cen160.py`, on #152's `wait.classify`; 1,920 cached replays of the #151 preset, 1,578 first attacks, 49.5 seasons on average).
+- **By the campaign's own mode** (the striker's latest plan: boom for its k years, then army): boom 32.6 seasons a gap, army 14.5, no plan yet 2.4.
+- **Boom** is mostly "short, no gold" (48% of all the gap's seasons).
+- **The army build** splits into:
+  - no gold for the rest: 5.3 seasons;
+  - over a treasury: 4.7;
+  - had the gold, did something else: 1.9;
+  - ready but waiting: 1.3.
+- **The build is paid in Fall installments.** Every harvest closes with `cap_fief_stats` ($D836), which clamps gold and rice to the header. So gold over the header is lost, a line costing more than a treasury must be bought across several Falls, and early hires are forced by the cap rather than chosen. The design session's cheap-year rule (hire ahead when the year's roll is low; the roll is i.i.d. uniform 0-3.5 gold a man, `$9214`) applies only to gold that would not overflow at the next Fall.
+- **Plans rarely recede now** (#135's fault): army → boom 0.10 times a gap.
+- **The target drifts:** 2.53 planned targets a gap, and the strike hit the plan's last target in only 55% of gaps.
+- **The target runs away moderately:** the line to the struck target grew 438 → 539 (median +75) while the striker's men grew 68 → 532; the growth is a median 18% of the men added.
+- **So the lever is the boom's length, the switch timing.** Step 3.2 forks it at the first one-fief Fall, with the target pinned: switch now, in one year, in two years, or the current player's own choice. About 1,150 full games, a bit over an hour; it waits for Chris's go-ahead.
+
 **Next** (with the design session): hand the search the build-up decision before the first strike, scored by seasons to the 2nd fief kept. #152's wait census already splits the first attack's gap of 49.5 seasons: short with no gold 62%, over a treasury 28%, ready-but-not-struck under 10%.
 
 ### #159 — The situational hold: it keeps more conquests and gives the time back; waiting is dearer and a waste cheaper than #158 priced (Chris, 2026-12-15)
