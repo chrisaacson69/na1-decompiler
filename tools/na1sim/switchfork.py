@@ -12,6 +12,8 @@ Arms from the fork, until our first strike (then the base player in every branch
 reseeded per stream as in sitefork):
   sw-2, sw-1, sw0, sw+1   the campaign's plan pinned: target T, army from S's year + d (boom before), and best_attack
                           limited to T;
+  plan0                   (the separating arm) sw0's pinned plan (target T, army from S's year), but best_attack free:
+                          is the pin's cost the plan's target or the strike's?
   commit                  the first plan switch_plan makes from the fork on, frozen (its T and switch year), best_attack
                           limited to it;
 A pin is released (logged: tick, why) when T stops being a target or its line goes over the header; T changing hands among
@@ -81,6 +83,8 @@ def _install():
 
     def best_attack(m, idx):
         mv = o_best(m, idx)
+        if str(SW.get("arm", "")).startswith("plan"):
+            return mv                               # plan arms: the campaign's plan pinned, the strike free
         p = pinned(m, idx)
         if p is not None and mv and mv[0] != p["T"]:
             return None
@@ -169,7 +173,8 @@ def main():
                 skipped.append((f, s, "struck before the fork"))
                 continue
             for arm in arms:
-                pin = dict(T=T, Y=Sy + int(arm[2:])) if arm.startswith("sw") else None
+                pin = (dict(T=T, Y=Sy + int(arm[2:])) if arm.startswith("sw") else
+                       dict(T=T, Y=Sy + int(arm[4:])) if arm.startswith("plan") else None)
                 for k in range(a.dice):
                     if (f, s, arm, k) not in done:
                         jobs.append((f, s, site, arm, k, pin))
