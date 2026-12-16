@@ -165,9 +165,36 @@ Chris, after #159: *it seems we are finding real issues, but the solutions are n
 - **Plans rarely recede now** (#135's fault): army → boom 0.10 times a gap.
 - **The target drifts:** 2.53 planned targets a gap, and the strike hit the plan's last target in only 55% of gaps.
 - **The target runs away moderately:** the line to the struck target grew 438 → 539 (median +75) while the striker's men grew 68 → 532; the growth is a median 18% of the men added.
-- **So the lever is the boom's length, the switch timing.** Step 3.2 forks it at the first one-fief Fall, with the target pinned: switch now, in one year, in two years, or the current player's own choice. About 1,150 full games, a bit over an hour; it waits for Chris's go-ahead.
+- **So the lever looked like the boom's length, the switch timing.** Step 3.2 tested it.
 
-**Next** (with the design session): hand the search the build-up decision before the first strike, scored by seasons to the 2nd fief kept. #152's wait census already splits the first attack's gap of 49.5 seasons: short with no gold 62%, over a treasury 28%, ready-but-not-struck under 10%.
+**Step 3.2: the switch, forked as a commitment** (`tools/na1sim/switchfork.py` on `engine` `8388eca`; data `traces/refill/sw160.jsonl`, analysis `sw160.py`; Chris's go-ahead, 6 dice).
+- **The setup.** The current player's campaign already switches at #135's formula k* (`switch_plan` → `_switch_curve`, the soonest strike), re-planned every Fall. So the arms bracket the player's own switch instead of forking at 1560.
+  - The probe plays each board's game (48 boards, seeds 8000-8003, quieted dice) for the start fief's first army plan: the switch season S and the target T it builds for.
+  - 10 boards never form an army plan and are skipped.
+  - The fork is the Fall two years before S.
+- **The arms, until our first strike** (then the current player, 6 streams each):
+  - sw−2 / sw−1 / sw0 / sw+1: army from S's year + d, with the target pinned to T (`best_attack` limited to T);
+  - commit: the first plan made from the fork, frozen;
+  - base: free.
+- **Pin release.** A pin is released when T stops being a target or its line passes the header (about 10% of pinned branches, mostly the line). T changing hands among the AI is logged, not released: releasing on it cost 18 of 40 pinned branches their pin in the smoke run.
+
+| 38 boards, paired | seasons from the fork to the 2nd fief kept | boards faster / slower | wins |
+|---|---|---|---|
+| sw−2 vs sw0 (timing alone) | +1.42 (se 1.48; quartiles −5.7 / +0.9 / +6.3) | 17 / 21 | −0.026 (se 0.033) |
+| sw−1 vs sw0 | +0.75 (se 1.20) | 14 / 24 | −0.039 (se 0.037) |
+| sw+1 vs sw0 | −0.08 (se 1.52) | 18 / 20 | +0.013 (se 0.031) |
+| **sw0 vs base (the pin's own cost)** | **+14.90** (se 1.66; quartiles +6.7 / +14.2 / +22.2) | **1 / 37** | **−0.088** (se 0.031) |
+| **commit vs base (commitment)** | **+13.85** (se 1.24; quartiles +8.5 / +12.7 / +19.0) | **0 / 38** | **−0.101** (se 0.033) |
+
+- **Timing is flat.** Within two years either side of the player's own switch, the switch year does not measurably change the time to the 2nd fief, or the win. Effects over about three seasons are ruled out. Boards scatter both ways by up to 15-20 seasons, which is the dice after the fork, not the timing.
+- **The target's freedom is worth about 15 seasons and 9 points of win.** Pinned to the target the player planned at its switch, or frozen to the plan made at the fork, the player is 14-15 seasons slower on 37-38 of 38 boards. What #160's step 3.1 read as a plan fault (2.53 targets a gap; the strike hit the plan's last target in 55%) is the player's opportunism, and it is its biggest asset at this stage.
+- **Part of why: AI trades soften targets.** The pinned target changed hands among the AI 650 times. Its line after the trade was lower in 368 and higher in 270 (median −18; quartiles −106 / −18 / +42). A free player strikes whatever the AI has just weakened.
+- **The engine reading.** It is the chess engine's fourth idea measured: the plan orders moves and never commits the engine. Re-planning each season is worth years; committing to a plan, however calculated, costs them.
+- **Not yet separated.** The pin fixes both the campaign's planned target and `best_attack`'s strike. Whether the 15 seasons come from re-planning the build's target or from striking opportunistically off-plan needs one more arm: the plan pinned, the strike free.
+
+**The rules-and-search question** (the design session's page, *Rules Are Cached Search*: do the current player's misses sit where constraints reach past one fief?). `tag160.py` tagged #160's 41 one-fief sites at the strike turn. The four where waiting won did not have more fronts or more third parties: 3.25 fronts against 4.03, and 2.25 third parties beside the prize against 2.81. They had a stronger one. In three of the four, exactly one third clan bordered the prize, holding 0.71-1.08 of the men we sent, against 0.52 at the other sites. So the misses are non-local but concentrated: a single strong collector beside the prize. Four sites; an anecdote.
+
+**Next** (with the design session): give a search the target choice, re-searched each season, scored by seasons to the 2nd fief kept, with the current player's cheapest line as the first move tried. Run first the arm that separates the planned target from the opportunistic strike. The switch timing is parked: flat within two years.
 
 ### #159 — The situational hold: it keeps more conquests and gives the time back; waiting is dearer and a waste cheaper than #158 priced (Chris, 2026-12-15)
 
