@@ -20,7 +20,8 @@ yr (long_game's yearly rows from the site's year, for the eval reads), conq (our
 tgt, men, won), ok (the arm did what it says at the site: attacked or not, moved or not).
 
 From tools/:
-  py -3.14 -m na1sim.sitefork OUT.jsonl --seeds 8000:4 --dice 6 --arms strike,wait,line,reinforce [--workers 12]
+  py -3.14 -m na1sim.sitefork OUT.jsonl --seeds 8000:4 --dice 6 --arms strike,wait,line [--workers 12]
+(reinforce: at one fief the striker has no men over its own line the season after, so it rarely moves)
 Resumable (boards probed and branches done are skipped)."""
 import argparse
 import json
@@ -87,7 +88,7 @@ def _install():
             short = X.hold_line(m, SF["prize"], me) - m.r16(m.fief(SF["prize"]) + M.F_MEN)
             send = min(spare, short)
             took = X.move_men(m, idx, SF["prize"], send) if send >= 10 else 0
-            SF["ok"]["moved"] = took
+            SF["ok"].update(moved=took, spare=spare, short=short)
         if not took:
             was = X.HOLD_PRICE
             X.HOLD_PRICE = 1 if SF["line_on"] else was
@@ -96,8 +97,8 @@ def _install():
             finally:
                 X.HOLD_PRICE = was
         new = X.CONQ[nconq:]
-        for c in new:                               # tick, src, tgt, men, won, fiefs held at the attack's turn
-            SF["conq"].append([c[0] * 4 + c[1], c[2], c[3], c[4], bool(c[5]), c[7] - int(bool(c[5]))])
+        for c in new:                               # tick, src, tgt, men, won, fiefs held at the turn's start
+            SF["conq"].append([c[0] * 4 + c[1], c[2], c[3], c[4], bool(c[5]), len(mine)])
             SF["line_on"] = False                   # line: off after our next attack
         if at_site:
             SF["ok"]["attacked"] = bool(new)
@@ -128,7 +129,8 @@ def probe(job):
     """A board's sites: every turn of the base player's quieted game on which it attacked holding one fief."""
     f, s = job
     _play(f, s, "strike", None, -1)
-    sites = [[c[0] // 4, c[0] % 4, c[1]] for c in SF["conq"] if c[5] == 1]     # held one fief at the attack itself
+    sites = [[c[0] // 4, c[0] % 4, c[1]] for c in SF["conq"] if c[5] == 1]     # one fief at the turn's start
+                                                    # (not after: a capital taken with its lord brings his faction)
     seen, out = set(), []
     for x in sites:                                 # one site a turn (a fief attacks once a season)
         if tuple(x) not in seen:
@@ -151,7 +153,7 @@ def main():
     ap.add_argument("out")
     ap.add_argument("--seeds", default="8000:4")
     ap.add_argument("--dice", type=int, default=6)
-    ap.add_argument("--arms", default="strike,wait,line,reinforce")
+    ap.add_argument("--arms", default="strike,wait,line")
     ap.add_argument("--max-sites", type=int, default=0, help="0: every site found")
     ap.add_argument("--workers", type=int, default=12)
     a = ap.parse_args()
@@ -180,8 +182,17 @@ def main():
         if a.max_sites:
             sites = sites[:a.max_sites]
         print(f"boards {len(boards)}, sites {len(sites)}, branches {len(sites) * len(arms) * a.dice}", flush=True)
-        put([ex.submit(branch, (f, s, x, arm, k)) for f, s, x in sites for arm in arms for k in range(a.dice)
-             if (f, s, tuple(x), arm, k) not in done])
+        # line plays as strike wherever HOLD_PRICE does not veto at the site (the veto is decided before any dice),
+        # so its stream 0 goes first and its other streams only where it waited
+        first = [(f, s, x, arm, k) for f, s, x in sites for arm in arms for k in range(a.dice)
+                 if (arm != "line" or k == 0) and (f, s, tuple(x), arm, k) not in done]
+        put([ex.submit(branch, j) for j in first])
+        waited = {(r["f"], r["s"], tuple(r["site"])) for r in rows
+                  if r["t"] == "branch" and r["arm"] == "line" and r["k"] == 0 and not r["ok"].get("attacked")}
+        print(f"line waited at {len(waited)} of {len(sites)} sites", flush=True)
+        if "line" in arms:
+            put([ex.submit(branch, (f, s, x, "line", k)) for f, s, x in sites if (f, s, tuple(x)) in waited
+                 for k in range(1, a.dice) if (f, s, tuple(x), "line", k) not in done])
 
 
 if __name__ == "__main__":
