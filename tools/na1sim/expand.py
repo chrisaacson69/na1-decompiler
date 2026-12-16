@@ -1483,7 +1483,7 @@ def _score(m, idx, move):
     before = gate_empire(m, owner) if LOCAL_GATE or GATE_SCOPE else {}
     cap_before = GATE_SCOPE and capital_ok(m, owner)   # #131: the capital's line binds if it held, or S is it
     may = COORD and _coord_ok(m, owner, t)
-    risky = RISK and risk_ok(m, idx, t)
+    risky = RISK and not (TAPER_N and len(owned(m, owner)) < TAPER_N) and risk_ok(m, idx, t)
     wall = REFILL and walled(m, owner, idx, t)     # #131: only past the header wall (the pre-strike map)
     with forecast.held(m):
         if not player_war(m, idx, t, men, rice, led):
@@ -3513,6 +3513,11 @@ LOCAL_GATE = False
 # can Flee otherwise). After the strike every other fief is no worse than before (LOCAL_GATE's rule), and the
 # capital's line binds only if it held before or the source is the capital.
 GATE_SCOPE = False
+# TAPER_N (#160, Chris: the integration test of two rules that flip at the same stage): below TAPER_N fiefs held, no
+# prize the forecast leaves COMING (RISK's MIRR pass off) and the empire-wide gate; from TAPER_N on, RISK 3's pass and
+# GATE_SCOPE. Forked at one decision per stage, both helped below 5 fiefs one way and from 5 the other (0: off).
+TAPER_N = 0
+_TAPER_GS = False                           # GATE_SCOPE was set by the taper (so a game without it puts it back)
 
 
 def _handled(m, X):
@@ -4716,6 +4721,11 @@ def expand_policy(m, idx, rng):
     half the gold (Chris: when wealth tops out, buy men; the other half pays the War command's gold
     per man sent); else play the reader's season."""
     from . import policy
+    global GATE_SCOPE, _TAPER_GS
+    if TAPER_N:                             # #160: the scoped gate from TAPER_N fiefs held, the empire-wide gate below
+        GATE_SCOPE, _TAPER_GS = len(owned(m, m.fief_owner(idx))) >= TAPER_N, True
+    elif _TAPER_GS:                         # the taper set it in an earlier game of this worker: put it back
+        GATE_SCOPE, _TAPER_GS = False, False
     if STRIKE:
         record_men(m)
     if REFILL and refill_act(m, idx):       # #131: a pledged refill first, before anything else spends the turn
