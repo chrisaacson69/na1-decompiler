@@ -190,11 +190,35 @@ Chris, after #159: *it seems we are finding real issues, but the solutions are n
 - **The target's freedom is worth about 15 seasons and 9 points of win.** Pinned to the target the player planned at its switch, or frozen to the plan made at the fork, the player is 14-15 seasons slower on 37-38 of 38 boards. What #160's step 3.1 read as a plan fault (2.53 targets a gap; the strike hit the plan's last target in 55%) is the player's opportunism, and it is its biggest asset at this stage.
 - **Part of why: AI trades soften targets.** The pinned target changed hands among the AI 650 times. Its line after the trade was lower in 368 and higher in 270 (median −18; quartiles −106 / −18 / +42). A free player strikes whatever the AI has just weakened.
 - **The engine reading.** It is the chess engine's fourth idea measured: the plan orders moves and never commits the engine. Re-planning each season is worth years; committing to a plan, however calculated, costs them.
-- **Not yet separated.** The pin fixes both the campaign's planned target and `best_attack`'s strike. Whether the 15 seasons come from re-planning the build's target or from striking opportunistically off-plan needs one more arm: the plan pinned, the strike free.
+- **The exchange rate holds** (the design session's check). #142's +2.54 win points a year predicts 9.5 points for 14.9 seasons; 8.8 came. For commit's 13.85 seasons it predicts 8.8; 10.1 came. That is a different lever at the same rate in seasons, which supports seasons as the currency.
+- **It is not mainly chasing a target that hardens** (`split160.py`). Pinned branches against their board's free-player mean:
+
+  | what happened to the pinned target | branches | seasons |
+  |---|---|---|
+  | never changed hands | 608 | +10.5 (se 0.7) |
+  | changed hands, line ended lower | 219 | +15.2 (se 1.5) |
+  | changed hands, line ended higher | 180 | +14.6 (se 1.5) |
+  | released because the line passed the header | 113 | +40.9 (se 1.3) |
+
+  Chasing a target until it is out of reach is about 4 of the 15 seasons. The rest is lost even when the pinned target never changed hands or got softer.
+- **The separating arm** (plan0: sw0's plan pinned, `best_attack` free; 228 branches):
+
+  | 38 boards, paired | seasons to the 2nd fief kept | boards faster / slower | wins |
+  |---|---|---|---|
+  | plan0 vs base (the planned target alone) | −0.09 (se 0.68) | 15 / 20 | +0.026 (se 0.035) |
+  | sw0 vs plan0 (the strike's pin alone) | **+14.99** (se 1.55) | **0 / 38** | **−0.114** (se 0.033) |
+
+  **The campaign's planned target does not matter. All 15 seasons are the strike's freedom.** With only the plan pinned, the first strike went to a target other than the plan's in 149 of 228 branches. The campaign's plan sizes the build: how many men to hire, against a line. The strike takes whatever passes `score` first.
+- **Where that leaves the stage from one fief to two.** Within the ranges tested, the player's decisions there are near their best:
+  - the switch year: flat within two years;
+  - the plan's target: irrelevant;
+  - strike or wait once a strike passes `score`: striking is right at nine sites in ten (step 2).
+
+  What has not been tested is the mirror of step 2: a strike **earlier** than the player accepts, at the seasons where `score` declines every target. A search could gain there, or the eleven years are set by the economy and what the board offers.
 
 **The rules-and-search question** (the design session's page, *Rules Are Cached Search*: do the current player's misses sit where constraints reach past one fief?). `tag160.py` tagged #160's 41 one-fief sites at the strike turn. The four where waiting won did not have more fronts or more third parties: 3.25 fronts against 4.03, and 2.25 third parties beside the prize against 2.81. They had a stronger one. In three of the four, exactly one third clan bordered the prize, holding 0.71-1.08 of the men we sent, against 0.52 at the other sites. So the misses are non-local but concentrated: a single strong collector beside the prize. Four sites; an anecdote.
 
-**Next** (with the design session): give a search the target choice, re-searched each season, scored by seasons to the 2nd fief kept, with the current player's cheapest line as the first move tried. Run first the arm that separates the planned target from the opportunistic strike. The switch timing is parked: flat within two years.
+**Next** (with the design session): the target search is moot, since the plan's target does not matter. Instead, step 2 mirrored: at the one-fief army seasons where `score` declines every target, branch "strike the best candidate now" (the battle forecast passes, the safety or line check fails) against the player's wait. That is where a search could find time the rules leave. The switch timing and the plan's target are parked.
 
 ### #159 — The situational hold: it keeps more conquests and gives the time back; waiting is dearer and a waste cheaper than #158 priced (Chris, 2026-12-15)
 
