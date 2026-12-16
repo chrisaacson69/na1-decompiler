@@ -91,6 +91,68 @@ Scenario-start values in `17Diamyo.txt`; the strongest assassins by the entry-#1
 
 ## Ledger (newest first)
 
+### #159 — The situational hold: it keeps more conquests and gives the time back; waiting is dearer and a waste cheaper than #158 priced (Chris, 2026-12-15)
+
+Chris, on #158: *it seems we have a net positive if we keep conquests early, the problem was that a stable rule brought us to the average and why the test failed.. a failed conquest hurts much more early than it does late, so let's try the situational planner.*
+
+**The switch** (`expand.HOLD_PRICE`, off; `5832240`, cache keys fixed in `001a0f0`). #158's rule, applied per decision:
+- `_stage_line` offers the current line and stricter ones. In the stricter lines, the survivors hold every neighbour's line, the defender's own fiefs included, at the 50th, 25th and 10th percentile of the survivors' spread.
+- Each line is priced at W + P(waste) × D:
+  - W is the seasons until the striker can afford it (`strike_season` on the honest projection: the gold in hand and the Falls' harvests).
+  - P(waste) is the battle lost, or won and retaken (#157's rule over 20 quantiles of the lab's kept shares; #155's share on a lord's last fief).
+  - D is the stage's delay from #158 (16, 8, 4 or 3 seasons).
+- The cheapest line is the one hired to, by the campaign, the empire's ledger and `strike_plan`.
+- `score()` vetoes an approved strike whose own P(waste) × D is over the cheapest line's cost. It never approves what score would refuse.
+- **Cache bug, fixed.** The first race (`h158.jsonl`) ran with a cache keyed on only part of what the price reads, so prices made earlier in the season were served later. The race played the same, but replays did not: 5 of 24 games replayed differently. The rerun (`h158b.jsonl`) is the result. All 1,920 of its HP games replay exactly, and HE still reproduces h156.
+
+**The race** (`race158.py`; HE = h156's 1,920 rows, the same games). **HP won 921 to HE's 921** (z 0.00; 208 flipped each way). The two versions of the race agree (917 before the fix).
+
+**It did what it was built to do.** From the replays (`cmp158.py`): wastes fell at every stage, 3.77 → 3.17 a game.
+
+| fiefs held at the attack | attacks a game, HE → HP | retaken within four seasons | wastes a game |
+|---|---|---|---|
+| 1 | 1.05 → 0.97 | 0.188 → 0.115 | 0.21 → 0.12 |
+| 2-4 | 3.15 → 2.99 | 0.196 → 0.151 | 0.69 → 0.51 |
+| 5-8 | 3.96 → 3.80 | 0.210 → 0.180 | 0.92 → 0.77 |
+| 9+ | 6.59 → 6.32 | 0.178 → 0.171 | 1.95 → 1.77 |
+
+**And paid for it in time early** (`kept158.py`, paired, a fief counted once held for four seasons):
+
+| milestone | HP − HE, in seasons |
+|---|---|
+| first attack | +1.51 (se 0.16) |
+| 2nd fief kept | +1.17 (se 0.28) |
+| 3rd fief kept | +0.21 (se 0.49) |
+| 5th fief kept | +1.44 (se 0.65) |
+| 9th fief kept | +0.83 (se 0.82) |
+| 13th fief kept | +0.43 (se 0.93) |
+
+On first holding (`cmp158.py`), only the step from one fief to two is slower: +0.95 seasons (se 0.24). The steps after it run even or slightly faster (5 → 6: −0.65, se 0.36). Unification is +0.04 years (se 0.27).
+
+**The clean measure: where the veto bound** (`spell158.py`). In 513 games HP vetoed at the very season HE first struck; both games were identical until then.
+- HP's first attack came 5.27 seasons later.
+- The first attack wasted 0.088 of the time against HE's 0.203.
+- The 2nd fief was kept 4.26 seasons later (se 0.44).
+- So 5.3 seasons of waiting bought back 1.0, about **9 seasons an avoided waste (± 4)**.
+
+**Why the price misjudged it.** Every error pushed toward the veto:
+
+| | priced | came | measured by |
+|---|---|---|---|
+| **the wait** | at most 3 seasons (the cheapest line's whole cost, median 2.6) | 5.3 seasons (median 4) | the binding vetoes, by priced band: 0-2 → 3.9, 2-4 → 5.3, 4-8 → 5.5 (`spell158.py`) |
+| **P(waste) of the strike now** | 0.485 | 0.210 | HE's strike at the binding veto, same S and T, 400 games |
+| **a waste's delay at one fief** | 16 seasons | about 9 (± 4) | the paired games above |
+
+- **The wait.** The honest projection pays a hire every turn. Play does not: the campaign booms, the line grows with the target, and the striker turns to other targets.
+- **P(waste).** #157 is roughly calibrated across the bench (`retake3_conq.jsonl` by stage: 1 fief, not a last fief, 0.187 predicted against 0.135 came; elsewhere within 0.03). But the veto fires where the estimate is highest, so it selects the estimates that are too high. On the vetoed first strikes, #157 on the survivors that came predicted 0.157 for prizes that were not a lord's last fief; 0.072 came. Survivors were also projected low: 0.60 of the men sent against 0.70 came, and on last fiefs 0.36 against 0.41 (`surv158.py`). The spread average adds a little (0.25 → 0.28).
+- **D.** #158's delay compares kept and wasted attacks across positions, and wastes happen where neighbours are strong and the cycle is slow anyway. The fork measures the waste alone: about half.
+
+**What it says.** A waste does hurt more early (about 9 seasons with one fief against about 3 from nine on), as Chris said. But early waiting is dear too: a strike vetoed at one fief came 5 seasons later. At the measured numbers the vetoed strikes should have gone: 0.2 × 9 = 1.8 seasons against 5.3 + 0.09 × 9 ≈ 6. That holds even on a lord's last fief (0.36 × 9 = 3.2 against 5.3+). Calibrated, the switch would veto almost nothing. Waiting to hold does not pay at our hiring pace. What could pay is making the hold cheaper after the strike: reinforcing the prize the season after (the parked logistics), not a bigger strike before.
+
+**The model game** (Echizen s6010, dice 0). HP struck first in 1570 (HE 1572) and avoided all four of Iga's retakes (1575-1582). It held 5 fiefs in 1580 against 1582. Then it fell behind late: 9 fiefs in 1597 against 1594, Echizen lost in 1599, and a run of retakes around Iseshima and Omi in 1601-1604. Both lords died at the same age.
+
+**Next:** offer Chris the after-strike reinforcement (a Send or Move into the prize the next season, priced as W + P × D with the measured numbers). Or close the hold thread here, with the attrition rule (parked) for capped enemies.
+
 ### #158 — The price of an attack that does not stick: a conquest cycle of time, dear early and on the clock's front, cheap when ahead (Chris, 2026-12-15)
 
 Chris, on #157: *what we were working on here was that our games are being slowed by not keeping conquered territory.. we are expending time and resources on attacks that do not do anything. While it might be catastrophic for 1 particular enemy, the rest of the world is expanding fast enough to recover. the pricing might help us determine when this is a problem and when it is not. (the model game had 3 examples on when this held us back)*
