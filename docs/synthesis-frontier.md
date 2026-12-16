@@ -282,6 +282,27 @@ The current player's decisions there are near their best. The eleven years are s
 
 The ceiling is about 0.8 × header at the player's tax, not the header. The design session's formula curve agrees (`mencurve`: the cap at about 0.77 × header at tax 55; reached by 1572-73 with gold and rice gifts; the best switch for the most men is boom 8 years, with 7-9 within 5%). So the one-fief economy tops out about when the first strike comes. Booming past it buys nothing, which is why the switch is flat (step 3.2).
 
+**Search against rule** (`traces/refill/gap160.py`, on the forks already run, no new games). Chris, via the design session: the fork is meant to build per-position search, not better average rules. Is there more than a stage taper?
+
+How the choices are compared:
+- **Oracle:** the better arm per site, cross-validated. It is chosen on three dice streams and scored on the other three, then the reverse. Choosing and scoring on the same streams lets the optimizer's curse flatter it; with three rollouts per arm it is effectively a full-depth search.
+- **Short read:** the arm holding more fiefs 4 or 8 seasons after the decision, chosen and scored the same way.
+
+| decision (sites) | best rule | oracle, cross-validated | oracle, naive | short read: fiefs at +4 / +8 seasons | sites past 2 se |
+|---|---|---|---|---|---|
+| COMING prizes (45) | stage taper 18.01 | **18.01** | 16.70 | 19.86 / 20.04 | 9 |
+| ... at 2-4 fiefs (10) | veto 15.75 | 15.80 | 14.68 | 18.17 / 15.33 | 4 |
+| ... at 5-8 (11) | strike 18.62 | 19.82 | 18.56 | 21.36 / 22.24 | 1 |
+| ... at 9+ (24) | strike 18.67 | 18.11 | 16.69 | 19.88 / 20.99 | 4 |
+| one-fief strike vs wait (41) | strike 3.46 | 3.54 | 2.47 | 3.29 / 3.73 | 24 |
+| one fief, past the hold check (12) | decline 11.54 | 10.22 | 7.74 | 11.53 / 8.26 | 5 |
+| one fief, past the safety check (39) | decline 27.18 | 26.71 | 26.71 | **68.13 / 62.15** | 35 |
+
+(Seasons to the milestone kept, lower is better: h+2 fiefs for the COMING prizes, the 2nd fief otherwise.)
+- **The stage taper captures what an honest per-site choice can find.** The cross-validated oracle equals it (18.01 = 18.01), and the naive oracle's 1.3 seasons is noise selected. Gains elsewhere are under a season a site, or thin: +0.56 at 9+, +1.3 on twelve hold sites. Most per-site differences are within the dice: 9 of 45 COMING sites, and 24 of 41 one-fief strikes, mostly the one-season delay itself.
+- **A short read is worse than the rule.** On the safety sites it is ruinous: it sees the fief gained now and not the invasion that follows. That is the horizon effect, the failure quiescence search exists for.
+- **What it says for the engine.** In NA1 the value differences between choices in a position are small next to the dice that follow. A per-position estimate needs many full rollouts to beat the stage average, and a cheap read is biased toward the present. Where the player's rule reacts to the position, it already earns the search's gain: #160's strike freedom, worth 15 seasons, is per-position play by rule. Go into the endgame with tapered rules calibrated by forks, and search only where a fork shows the per-site spread past the dice.
+
 **Next** (Chris decides): the endgame proper. At skill 3, 384 of the 386 games lost after passing half the harvest are lost to the clock, and conversion takes a median 10 years. The open question is serial conquest, one front at a time, against parallel fronts. The stage-tapered COMING rule is a small side candidate.
 
 ### #159 — The situational hold: it keeps more conquests and gives the time back; waiting is dearer and a waste cheaper than #158 priced (Chris, 2026-12-15)
