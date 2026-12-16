@@ -1,0 +1,143 @@
+"""stagefork.py - any rule, forked at one decision per stage (2026-12-16, the `engine` branch; Chris: candidates for a stage
+taper from the ledger, GATE_SCOPE first).
+
+A whole-game race averages a rule over every stage, so a rule that helps early and hurts late races null. This measures
+it where it acts, by stage. The rule is a set of module flags (dicerace._set's "module.ATTR=VALUE").
+  probe   per board, the base game on rulefork's quieted dice, recording each of our turns' board fingerprint before and
+          after (diverge._fp). Then, for each stage band (fiefs held: 1, 2-4, 5-8, 9+), the game again with the rule on
+          from the band's first season: the first turn whose fingerprints differ from the base's is a site, filed
+          under the fiefs held at that turn's start (one site a band and board).
+  branch  at the site, the rule for that one turn ("rule") or not ("base"); the base player after, over K streams; the
+          site turn reseeded per stream as in sitefork. The site turn's own result is fingerprinted (post), so a
+          site where the rule changed nothing in the branch (its hidden state came from earlier turns) can be dropped.
+A branch row as sitefork's (held per season, our attacks, the yearly rows, the result) plus band and post.
+From tools/:
+  py -3.14 -m na1sim.stagefork OUT.jsonl --rule expand.GATE_SCOPE=1 --seeds 8000:4 --dice 4 [--workers 12] [--probe-only]"""
+import argparse
+import json
+import random
+from concurrent.futures import ProcessPoolExecutor, as_completed
+
+from . import rulefork as RF, sitefork as SFK
+
+SF = SFK.SF
+GF = {}
+BANDS = ((1, 1, "1"), (2, 4, "2-4"), (5, 8, "5-8"), (9, 99, "9+"))
+
+
+def _band(h):
+    return next((b for lo, hi, b in BANDS if lo <= h <= hi), None)
+
+
+def _install():
+    from . import dicerace, diverge, expand as X, memmap as M
+    if GF.get("hooked"):
+        return
+    GF["hooked"] = True
+    o_policy = X.expand_policy
+
+    def policy(m, idx, rng):                        # below sitefork's wrapper (the site's reseed and the records)
+        key = [m.r16(M.CURRENT_GAME_YEAR), m.season, idx]
+        t = key[0] * 4 + key[1]
+        mode = GF.get("mode")
+        on = (mode == "from" and t >= GF["from"]) or (mode == "branch" and GF["arm"] == "rule" and key == SF["site"])
+        rec = mode in ("rec", "from")
+        h0 = len(X.owned(m, m.fief_owner(idx)))
+        pre = diverge._fp(m) if rec else None
+        if on:
+            dicerace._set(GF["sets"])
+        try:
+            o_policy(m, idx, rng)
+        finally:
+            if on:
+                dicerace._set([])
+        if mode == "branch" and key == SF["site"]:
+            GF["post"] = hash(diverge._fp(m))
+        if rec:
+            row = (key, hash(pre), hash(diverge._fp(m)))
+            GF["fps"].append(row)
+            if mode == "from":
+                i = len(GF["fps"]) - 1
+                b = GF["base"][i] if i < len(GF["base"]) else None
+                if b is None or tuple(b) != row:
+                    GF["found"] = dict(site=key, held=h0, same_pre=b is not None and b[0] == key and b[1] == row[1])
+                    raise RF.Done
+    X.expand_policy = policy
+    SFK._install()
+
+
+def probe(job):
+    f, s, sets = job
+    _install()
+    GF.update(mode="rec", fps=[], base=None, sets=sets, found=None, arm=None, post=None)
+    SFK._play(f, s, "strike", None, -1)
+    base, held, won = list(GF["fps"]), dict(SF["held"]), RF.ST["won"]
+    sites = {}
+    for lo, hi, b in BANDS:
+        t_in = min((t for t, h in held.items() if lo <= h <= hi), default=None)
+        if t_in is None or b in sites:
+            continue
+        GF.update(mode="from", fps=[], base=base, found=None, **{"from": t_in})
+        SFK._play(f, s, "strike", None, -1)
+        fd = GF["found"]
+        if fd and fd["same_pre"]:
+            bb = _band(fd["held"])
+            if bb and bb not in sites:
+                sites[bb] = dict(site=fd["site"], held=fd["held"])
+    return dict(t="board", f=f, s=s, sets=sets, sites=sites, won=won)
+
+
+def branch(job):
+    f, s, sets, band, site, arm, k = job
+    _install()
+    GF.update(mode="branch", sets=sets, arm=arm, post=None)
+    fatal = SFK._play(f, s, "strike", site, k)
+    return dict(t="branch", f=f, s=s, band=band, site=site, arm=arm, k=k, won=RF.ST["won"],
+                fatal=fatal and fatal.get("cause"), post=GF["post"], held=sorted(SF["held"].items()),
+                yr=[list(r) for r in SF["yr"] if r[0] >= site[0] - 1], conq=SF["conq"])
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap.add_argument("out")
+    ap.add_argument("--rule", action="append", required=True, help="module.ATTR=VALUE (repeatable)")
+    ap.add_argument("--seeds", default="8000:4")
+    ap.add_argument("--dice", type=int, default=4)
+    ap.add_argument("--bands", default="1,2-4,5-8,9+")
+    ap.add_argument("--workers", type=int, default=12)
+    ap.add_argument("--probe-only", action="store_true")
+    a = ap.parse_args()
+    rows = []
+    try:
+        rows = [json.loads(x) for x in open(a.out)]
+    except FileNotFoundError:
+        pass
+    s0, ns = map(int, a.seeds.split(":"))
+    boards = [(f, s) for f in RF.FIEFS for s in range(s0, s0 + ns)]
+    probed = {(r["f"], r["s"]): r for r in rows if r["t"] == "board"}
+    done = {(r["f"], r["s"], r["band"], r["arm"], r["k"]) for r in rows if r["t"] == "branch"}
+    bands = a.bands.split(",")
+    with ProcessPoolExecutor(a.workers) as ex, open(a.out, "a") as fh:
+        def put(futs):
+            for fu in as_completed(futs):
+                r = fu.result()
+                fh.write(json.dumps(r) + "\n")
+                fh.flush()
+                rows.append(r)
+                if r["t"] == "board":
+                    probed[r["f"], r["s"]] = r
+        put([ex.submit(probe, (f, s, a.rule)) for f, s in boards if (f, s) not in probed])
+        sites = [(f, s, b, v["site"]) for f, s in boards for b, v in probed[(f, s)]["sites"].items() if b in bands]
+        count = {b: sum(1 for x in sites if x[2] == b) for b in bands}
+        print(f"rule {a.rule}; boards {len(boards)}, sites {len(sites)} {count}, branches {len(sites) * 2 * a.dice}",
+              flush=True)
+        if a.probe_only:
+            return
+        jobs = [(f, s, a.rule, b, site, arm, k) for f, s, b, site in sites for arm in ("rule", "base")
+                for k in range(a.dice) if (f, s, b, arm, k) not in done]
+        random.Random(6).shuffle(jobs)
+        put([ex.submit(branch, j) for j in jobs])
+
+
+if __name__ == "__main__":
+    main()
