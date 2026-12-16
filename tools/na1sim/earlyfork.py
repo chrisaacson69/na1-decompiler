@@ -13,7 +13,9 @@ on the cheapest target (fewest defender men). The site row records the third-par
 the prize, neither ours nor its owner's, over the men sent.
 Arms at the site turn, then the base player in every branch (rulefork's quieted dice, the site turn reseeded per
 stream as in sitefork): strike (the move, played as best_attack's branch plays it) and base (the base player's turn).
-A branch row as sitefork's, plus fatal (the game's end: invasion is the ruin channel).
+A branch row as sitefork's, plus fatal (the game's end: invasion is the ruin channel) and, for a strike that won, post:
+the prize's state after the win (fief_state) and our share against each of its enemy neighbours as the AI's pick
+line reads it (X/(X+L), $949A). The probe also keeps every hold season of a board (hold_all), not run.
 From tools/:
   py -3.14 -m na1sim.earlyfork OUT.jsonl --seeds 8000:4 --dice 6 [--workers 12]"""
 import argparse
@@ -82,9 +84,18 @@ def _install():
             X.CONQ.append((yr, m.season, idx, t, men, bool(won), X.fief_state(m, t) if won else None,
                            len(X.owned(m, m.fief_owner(idx)))))
             EF["played"] = True
+            if won:                                 # the prize after the win: its state, and our share against each
+                n = m.r16(M.SCENARIO_FIEF_COUNT)    # enemy neighbour as the AI's pick line reads it ($949A: X/(X+L))
+                L = m.fief_men_if_provisioned(t)
+                sh = []
+                for e in m.neighbor_rows.get(t, []):
+                    if e < n and e != t and m.province_ai_state(e) == 0 and m.fief_owner(e) != m.fief_owner(t):
+                        x = m.fief_men_if_provisioned(e)
+                        sh.append([e, x, L, x * 100 // max(1, x + L)])
+                EF["post"] = dict(state=X.fief_state(m, t), left=L, shares=sh)
             return
         if (EF["mode"] == "probe" and idx == SF["f"] and m.season in X.SEASONS and m.fief_owner(idx) == me
-                and len(X.owned(m, me)) == 1 and len(EF["sites"]) < len(CLASSES)):
+                and len(X.owned(m, me)) == 1):
             got = X._sealed(m, lambda: _classify(m, idx))
             nconq = len(X.CONQ)
             o_policy(m, idx, rng)
@@ -92,6 +103,8 @@ def _install():
                 for c, (mv, ratio) in got.items():
                     if c not in EF["sites"]:
                         EF["sites"][c] = dict(site=key, move=mv, third=ratio)
+                    if c == "hold":                 # every hold season, recorded (not run): the thin class's reserve
+                        EF["hold_all"].append(dict(site=key, move=mv, third=ratio))
             return
         return o_policy(m, idx, rng)
     X.expand_policy = policy
@@ -101,18 +114,19 @@ def _install():
 def probe(job):
     f, s = job
     _install()
-    EF.update(mode="probe", sites={}, arm=None, move=None, played=False)
+    EF.update(mode="probe", sites={}, hold_all=[], arm=None, move=None, played=False)
     SFK._play(f, s, "strike", None, -1)
-    return dict(t="board", f=f, s=s, sites=EF["sites"], won=RF.ST["won"])
+    return dict(t="board", f=f, s=s, sites=EF["sites"], hold_all=EF["hold_all"], won=RF.ST["won"])
 
 
 def branch(job):
     f, s, cls, site, move, arm, k = job
     _install()
-    EF.update(mode="branch", sites={}, arm=arm, move=move, played=False)
+    EF.update(mode="branch", sites={}, hold_all=[], arm=arm, move=move, played=False, post=None)
     fatal = SFK._play(f, s, "strike", site, k)
     return dict(t="branch", f=f, s=s, cls=cls, site=site, move=move, arm=arm, k=k, won=RF.ST["won"],
-                fatal=fatal and fatal.get("cause"), played=EF["played"], held=sorted(SF["held"].items()),
+                fatal=fatal and fatal.get("cause"), played=EF["played"], post=EF["post"],
+                held=sorted(SF["held"].items()),
                 yr=[list(r) for r in SF["yr"] if r[0] >= site[0] - 1], conq=SF["conq"])
 
 
