@@ -32,6 +32,20 @@ def _band(h):
     return next((b for lo, hi, b in BANDS if lo <= h <= hi), None)
 
 
+def _bands(spec):
+    """'1,3,4,5,9+' or '2-4,5-8': exact fiefs-held counts or ranges, each its own band (one site a band and board)."""
+    out = []
+    for b in spec.split(","):
+        if b.endswith("+"):
+            out.append((int(b[:-1]), 99, b))
+        elif "-" in b:
+            lo, hi = map(int, b.split("-"))
+            out.append((lo, hi, b))
+        else:
+            out.append((int(b), int(b), b))
+    return tuple(out)
+
+
 def _install():
     from . import dicerace, diverge, expand as X, memmap as M
     if GF.get("hooked"):
@@ -71,7 +85,9 @@ def _install():
 
 
 def probe(job):
-    f, s, sets, policy = job
+    global BANDS
+    f, s, sets, policy, bands = job
+    BANDS = _bands(bands)
     _install()
     GF.update(mode="rec", fps=[], base=None, sets=sets, found=None, arm=None, post=None, policy=policy)
     SFK._play(f, s, "strike", None, -1)
@@ -113,7 +129,7 @@ def main():
     ap.add_argument("--rule", action="append", required=True, help="module.ATTR=VALUE (repeatable)")
     ap.add_argument("--seeds", default="8000:4")
     ap.add_argument("--dice", type=int, default=4)
-    ap.add_argument("--bands", default="1,2-4,5-8,9+")
+    ap.add_argument("--bands", default="1,2-4,5-8,9+", help="exact counts or ranges: '3,4,5' or '2-4,5-8,9+'")
     ap.add_argument("--workers", type=int, default=12)
     ap.add_argument("--probe-only", action="store_true")
     ap.add_argument("--policy", action="store_true", help="the rule on from the first two-fief turn to the end (band 2+)")
@@ -137,7 +153,7 @@ def main():
                 rows.append(r)
                 if r["t"] == "board":
                     probed[r["f"], r["s"]] = r
-        put([ex.submit(probe, (f, s, a.rule, a.policy)) for f, s in boards if (f, s) not in probed])
+        put([ex.submit(probe, (f, s, a.rule, a.policy, a.bands)) for f, s in boards if (f, s) not in probed])
         sites = [(f, s, b, v["site"]) for f, s in boards for b, v in probed[(f, s)]["sites"].items() if b in bands]
         count = {b: sum(1 for x in sites if x[2] == b) for b in bands}
         print(f"rule {a.rule}; boards {len(boards)}, sites {len(sites)} {count}, branches {len(sites) * 2 * a.dice}",
