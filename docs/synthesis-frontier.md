@@ -149,7 +149,11 @@ Chris, after #159: *it seems we are finding real issues, but the solutions are n
 
 **Cost:** 598 full-game branches plus 48 probes, about 35 minutes on 12 workers.
 
-**Next** (with the design session): hand the search the build-up decision before the first strike, scored by seasons to the 2nd fief kept.
+**Later candidates:**
+- **HOLD_PRICE's veto gated on a 1-year read.** The read flagged all four wait-better sites; the veto caught three of them with nine false alarms.
+- **Same-season reinforcement**, for a search that sees the season's turn order.
+
+**Next** (with the design session): hand the search the build-up decision before the first strike, scored by seasons to the 2nd fief kept. #152's wait census already splits the first attack's gap of 49.5 seasons: short with no gold 62%, over a treasury 28%, ready-but-not-struck under 10%.
 
 ### #159 — The situational hold: it keeps more conquests and gives the time back; waiting is dearer and a waste cheaper than #158 priced (Chris, 2026-12-15)
 
