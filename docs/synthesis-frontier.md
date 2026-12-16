@@ -91,6 +91,66 @@ Scenario-start values in `17Diamyo.txt`; the strongest assassins by the entry-#1
 
 ## Ledger (newest first)
 
+### #160 — The engine question, steps 1-2: a shallow on-policy read ranks the one-fief strike like the full game, but the strike is a small lever; the time is the eleven years before it (Chris, 2026-12-16)
+
+Chris, after #159: *it seems we are finding real issues, but the solutions are not working.* He asked for a sandbox to try a chess-engine approach (search with one evaluation; vault: *The Phase-Agnostic Engine*) and to let two steps decide whether to go that way.
+- **The sandbox:** the `engine` branch.
+- **The split:** a second session ("Chess engine lessons for NA1") owns the design and the vault page. This one owns the code and the measurements.
+- **The design** (that session): keep the rules and the measured data, the data tagged by the player that produced it. Demote the policy layer to candidate moves. Let a search own one decision first, the step from one fief to two.
+
+**Step 1: the evaluation on #159's split games** (`traces/refill/eval158.py`). 1,577 games where HP and HE play identically until one decision.
+- **Coverage:** 1,418 of the splits are at one fief, so the set cannot test a taper across stages.
+- **V = P(win | age, harvest share)**, read 1-4 years after the split:
+  - It reads no difference (±0.002), and the wins agree (−2 of 1,418).
+  - It cannot see the +1.32-season delay (se 0.32) to the 2nd fief kept.
+  - Per game it picks the eventual winner 54-62% of the time.
+- **A time eval** (linear years to two fiefs from the yearly row, fit on h156's HE rows; R² 0.58):
+  - It tracks the per-game gaps (corr 0.31-0.45).
+  - It gets the mean's sign wrong: −0.06 to +0.02 years against +0.33 that came. It learned from HE's play that gold and men in hand mean a conquest soon; in HP's branches the veto kept them from converting.
+- **So:** an evaluation is only valid for the policy that continues the game.
+
+**Speed** (`engine` `bf0732b`). One fresh game took 37-44 s:
+- 60% was `strike.plan`, our tactical deployment search (4 million matchings over about 9 defended battles);
+- 37% was the strategic planner.
+
+`strike.Geometry.engagers` now skips units that neighbour no open step cell and matches on bitmasks.
+- **Same results:** 3,217,280 real calls against main's code differed in 0, and 120 of h156's games reproduce their rows.
+- **Faster:** one fresh game 44 → 26 s. A race worker's 12 games back to back went 217 → 173 s (−20%), since the plan cache is kept across a worker's games.
+
+**Step 2: every one-fief strike, branched** (`tools/na1sim/sitefork.py` on `engine`; data `traces/refill/sf160.jsonl`, analysis `sf160.py`).
+- **Sites:** 48 fresh boards (seeds 8000-8003, rulefork's quieted dice). Every turn on which the current player attacked while holding one fief at the turn's start: 41 sites, chosen before any outcome.
+- **Arms at the site:** strike; wait one season (the attack declined; 0 leaks); line (HOLD_PRICE until the next attack).
+- **Then** the current player plays every branch, over 6 dice streams. The site turn itself is reseeded per stream, so the strike's own battle varies.
+- **Deep result:** seasons to the 2nd fief kept, and the win.
+
+| against strike | sites | seasons to the 2nd fief kept | arm faster / slower | wins |
+|---|---|---|---|---|
+| wait one season | 41 | **+2.24** (se 0.70) | 4 / 37 | +0.004 |
+| line (HOLD_PRICE vetoed at 13 of 41) | 13 | +0.09 (se 1.92) | 4 / 9 | −0.038 |
+
+- **Striking is right at about nine sites in ten.** Most waits cost the season waited plus the gap to the next strike season (+1 to +3). The four sites where waiting won are large and uncertain: −13.7 ± 9.2, −10.5 ± 4.7, −7.5 ± 9.6, −2.3 ± 4.1 seasons. They are risky strikes where waiting avoided a retake. All 246 site battles were won, so the waste at one fief is retakes, not lost battles.
+- **HOLD_PRICE's veto has signal and too many false alarms.** Its three big wins are three of the four sites where waiting won, and its other nine cost +3 to +8 seasons each. That is #159 again, now on sites chosen without its estimate.
+- **The shallow read agrees with the deep result:**
+
+| shallow read, 1-2 years after the site | wait vs strike: ranks as the deep result does | corr with deep | line vs strike |
+|---|---|---|---|
+| time eval, +1 year | 16 of 21 sites that differ (0.76); all 4 wait-better sites flagged | +0.64 | 8 of 11 (+0.72) |
+| time eval, +2 years | 11 of 14 (0.79) | +0.50 | 6 of 7 (+0.80) |
+| V(age, share), +1 year | 31 of 40 (0.78) | −0.52 (the expected sign) | 10 of 13 |
+| fiefs held, +2 years | 25 of 33 (0.76) | −0.46 | 6 of 10 |
+
+  The per-site truth over 6 streams is itself noisy for the risky sites, which caps the agreement that can be measured.
+- **Reinforce** (strike, then Move into the prize the next season) **is infeasible at one fief.** The striker has at most 49 men over its own line the season after (usually none), and the prize met its hold line in 6 of 11 test sites. Chris added that a reinforcement that matters happens in the same season, with the striker acting before the reinforcing fief and that fief before any enemy. `COORD` (#76) and `REFILL` (#131) were rule versions; both are off. A search deciding inside the season would see the actual turn order.
+
+**What the two steps say.**
+1. **Search on short rollouts is viable for this kind of decision.** On-policy, a 1-year read ranks the strike against the wait as the full game does at about three sites in four, and it finds the rare sites where waiting is better.
+2. **The decision itself is a small lever.** The current player already strikes right at about 90% of sites. A perfect strike/wait choice gains about 0.8 seasons a site, at 0.85 sites a board.
+3. **The time is before the first strike:** a median 44 seasons (11 years; quartiles 39 / 48.5) from the start to the first one-fief strike on these boards. That is the build-up, the boom-to-army switch (Chris: the gradual versus hard switch to men). Its effects show over years, so a search there needs longer rollouts or an evaluation that reads the build-up.
+
+**Cost:** 598 full-game branches plus 48 probes, about 35 minutes on 12 workers.
+
+**Next** (with the design session): hand the search the build-up decision before the first strike, scored by seasons to the 2nd fief kept.
+
 ### #159 — The situational hold: it keeps more conquests and gives the time back; waiting is dearer and a waste cheaper than #158 priced (Chris, 2026-12-15)
 
 Chris, on #158: *it seems we have a net positive if we keep conquests early, the problem was that a stable rule brought us to the average and why the test failed.. a failed conquest hurts much more early than it does late, so let's try the situational planner.*
