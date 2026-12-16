@@ -303,6 +303,32 @@ How the choices are compared:
 - **A short read is worse than the rule.** On the safety sites it is ruinous: it sees the fief gained now and not the invasion that follows. That is the horizon effect, the failure quiescence search exists for.
 - **What it says for the engine.** In NA1 the value differences between choices in a position are small next to the dice that follow. A per-position estimate needs many full rollouts to beat the stage average, and a cheap read is biased toward the present. Where the player's rule reacts to the position, it already earns the search's gain: #160's strike freedom, worth 15 seasons, is per-position play by rule. Go into the endgame with tapered rules calibrated by forks, and search only where a fork shows the per-site spread past the dice.
 
+**Candidates for a stage taper, from the ledger** (Chris: *are we looking for new rules like this? ... let's find the candidates*; three subagents read #40-#157). Whole-game races average a rule over every stage, so a rule that helps early and hurts late races null. These raced null, negative or split, or are promoted with a reported stage cost. Results before #124 carry the tax bug; many older ones are at skill 1 or 2.
+
+- **A. How strict a strike is.**
+  - #155 `STRIKE_ODDS`: −13 (z −0.90); the 2nd fief 0.25 years later (z −3.15); "binds at the first conquest".
+  - #70/#75 `HOLD_ALL`: null; at 9+ fiefs more SAFE prizes and invasions 15 → 8.
+  - #61 `KEEP_Q`: skill 2 40 vs 47; "only after the opening" was never tested.
+  - #48 the attack ratio: "it nets out". #93 `PRIZE_TAX`: z −1.6.
+- **B. Safety against tempo.**
+  - #126/#124 the Fall hire budgeted against the whole gap: −27 (z −2.0) and −80 (z −4.9). Budgeted brings the 2nd fief sooner; the whole gap brings fewer later invasions.
+  - #92 `CAPITAL_MIN` 150 (preset): "costs a year of first conquest".
+  - #131 `GATE_SCOPE`: 0 wins, unified 0.78 years sooner (z −7.9). The whole-empire gate lets any short fief veto every attack anywhere (#63), which serialises the fronts.
+  - #133 `AIM_KEEP`: −22 (z −1.53); twice the early losses, while the keep ate 75-85% of the army late.
+  - #65/#112 `SECURE`: invasions traded for the clock; "secure only after the opening" was never tested.
+- **C. Economy against army.** #149 gifts before the tax, #143 the striker's rice to its men, #150/#151 near the cap: smaller, or about the opening.
+- **Stage switches already tried.**
+  - The one that won is `LADDER_THREAT_FIRST` 2, the threat-first ladder at one fief only (#87; in the preset).
+  - `TOL_SWITCH` was tried at skill 1/2 (#61) and nothing separated.
+  - `AIM_MIN` 2, `COORD_MIN` 9, the hazard split by size (#118) and insurance through 1563 (#120) lost or were null.
+- **The order** (Chris: *let's get started*):
+  1. `GATE_SCOPE`, by stage. This is also the endgame's serial-against-parallel question.
+  2. The Fall hire.
+  3. `STRIKE_ODDS` and `HOLD_ALL` at 2-4 fiefs.
+  4. `CAPITAL_MIN` from N fiefs.
+
+  Each is measured with one harness: the rule applied at the first turn in each stage band where it would act differently, then the current player.
+
 **Next** (Chris decides): the endgame proper. At skill 3, 384 of the 386 games lost after passing half the harvest are lost to the clock, and conversion takes a median 10 years. The open question is serial conquest, one front at a time, against parallel fronts. The stage-tapered COMING rule is a small side candidate.
 
 ### #159 — The situational hold: it keeps more conquests and gives the time back; waiting is dearer and a waste cheaper than #158 priced (Chris, 2026-12-15)
