@@ -50,13 +50,16 @@ def _install():
             return None
         if "owner" not in p:
             p["owner"] = m.fief_owner(p["T"])
+        tg = p["T"] in X.targets(m, idx)
+        line = X.switch_line(m, idx, p["T"], m.fief_owner(idx))[1] if tg else None
         if m.fief_owner(p["T"]) != p["owner"]:      # changed hands among the AI: logged, not released (the smoke run:
             p["owner"] = m.fief_owner(p["T"])       # 18 of 40 pinned branches lost their pin this way, most within a
-            p.setdefault("changed", []).append(t)   # year; the fief is still ours to take, usually weaker after)
+            p.setdefault("changed", []).append([t, p.get("line"), line])   # year): [tick, line before, line after]
+        p["line"] = line
         why = None
-        if p["T"] not in X.targets(m, idx):
+        if not tg:
             why = "target"
-        elif X.switch_line(m, idx, p["T"], m.fief_owner(idx))[1] > m.r16(m.fief(idx) + M.F_HEADER):
+        elif line > m.r16(m.fief(idx) + M.F_HEADER):
             why = "line"
         if why:
             SW["released"] = [t, why]
