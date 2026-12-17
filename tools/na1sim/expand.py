@@ -4046,6 +4046,41 @@ def fall_men_first(m, idx, men, want, gold):
     return False
 
 
+# The budgeted Fall hire (#126's rule rebuilt for #160's stage taper; Chris, 2026-12-17: an early-game rule for low-economy
+# fiefs: the whole-gap hire straps a fief with upkeep at the point of the curve where growth pays best, and saves gold
+# and rice for growth). FALL_BUDGET: the Fall hire buys the fewest men at which the AI's own war choice (aimed_state;
+# under AIM 4 every neighbour is asked again after its biggest recruit) reads SAFE. Where no hire up to the gap makes
+# it SAFE (a neighbour whose only target is us, Noto over Kaga, or a fief walled in by one family), the fewest that
+# read HUNTABLE; where none does, the whole gap, as before. FALL_BUDGET_PAD: percent added to that count (0: the
+# look-ahead is the only padding). #126 raced SAFE-only and not-COMING versions always on: -27 and -80 of 1,920, the
+# 2nd fief sooner and the later game slower; that code was not kept.
+FALL_BUDGET = 0
+FALL_BUDGET_PAD = 0
+
+
+def _fall_budget(m, idx, men, want):
+    """The men FALL_BUDGET hires, 0..want."""
+    f = m.fief(idx)
+
+    def rank(n):
+        with forecast.held(m):
+            m.w16(f + M.F_MEN, men + n)
+            return RANK[aimed_state(m, idx)]
+
+    for goal in (SAFE, HUNTABLE):
+        if rank(want) > RANK[goal]:
+            continue
+        lo, hi = 0, want
+        while lo < hi:
+            mid = (lo + hi) // 2
+            if rank(mid) <= RANK[goal]:
+                hi = mid
+            else:
+                lo = mid + 1
+        return min(want, lo + lo * FALL_BUDGET_PAD // 100)
+    return want
+
+
 def fall_hire(m, idx):
     from . import policy
     if m.season != 2 or fief_state(m, idx) == SAFE:
@@ -4056,6 +4091,10 @@ def fall_hire(m, idx):
     if men >= need or gold <= 1 or (men and morale < policy.CLIFF):
         return False
     want = need - men
+    if FALL_BUDGET:
+        want = _fall_budget(m, idx, men, want)
+        if want < 1:
+            return False
     room = _feedable(m, idx)
     if FALL_MEN_FIRST and room < want and fall_men_first(m, idx, men, want, gold):
         return True
