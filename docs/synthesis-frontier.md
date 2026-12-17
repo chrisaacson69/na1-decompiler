@@ -366,6 +366,36 @@ How the choices are compared:
 - **The stage switch worked as one rule.** The two forks, each at one decision per stage, both said 5 fiefs. Together, on every decision from two fiefs to the end, the gains add up where a single decision's did not reach unification.
 - **Not yet measured: one fief.** `TAPER_N=5` also turns RISK's COMING pass off at one fief, and the test started at two. Promotion should either keep one fief as it is (the veto at 2-4 only, as measured) or fork the one-fief pass first.
 
+**Each rule its own switch point** (Chris: *normal tapers give adjustments to each attribute independently ... only 1 taper parameter will hit the same wall*; and *they all would work best with regression.. but I bet the first pass gets them close.. especially if we go from largest impact to smallest*). `expand.COMING_VETO_LO/HI` and `GATE_SCOPE_FROM`, with fiefs held as the shared phase (`engine` `c89c626`; defaults reproduce h156). Re-cutting the earlier forks by exact fiefs held suggested different points: the veto near 3-4, the gate near 4-5. Then each was forked at exact counts with `stagefork --bands`.
+
+| `GATE_SCOPE` at exactly (96 boards, 4 streams; `gsf160.jsonl`) | sites | rule − base: seasons to h+1 kept | to h+2 kept | wins |
+|---|---|---|---|---|
+| 3 fiefs | 9 | +1.53 (se 2.27) | **+3.69** (se 2.58) | −0.111 (se 0.080) |
+| 4 | 14 | +0.09 (se 1.69) | −0.75 (se 1.83) | 0.000 |
+| 5 | 17 | −2.94 (se 1.99) | **−7.44** (se 3.68); better at 12, worse at 4 | +0.044 |
+| 6 | 19 | **−2.83** (se 1.34); better at 13, worse at 4 | −3.28 (se 1.74) | +0.066 |
+
+- **The scoped gate's own point is 5 fiefs** (`GATE_SCOPE_FROM=5`): it costs at 3, is neutral at 4, and pays from 5. A per-site choice did worse than this fixed point at 4, 5 and 6.
+
+| the COMING veto at exactly (192 boards, 3 streams; `cvf160.jsonl`; `COMING_VETO_HI=99`) | sites | veto − base: to h+1 kept | to h+2 kept | wins |
+|---|---|---|---|---|
+| 1 fief | 16 | −2.73 (se 1.62); better at 11, worse at 2 | −1.31 (se 1.97) | −0.062 (se 0.073) |
+| 3 | 39 | −1.44 (se 2.06) | **+3.21** (se 2.22); worse at 21, better at 13 | −0.026 |
+| 4 | 31 | +0.46 (se 1.12) | **+5.58** (se 2.03); worse at 20, better at 8 | +0.022 |
+| 5 | 33 | **−5.15** (se 2.45) | −1.43 (se 2.17) | +0.040 |
+| all | 119 | −2.15 (se 1.04) | +1.93 (se 1.15) | **0.000** (se 0.027) |
+
+- **The COMING veto has no clean switch point, and the earlier band result does not survive the rule as built.**
+  - With RISK's pass off, `best_attack` often finds another, safer strike, where holdfork's veto declined the strike outright.
+  - At 3-4 fiefs it slows h+2 by 3-6 seasons. Overall the two time measures disagree in sign, and the wins are zero.
+  - So the integration test's gain likely comes from the scoped gate, and the veto half may add nothing. The coordinate-descent step is the integration test with the gate alone (`GATE_SCOPE_FROM=5`, veto off).
+
+**Chris's turn-order rice rule** (via the design session). In Summer, a fief that is not SAFE and acts after all its hostile neighbours gives its held-back rice: to the peasants, or to the men where the fief is full (Chris: *better than a null move*). The condition is that the Fall harvest's rice minus upkeep restores it.
+- **The timing holds.** The Fall harvest runs at the start of Fall, before events and every command (`game.step_season`), so the rice is back before the next attack.
+- **The size** (1,922 current-code replays). The reserve held to the men is 207 / 381 / 400 / 491 rice at 1 / 2-4 / 5-8 / 9+ fiefs, restorable in 62 / 91 / 93 / 87%. Weighted by the trigger's 1/(k+1) for k hostile neighbours, that is about 66 / 500 / 800 / 960 rice a game: small.
+- **It is free in the command slot on most of these turns.** The base's Summer turn there is already a rice Give: in 400 games, 3,178 rice to the peasants and 3,073 rice to the men against 407 gold Gives. So the rule enlarges a Give the base makes anyway. It displaces a hire on 7-36% of these turns, more at later stages.
+- **Accept it on derivation plus a no-regression check**, as engine test farms accept a change that does not lose. Its gain is below what a race resolves.
+
 **Next** (Chris decides): the endgame proper. At skill 3, 384 of the 386 games lost after passing half the harvest are lost to the clock, and conversion takes a median 10 years. The open question is serial conquest, one front at a time, against parallel fronts. The stage-tapered COMING rule is a small side candidate.
 
 ### #159 — The situational hold: it keeps more conquests and gives the time back; waiting is dearer and a waste cheaper than #158 priced (Chris, 2026-12-15)
