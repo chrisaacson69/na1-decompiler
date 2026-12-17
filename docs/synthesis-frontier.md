@@ -396,6 +396,21 @@ How the choices are compared:
 - **It is free in the command slot on most of these turns.** The base's Summer turn there is already a rice Give: in 400 games, 3,178 rice to the peasants and 3,073 rice to the men against 407 gold Gives. So the rule enlarges a Give the base makes anyway. It displaces a hire on 7-36% of these turns, more at later stages.
 - **Accept it on derivation plus a no-regression check**, as engine test farms accept a change that does not lose. Its gain is below what a race resolves.
 
+**The integration test, the gate alone** (`GATE_SCOPE_FROM=5` with the COMING veto off, as the coordinate-descent step above named it; `stagefork --policy` on `engine` `c89c626`; data `traces/refill/gp160.jsonl`, analysis `taper160.py`). The same 96 boards, 82 sites and 5 streams as the taper's test, and the base arm reproduces it exactly (0.663, the same ends and season counts), so both rules are measured against the same base branches. 820 branches. The run was stopped once and resumed (stagefork appends and skips finished jobs); the file is complete. `taper160.py`'s header prints `TAPER_N=5` here because it reads the board records, and a policy probe plays only the base game; the branches ran `GATE_SCOPE_FROM=5` (`gp160.log`).
+
+| rule − current player, per board | the gate alone (`GATE_SCOPE_FROM=5`) | the taper (`TAPER_N=5`) |
+|---|---|---|
+| seasons to 5 fiefs kept | −0.08 (se 0.06); boards better / worse 5 / 2 | −0.87 (se 0.84); 34 / 34 |
+| seasons to 9 kept | **−1.96** (se 0.62, z −3.17); 52 / 25 | −2.79 (se 1.40, z −1.99); 53 / 28 |
+| seasons to 13 kept | **−4.12** (se 0.97, z −4.24); 55 / 20 | −4.22 (se 1.63, z −2.58); 55 / 23 |
+| wins | +0.017 (se 0.018, z +0.97); 18 / 14 | +0.024 (se 0.019, z +1.28); 21 / 15 |
+| years to unification, stream pairs both unified | −0.69 (se 0.23, n 250) | −0.59 (se 0.30, n 243) |
+
+- **The gate carries the taper's gain.** By 13 fiefs it is −4.1 seasons against −4.2, and unification comes 0.7 years sooner against 0.6. The veto half adds nothing measurable, as the per-count forks suggested. The two rules were not forked against each other; they differ inside their se.
+- **It measures tighter because it touches less.** It acts only from 5 fiefs, so before 5 fiefs kept the arms differ on 7 boards, where the taper moved 68. The taper's early noise is gone and the late gain is unchanged.
+- **The one-fief caveat is gone with the veto.** The gate does nothing below 5 fiefs, so one fief plays as the current player does.
+- **By the standard for small rules:** the mechanism is #131's scoped gate at its forked point; no harm, and a significant time gain (z −3.2 at 9 fiefs, −4.2 at 13); wins +1.7 points, not significant alone. #142's +2.54 points a year predicts about 1.8 points from 0.69 years, which is what came. It is a candidate for the preset, with the veto left off. Promotion, and the next bundle re-test, are Chris's call.
+
 **Next** (Chris decides): the endgame proper. At skill 3, 384 of the 386 games lost after passing half the harvest are lost to the clock, and conversion takes a median 10 years. The open question is serial conquest, one front at a time, against parallel fronts. The stage-tapered COMING rule is a small side candidate.
 
 ### #159 — The situational hold: it keeps more conquests and gives the time back; waiting is dearer and a waste cheaper than #158 priced (Chris, 2026-12-15)
