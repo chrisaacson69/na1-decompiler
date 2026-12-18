@@ -452,7 +452,18 @@ Dropped before running: `PRIZE_TAX` (#93) is read as `PRIZE_TAX or RISK`, and th
 - **`HOLD_ALL` at one fief only** is a weak candidate now. It goes to the bundle as a one-fief rule (`HOLD_ALL` on below 2), on the small-rule standard and not as a proven gain.
 - **`AIM_KEEP` switches off at 5.** Its main gain is still the screen's one-fief result (h+1 −2.95, h+2 −3.48), which this run did not re-test.
 - **Seeds overlap.** Seeds 8000-8003 are the screen's boards, so these counts are not independent of the screen. They extend it.
-- **Next, running:** the no-harm policy forks for `FALL_BUDGET` and `STRIKE_ODDS` (`nh160_*.jsonl`, as `gp160`: on from the first two-fief turn, seeds 8000-8007, 5 streams). The policy design starts at two fiefs, so neither rule's one-fief part is in this test. The tapered `HOLD_ALL` and `AIM_KEEP` need `_TO` switches in the engine (like `GATE_SCOPE_FROM`) before the coupled pairs and the bundle.
+- **The tapered `HOLD_ALL` and `AIM_KEEP`** need `_TO` switches in the engine (like `GATE_SCOPE_FROM`) before the coupled pairs and the bundle.
+
+**The no-harm forks: both flat rules fail from two fiefs on** (2026-12-18; `stagefork --policy`, as `gp160`: on from the first two-fief turn to the end, 96 boards, 82 with a site, 5 streams; `traces/refill/nh160_*.jsonl`, runner `nh160.sh`, analysis `taper160.py`; the base arm is `gp160`'s).
+
+| rule, from 2 fiefs | seasons to 5 / 9 / 13 kept, rule − base (se) | wins | invasions (of 410) |
+|---|---|---|---|
+| `FALL_BUDGET=1` | −0.1 (1.3) / +0.8 (1.8) / +1.0 (1.8) | −0.012 (0.022) | 3 against 1 |
+| `STRIKE_ODDS=1` | +0.7 (1.0) / **+2.9 (1.3)** / **+3.5 (1.4)** | **−0.034 (0.018)** | 1 against 1 |
+
+- **`STRIKE_ODDS` is harmful as a policy:** the 13th fief 3.5 seasons later (z +2.5) and 3.4 points of wins lost (z −1.9). The screen's small gain was at one fief, and this test does not cover one fief. It is dropped from two fiefs on.
+- **`FALL_BUDGET` shows nothing from two fiefs on:** no gain, every number inside its se, and two more invasions in 410 games. The screen's −1.44 does not survive a whole-game policy. It was meant as an early rule for poor one-fief lords (Chris), and its one-fief part is untested.
+- **Where this leaves the screen.** Every surviving gain lives at one fief: `HOLD_ALL` (1 only), `AIM_KEEP` (mainly 1, on through 4), `STRIKE_ODDS` and maybe `FALL_BUDGET` (1, untested as policy). The next test is a one-fief package, each rule switched off at its count, with `STRIKE_ODDS` × `HOLD_ALL` forked 2×2 inside it, since the two compound in one formula (`_stage_line_base`).
 
 **Next** (Chris decides): the endgame proper. At skill 3, 384 of the 386 games lost after passing half the harvest are lost to the clock, and conversion takes a median 10 years. The open question is serial conquest, one front at a time, against parallel fronts. The stage-tapered COMING rule is a small side candidate.
 
