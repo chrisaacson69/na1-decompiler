@@ -492,7 +492,18 @@ Dropped before running: `PRIZE_TAX` (#93) is read as `PRIZE_TAX or RISK`, and th
 - **The switch is 5, on a plateau:** off at 4 costs the 5th fief 1.3 seasons; 6 plays the same as 5.
 - **`AIM_KEEP` and `FALL_BUDGET` are mutually exclusive** (Chris: *we have not looked to see if any of these rules are actually mutually exclusive*). Each gains alone; together they are about 2.3 seasons slower at every milestone than `AIM_KEEP` alone, with 11 more invasions in 460 games. Both lower the men a one-fief lord keeps, and `AIM_KEEP` already sets the line `FALL_BUDGET` hires toward, so the second cut lands below safety. `FALL_BUDGET` is the weaker substitute; with a pad it might yet stack, which is Chris's open question (*+1 army over COMING enough?*).
 - **`HOLD_ALL` adds nothing on top of `AIM_KEEP`** (slightly worse, z about 1). `STRIKE_ODDS` was already no better alone. So the one-fief package is `AIM_KEEP_TO=5`, one rule.
-- **Selection bias, checked next:** every candidate was picked on seeds 8000-8007. Running: `AIM_KEEP_TO=5`, `GATE_SCOPE_FROM=5` and the two together on fresh boards (seeds 9000-9007, `cf160.sh`), which is also the bundle re-test.
+- **Selection bias, checked: the time holds, most of the wins do not** (fresh boards, seeds 9000-9007, 90 with a site, 450 game pairs; `cf160_*.jsonl`, `cf160.sh`; the same base games in all three runs). Base: 226 won.
+
+| as a policy from our first turn | seasons to 3 / 5 / 9 / 13 kept, rule − base (z) | wins (z) | years to unification |
+|---|---|---|---|
+| `AIM_KEEP_TO=5` | −1.5 (−1.1) / −2.9 (−1.8) / **−3.7 (−2.8)** / −2.1 (−1.8) | +0.013 (+0.6) | **−1.27 (se 0.62)** |
+| `GATE_SCOPE_FROM=5` | 0 / 0 / −0.8 (−1.9) / −0.3 | **+0.031 (+2.2)** | −0.40 (se 0.27) |
+| both | −1.5 / −2.9 (−1.8) / **−4.5 (−3.2)** / **−3.3 (−2.8)** | +0.013 (+0.4) | **−1.84 (se 0.63)** |
+
+- **`AIM_KEEP`'s wins were mostly the luck of the boards it was picked on:** +6.1 points there, +1.3 here. Its time gain replicates at half the size (the 9th fief 3.7 seasons sooner, z −2.8; unification 1.3 years sooner). Pooled over both sets, the 5th fief comes about 4.7 seasons sooner (z about −4.3) and wins rise about 3.7 points (z about 2.2).
+- **`GATE_SCOPE_FROM=5` replicates** (#160's integration test had 13 fiefs −4.1 seasons, wins +1.7): here wins +3.1 points (z 2.2), time small.
+- **The bundle: the time adds, the wins do not.** Both together reach the 13th fief 3.3 seasons sooner (z −2.8; `AIM_KEEP` alone −2.1, the gate alone −0.3) and unify 1.84 years sooner (z −2.9), with no harm anywhere (invasions 54 against 51 of 450). But wins are +1.3 points, not the gate's +3.1 (both − gate: −0.02, z −0.9). Since the clock decides most lost games, the time is the measure #142 converts (+2.54 points a year predicts about +4.7 points from 1.84 years); this race did not show it.
+- **So the candidates for the preset are `AIM_KEEP_TO=5` and `GATE_SCOPE_FROM=5`, together** (no interference in time; the wins question open). Promotion is Chris's call. The other screen rules are settled: `CAPITAL_MIN` stays on everywhere, `HOLD_ALL` and `STRIKE_ODDS` add nothing, `FALL_BUDGET` is exclusive with `AIM_KEEP` unless a pad lets it stack.
 
 **Next** (Chris decides): the endgame proper. At skill 3, 384 of the 386 games lost after passing half the harvest are lost to the clock, and conversion takes a median 10 years. The open question is serial conquest, one front at a time, against parallel fronts. The stage-tapered COMING rule is a small side candidate.
 
