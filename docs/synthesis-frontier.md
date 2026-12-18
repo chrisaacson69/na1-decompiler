@@ -465,6 +465,23 @@ Dropped before running: `PRIZE_TAX` (#93) is read as `PRIZE_TAX or RISK`, and th
 - **`FALL_BUDGET` shows nothing from two fiefs on:** no gain, every number inside its se, and two more invasions in 410 games. The screen's −1.44 does not survive a whole-game policy. It was meant as an early rule for poor one-fief lords (Chris), and its one-fief part is untested.
 - **Where this leaves the screen.** Every surviving gain lives at one fief: `HOLD_ALL` (1 only), `AIM_KEEP` (mainly 1, on through 4), `STRIKE_ODDS` and maybe `FALL_BUDGET` (1, untested as policy). The next test is a one-fief package, each rule switched off at its count, with `STRIKE_ODDS` × `HOLD_ALL` forked 2×2 inside it, since the two compound in one formula (`_stage_line_base`).
 
+**The one-fief package: `AIM_KEEP` alone is the gain, and the rules interfere** (2026-12-18; Chris: *per rule switches, and let's see how they work at 1 fief*). Engine `d7144f4`: each rule is on below its own count of fiefs held (`HOLD_ALL_TO`, `AIM_KEEP_TO`, `STRIKE_ODDS_TO`, `FALL_BUDGET_TO`; 0 off), set per turn of ours as `GATE_SCOPE_FROM` is. `stagefork --policy-from 1` runs the policy test from our first turn. Checks: a switch that never turns on replays the base exactly (12 of 12 boards); one instrumented game had `HOLD_ALL_TO=2` on at every one-fief turn and never at two or more. Runs: 96 boards, 92 with a site, 5 streams, the same base games in every run (`traces/refill/pk160_*.jsonl`, runner `pk160.sh`, analysis `taper160.py`, which now reports the 2nd and 3rd fief too). Base: 51.7% won from the first turn; the 5th fief kept at 106 seasons.
+
+| rule, on below its count | seasons to 3 / 5 / 9 / 13 kept, rule − base (z) | wins (z) | invasions, of 460 (base 57) |
+|---|---|---|---|
+| `HOLD_ALL_TO=2` | −0.7 / −1.4 (−2.0) / −1.2 / −0.8 | +0.000 | 56 |
+| `STRIKE_ODDS_TO=2` | +0.3 / −0.3 / −1.6 (−1.6) / −1.6 | +0.013 (+0.7) | 57 |
+| `FALL_BUDGET_TO=2` | −2.9 (−2.0) / **−4.8 (−3.2)** / **−4.5 (−3.1)** / −2.5 (−2.1) | +0.017 (+0.8) | 61 |
+| `AIM_KEEP_TO=5` | **−4.5 (−3.2)** / **−6.5 (−4.3)** / **−5.5 (−3.3)** / −3.6 (−2.4) | **+0.061 (+2.5)** | 59 |
+| `HOLD_ALL` + `STRIKE_ODDS` | +0.5 / −0.3 / −1.4 / −1.3 | −0.011 | 57 |
+| all four | −2.1 / **−5.0 (−3.0)** / −3.1 (−1.9) / −2.4 (−1.7) | +0.026 (+1.0) | **67** |
+
+- **`AIM_KEEP` through 4 fiefs is the find:** 6.1 points of wins and the 5th fief 6.5 seasons sooner, with fewer lords dying of age (131 games against 157) and two more invasions. Its exact-count fork showed only a small gain at 3-4; the whole policy shows the gain compounds.
+- **The budgeted Fall hire works where it was meant to** (Chris: *an early-game idea for low-economy fiefs*): at one fief it brings the 5th fief 4.8 seasons sooner (z −3.2), where from two fiefs on it did nothing. Its cost is the risk Chris named: 4 more invasions in 460 games, not significant alone.
+- **The package is worse than `AIM_KEEP` alone** (paired, the rule arms on the same games): wins −3.5 points (z −1.4), every milestone slower (z +0.9 to +1.6), invasions 67 against 59. The coupling read from the code predicted it: `AIM_KEEP` sets `FALL_BUDGET`'s ceiling, and both trim the men a one-fief lord keeps, so together they over-trim.
+- **`HOLD_ALL` and `STRIKE_ODDS` do not add.** The pair is no better than either alone and loses 2.4 points of wins to `STRIKE_ODDS` alone (z −1.95): the same stricter attack line, counted twice. Alone, each is small.
+- **Running:** `AIM_KEEP` × `FALL_BUDGET` and `AIM_KEEP` × `HOLD_ALL` (the two pairs the package needs answered), and `AIM_KEEP`'s switch nudged to 4 and 6 (`pk160b.sh`).
+
 **Next** (Chris decides): the endgame proper. At skill 3, 384 of the 386 games lost after passing half the harvest are lost to the clock, and conversion takes a median 10 years. The open question is serial conquest, one front at a time, against parallel fronts. The stage-tapered COMING rule is a small side candidate.
 
 ### #159 — The situational hold: it keeps more conquests and gives the time back; waiting is dearer and a waste cheaper than #158 priced (Chris, 2026-12-15)
