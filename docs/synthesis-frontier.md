@@ -439,6 +439,21 @@ Dropped before running: `PRIZE_TAX` (#93) is read as `PRIZE_TAX or RISK`, and th
 
 **The order now:** switch points at exact counts for `CAPITAL_MIN` (both edges), then `HOLD_ALL`, then `AIM_KEEP`; the no-harm forks for `FALL_BUDGET` and `STRIKE_ODDS`; the coupled pairs; then the bundle, and the ±1 nudges with the others fixed. The capital diagnostic and the auction count when the CPU is free.
 
+**The switch points, at exact counts** (2026-12-18; `stagefork`, 96 boards, seeds 8000-8007, 4 streams; `traces/refill/ct160_*.jsonl`, runner `cut160.sh`, analysis `stage160.py`). Read as rule − base, in seasons, so a positive number means the flip is worse. The screen's taper shapes mostly did not survive exact counts. Only one switch point is clean.
+
+| rule flipped | count: h+1 / h+2 kept (se) | reading |
+|---|---|---|
+| `CAPITAL_MIN=0` | 1: −0.1 / +0.1; 2: +1.2 (1.0) / +1.7; 3: −0.6 / +2.1; **4: −3.2 (0.9)** / +0.9; 5: +2.1 (1.1) / +0.8 | no early edge: only 4 favours the floor off, on h+1 alone, between two counts that go the other way. Unification at 1: +1.1 y (se 0.64) without the floor |
+| `CAPITAL_MIN=0` | 7: +2.6 (1.4); 8: −1.3 (2.3); 9: +2.0 (1.0) / +4.9; 10: +5.1 (5.2); **11+: +4.5 (1.6)**, worse at 32 sites, better at 5 | **the floor pays late, from about 7.** Wins edge the other way at 9-10 (+0.075, +0.136, se 0.05; 7 sites) |
+| `HOLD_ALL=1` | **1: −1.0 (1.1) / −1.7 (1.2)**; 2: +0.2 / +0.1, wins −0.052 (0.035); 3: +1.9 (1.1) / +2.7 (1.6); 4: −0.4 / +0.6 | on at 1, off from 2. The gain at 1 shrank from the screen's −3.0 (z −2.2) to −1.7 (z −1.4): the 48 new boards showed about nothing |
+| `AIM_KEEP=1` | 3: −0.3 / −0.3; 4: −0.5 / −0.3; **5: +1.7 (0.75)** / +0.3; 6: 0.0 / −0.3; 7: +0.6 / +0.5 | **on through 4, off from 5**: the one clean switch, though the gain at 3-4 is small (z under 1) and the screen's real gain was at 1 |
+
+- **`CAPITAL_MIN` is not a taper.** Keep the floor at every count. The screen's early gain at 2-4 came from count 4 alone, which is one z of 3.4 among the 18 counts tested here, and h+2 disagrees with it. The late effect is real and large (11+: worse at 32 sites against 5). That makes the capital churn question sharper, not moot: why a fixed 150 still pays on an interior capital at 11 fiefs. The hire-and-move log stays on the list.
+- **`HOLD_ALL` at one fief only** is a weak candidate now. It goes to the bundle as a one-fief rule (`HOLD_ALL` on below 2), on the small-rule standard and not as a proven gain.
+- **`AIM_KEEP` switches off at 5.** Its main gain is still the screen's one-fief result (h+1 −2.95, h+2 −3.48), which this run did not re-test.
+- **Seeds overlap.** Seeds 8000-8003 are the screen's boards, so these counts are not independent of the screen. They extend it.
+- **Next, running:** the no-harm policy forks for `FALL_BUDGET` and `STRIKE_ODDS` (`nh160_*.jsonl`, as `gp160`: on from the first two-fief turn, seeds 8000-8007, 5 streams). The policy design starts at two fiefs, so neither rule's one-fief part is in this test. The tapered `HOLD_ALL` and `AIM_KEEP` need `_TO` switches in the engine (like `GATE_SCOPE_FROM`) before the coupled pairs and the bundle.
+
 **Next** (Chris decides): the endgame proper. At skill 3, 384 of the 386 games lost after passing half the harvest are lost to the clock, and conversion takes a median 10 years. The open question is serial conquest, one front at a time, against parallel fronts. The stage-tapered COMING rule is a small side candidate.
 
 ### #159 — The situational hold: it keeps more conquests and gives the time back; waiting is dearer and a waste cheaper than #158 priced (Chris, 2026-12-15)
