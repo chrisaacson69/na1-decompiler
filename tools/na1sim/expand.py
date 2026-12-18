@@ -3525,6 +3525,28 @@ _TAPER_GS = False                           # GATE_SCOPE was set by a stage swit
 COMING_VETO_LO = 1
 COMING_VETO_HI = 0
 GATE_SCOPE_FROM = 0
+# The one-fief package (#160, Chris: *per rule switches, and let's see how they work at 1 fief*): each rule on below its
+# own count of fiefs held and off from it (0: the switch is off and the flag is left as set). The stage screen and the
+# exact-count forks put every surviving gain at one fief: HOLD_ALL at 1 only, AIM_KEEP through 4, STRIKE_ODDS and
+# FALL_BUDGET at 1. Set per turn of ours in expand_policy, as GATE_SCOPE_FROM is.
+HOLD_ALL_TO = 0
+AIM_KEEP_TO = 0
+STRIKE_ODDS_TO = 0
+FALL_BUDGET_TO = 0
+_TO_RULES = (("HOLD_ALL", "HOLD_ALL_TO", True), ("AIM_KEEP", "AIM_KEEP_TO", 1),
+             ("STRIKE_ODDS", "STRIKE_ODDS_TO", True), ("FALL_BUDGET", "FALL_BUDGET_TO", 1))
+_TO_SAVED = {}                              # flag -> its value before a switch took it over (put back when the switch is off)
+
+
+def _to_switches(n):
+    """Set each switched rule for a turn at n fiefs held; put back any a switch set in an earlier game of this worker."""
+    g = globals()
+    for flag, to, on in _TO_RULES:
+        if g[to]:
+            _TO_SAVED.setdefault(flag, g[flag])
+            g[flag] = on if n < g[to] else type(on)(0)
+        elif flag in _TO_SAVED:
+            g[flag] = _TO_SAVED.pop(flag)
 
 
 def _coming_veto(n):
@@ -4778,6 +4800,8 @@ def expand_policy(m, idx, rng):
         GATE_SCOPE, _TAPER_GS = len(owned(m, m.fief_owner(idx))) >= gfrom, True
     elif _TAPER_GS:                         # set by a stage switch in an earlier game of this worker: put it back
         GATE_SCOPE, _TAPER_GS = False, False
+    if _TO_SAVED or HOLD_ALL_TO or AIM_KEEP_TO or STRIKE_ODDS_TO or FALL_BUDGET_TO:
+        _to_switches(len(owned(m, m.fief_owner(idx))))
     if STRIKE:
         record_men(m)
     if REFILL and refill_act(m, idx):       # #131: a pledged refill first, before anything else spends the turn

@@ -13,6 +13,7 @@ it where it acts, by stage. The rule is a set of module flags (dicerace._set's "
 A branch row as sitefork's (held per season, our attacks, the yearly rows, the result) plus band and post.
   --policy  the integration test: the site is each board's first turn holding two fiefs, and the rule stays on for
             every turn from there to the game's end (band "2+").
+  --policy-from N  as --policy from the first turn holding N fiefs (band "N+"); 1 is the game's first turn of ours.
 From tools/:
   py -3.14 -m na1sim.stagefork OUT.jsonl --rule expand.GATE_SCOPE=1 --seeds 8000:4 --dice 4 [--workers 12] [--probe-only]
   py -3.14 -m na1sim.stagefork OUT.jsonl --rule expand.TAPER_N=5 --policy --seeds 8000:8 --dice 5"""
@@ -69,6 +70,7 @@ def _install():
         finally:
             if on:
                 dicerace._set([])
+                X._to_switches(0)                   # a per-rule switch's flags back as they were (the _TO counts are 0 now)
         if mode == "branch" and key == SF["site"]:
             GF["post"] = hash(diverge._fp(m))
         if rec:
@@ -93,12 +95,12 @@ def probe(job):
     SFK._play(f, s, "strike", None, -1)
     base, held, won = list(GF["fps"]), dict(SF["held"]), RF.ST["won"]
     sites = {}
-    if policy:                                      # the policy test: from the first turn of ours holding two fiefs
-        t2 = min((t for t, h in held.items() if h >= 2), default=None)
+    if policy:                                      # the policy test: from the first turn of ours holding `policy` fiefs
+        t2 = min((t for t, h in held.items() if h >= policy), default=None)
         key = next((k for k, _, _ in base if t2 is not None and k[0] * 4 + k[1] >= t2), None)
         if key:
-            sites["2+"] = dict(site=key, held=held[t2])
-        return dict(t="board", f=f, s=s, sets=sets, sites=sites, won=won, policy=True)
+            sites[f"{policy}+"] = dict(site=key, held=held[t2])
+        return dict(t="board", f=f, s=s, sets=sets, sites=sites, won=won, policy=policy)
     for lo, hi, b in BANDS:
         t_in = min((t for t, h in held.items() if lo <= h <= hi), default=None)
         if t_in is None or b in sites:
@@ -133,7 +135,9 @@ def main():
     ap.add_argument("--workers", type=int, default=12)
     ap.add_argument("--probe-only", action="store_true")
     ap.add_argument("--policy", action="store_true", help="the rule on from the first two-fief turn to the end (band 2+)")
+    ap.add_argument("--policy-from", type=int, default=0, help="as --policy from the first turn holding N fiefs (band N+)")
     a = ap.parse_args()
+    a.policy = a.policy_from or (2 if a.policy else 0)
     rows = []
     try:
         rows = [json.loads(x) for x in open(a.out)]
@@ -143,7 +147,7 @@ def main():
     boards = [(f, s) for f in RF.FIEFS for s in range(s0, s0 + ns)]
     probed = {(r["f"], r["s"]): r for r in rows if r["t"] == "board"}
     done = {(r["f"], r["s"], r["band"], r["arm"], r["k"]) for r in rows if r["t"] == "branch"}
-    bands = ["2+"] if a.policy else a.bands.split(",")
+    bands = [f"{a.policy}+"] if a.policy else a.bands.split(",")
     with ProcessPoolExecutor(a.workers) as ex, open(a.out, "a") as fh:
         def put(futs):
             for fu in as_completed(futs):
