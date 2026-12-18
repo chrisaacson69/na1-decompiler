@@ -480,7 +480,19 @@ Dropped before running: `PRIZE_TAX` (#93) is read as `PRIZE_TAX or RISK`, and th
 - **The budgeted Fall hire works where it was meant to** (Chris: *an early-game idea for low-economy fiefs*): at one fief it brings the 5th fief 4.8 seasons sooner (z −3.2), where from two fiefs on it did nothing. Its cost is the risk Chris named: 4 more invasions in 460 games, not significant alone.
 - **The package is worse than `AIM_KEEP` alone** (paired, the rule arms on the same games): wins −3.5 points (z −1.4), every milestone slower (z +0.9 to +1.6), invasions 67 against 59. The coupling read from the code predicted it: `AIM_KEEP` sets `FALL_BUDGET`'s ceiling, and both trim the men a one-fief lord keeps, so together they over-trim.
 - **`HOLD_ALL` and `STRIKE_ODDS` do not add.** The pair is no better than either alone and loses 2.4 points of wins to `STRIKE_ODDS` alone (z −1.95): the same stricter attack line, counted twice. Alone, each is small.
-- **Running:** `AIM_KEEP` × `FALL_BUDGET` and `AIM_KEEP` × `HOLD_ALL` (the two pairs the package needs answered), and `AIM_KEEP`'s switch nudged to 4 and 6 (`pk160b.sh`).
+- **`AIM_KEEP`'s pairs and switch** (`pk160b.sh`; paired against `AIM_KEEP_TO=5` alone, on the same games; z in brackets):
+
+| against `AIM_KEEP_TO=5` alone | seasons to 3 / 5 / 9 / 13 kept | wins | invasions, of 460 |
+|---|---|---|---|
+| switch at 4 | 0.0 / **+1.3 (+2.8)** / +0.3 / −0.6 | 0.00 | 59 |
+| switch at 6 | 0.0 / +0.1 / −0.1 / −0.3 | −0.01 | 59 |
+| + `FALL_BUDGET_TO=2` | +2.3 (+1.4) / +2.4 (+1.7) / +2.4 (+1.7) / +2.1 (+1.7) | −0.03 (−1.3) | **70** (against 59) |
+| + `HOLD_ALL_TO=2` | +0.8 / +0.7 / +0.8 / +0.8 (z about +1) | −0.01 | 57 |
+
+- **The switch is 5, on a plateau:** off at 4 costs the 5th fief 1.3 seasons; 6 plays the same as 5.
+- **`AIM_KEEP` and `FALL_BUDGET` are mutually exclusive** (Chris: *we have not looked to see if any of these rules are actually mutually exclusive*). Each gains alone; together they are about 2.3 seasons slower at every milestone than `AIM_KEEP` alone, with 11 more invasions in 460 games. Both lower the men a one-fief lord keeps, and `AIM_KEEP` already sets the line `FALL_BUDGET` hires toward, so the second cut lands below safety. `FALL_BUDGET` is the weaker substitute; with a pad it might yet stack, which is Chris's open question (*+1 army over COMING enough?*).
+- **`HOLD_ALL` adds nothing on top of `AIM_KEEP`** (slightly worse, z about 1). `STRIKE_ODDS` was already no better alone. So the one-fief package is `AIM_KEEP_TO=5`, one rule.
+- **Selection bias, checked next:** every candidate was picked on seeds 8000-8007. Running: `AIM_KEEP_TO=5`, `GATE_SCOPE_FROM=5` and the two together on fresh boards (seeds 9000-9007, `cf160.sh`), which is also the bundle re-test.
 
 **Next** (Chris decides): the endgame proper. At skill 3, 384 of the 386 games lost after passing half the harvest are lost to the clock, and conversion takes a median 10 years. The open question is serial conquest, one front at a time, against parallel fronts. The stage-tapered COMING rule is a small side candidate.
 
