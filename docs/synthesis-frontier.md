@@ -96,6 +96,24 @@ Scenario-start values in `17Diamyo.txt`; the strongest assassins by the entry-#1
 **Outcome (2026-12-19): `AIM_KEEP_TO=5` and `GATE_SCOPE_FROM=5` promoted; the preset is now #160** (see *The promotion race* below). **The `engine` branch was merged into `main` and dropped** (2026-12-19; Chris: *the branch was meant for a new type of engine and we are still basically modifying the old one*): its commits, every hash cited here included, are in `main`'s history.
 
 **Skill 4** (2026-12-20; `7e90151`; Chris: *our odds tables are tuned for skills 1-3*). The battle lab gained skill 4 first: `keep_q.json` (8 ratios, 210 battles each) and `waves_q.json` (`heavy+dump`, 8 cells). Checks: the skill-3 rerun reproduces the stored keep table (5 of 5 ratios) and the converter reproduces the stored skill-3 wave cells (8 of 8). At skill 4 a single wave wins 0% at 2.0×, 6% at 2.5×, 62% at 3.0×, 100% from 3.5×, and keeps 0.20 at 3.0× (0.42 at skill 3); two waves never beat one. Left estimated: `GATE_ODDS_F[4]` = 0.70 (on the trend 0.78, 0.76, 0.73) and `SWITCH_DRIFT_SK` (skill 3 only; falls back to `SWITCH_DRIFT_T`). The race (`s4_160.jsonl`, seeds 6000-6019 and 7000-7019, 12 fiefs, 4 dice; #160 against #151): **#160 won 24 of 1,920 (1.3%), #151 18 (0.9%)**, +6 (z +0.87); the 2 games both won unified 2.5 years sooner. Skill 4 is a different game: **1,068 of 1,920 lords never take a second fief** (352 at skill 3), and old age ends 1,072 games (median end year 33). Peak holdings: 1 fief 1,068, 2-4 535, 5-8 202, 9-12 71, 13+ 44. Wins come from five starts only (5, 7, 10, 12, 16). The bottleneck at skill 4 is the first conquest, where a 3× army is needed to win at all; the rules tuned at skills 2-3 neither help nor hurt there.
+- **Commands** (from `tools/`). The battle lab, skill 3 run beside 4 as the reproduction check; the skill-4 rows were merged into the two tables under key `"4"`, the existing skills asserted unchanged:
+
+  ```
+  py -3.14 -m na1sim.skill_lab --skills 3,4 --seeds 30 --first 5000 --ratios 2,2.5,3,3.5,4,5,6,8 --quantiles --out keep34.json
+  py -3.14 -m na1sim.skill_lab --skills 3,4 --seeds 30 --first 5000 --dump 1 --waves 0.5+1.5,0.75+1.5,1.0+1.0,1.0+1.5,1.0+2.0,1.5+1.0,1.5+1.5,1.8+1.8 --out waves34_raw.json
+  ```
+
+  The race (`traces/refill/s4race.sh`; #151 is #160 with both promoted flags at 0), then the report:
+
+  ```
+  for seeds in 6000:20 7000:20; do
+    py -3.14 -m na1sim.dicerace ../traces/refill/s4_160.jsonl \
+      --arm AG="--recover 1 @expand.HIRE_EMPTY=1 --skill 4" \
+      --arm HE="--recover 1 @expand.HIRE_EMPTY=1 --skill 4 @expand.AIM_KEEP_TO=0 @expand.GATE_SCOPE_FROM=0" \
+      --seeds $seeds --dice 4 --workers 12
+  done
+  py -3.14 -m na1sim.dicerace ../traces/refill/s4_160.jsonl --report --vs HE
+  ```
 
 Chris, after #159: *it seems we are finding real issues, but the solutions are not working.* He asked for a sandbox to try a chess-engine approach (search with one evaluation; vault: *The Phase-Agnostic Engine*) and to let two steps decide whether to go that way.
 - **The sandbox:** the `engine` branch.
