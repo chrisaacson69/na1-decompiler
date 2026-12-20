@@ -93,7 +93,7 @@ Scenario-start values in `17Diamyo.txt`; the strongest assassins by the entry-#1
 
 ### #160 — The engine question, steps 1-2: a shallow on-policy read ranks the one-fief strike like the full game, but the strike is a small lever; the time is the eleven years before it (Chris, 2026-12-16)
 
-**Outcome (2026-12-19): `AIM_KEEP_TO=5` and `GATE_SCOPE_FROM=5` promoted; the preset is now #160** (see *The promotion race* below).
+**Outcome (2026-12-19): `AIM_KEEP_TO=5` and `GATE_SCOPE_FROM=5` promoted; the preset is now #160** (see *The promotion race* below). **The `engine` branch was merged into `main` and dropped** (2026-12-19; Chris: *the branch was meant for a new type of engine and we are still basically modifying the old one*): its commits, every hash cited here included, are in `main`'s history.
 
 Chris, after #159: *it seems we are finding real issues, but the solutions are not working.* He asked for a sandbox to try a chess-engine approach (search with one evaluation; vault: *The Phase-Agnostic Engine*) and to let two steps decide whether to go that way.
 - **The sandbox:** the `engine` branch.
