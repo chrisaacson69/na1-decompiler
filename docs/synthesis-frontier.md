@@ -93,6 +93,8 @@ Scenario-start values in `17Diamyo.txt`; the strongest assassins by the entry-#1
 
 ### #160 — The engine question, steps 1-2: a shallow on-policy read ranks the one-fief strike like the full game, but the strike is a small lever; the time is the eleven years before it (Chris, 2026-12-16)
 
+**Outcome (2026-12-19): `AIM_KEEP_TO=5` and `GATE_SCOPE_FROM=5` promoted; the preset is now #160** (see *The promotion race* below).
+
 Chris, after #159: *it seems we are finding real issues, but the solutions are not working.* He asked for a sandbox to try a chess-engine approach (search with one evaluation; vault: *The Phase-Agnostic Engine*) and to let two steps decide whether to go that way.
 - **The sandbox:** the `engine` branch.
 - **The split:** a second session ("Chess engine lessons for NA1") owns the design and the vault page. This one owns the code and the measurements.
@@ -504,6 +506,22 @@ Dropped before running: `PRIZE_TAX` (#93) is read as `PRIZE_TAX or RISK`, and th
 - **`GATE_SCOPE_FROM=5` replicates** (#160's integration test had 13 fiefs −4.1 seasons, wins +1.7): here wins +3.1 points (z 2.2), time small.
 - **The bundle: the time adds, the wins do not.** Both together reach the 13th fief 3.3 seasons sooner (z −2.8; `AIM_KEEP` alone −2.1, the gate alone −0.3) and unify 1.84 years sooner (z −2.9), with no harm anywhere (invasions 54 against 51 of 450). But wins are +1.3 points, not the gate's +3.1 (both − gate: −0.02, z −0.9). Since the clock decides most lost games, the time is the measure #142 converts (+2.54 points a year predicts about +4.7 points from 1.84 years); this race did not show it.
 - **So the candidates for the preset are `AIM_KEEP_TO=5` and `GATE_SCOPE_FROM=5`, together** (no interference in time; the wins question open). Promotion is Chris's call. The other screen rules are settled: `CAPITAL_MIN` stays on everywhere, `HOLD_ALL` and `STRIKE_ODDS` add nothing, `FALL_BUDGET` is exclusive with `AIM_KEEP` unless a pad lets it stack.
+
+**The promotion race** (2026-12-19; Chris: *let's promote and see if we have a real gain*). Arm AG = the #151 preset (HE) + `@expand.AIM_KEEP_TO=5 @expand.GATE_SCOPE_FROM=5`, raced on the four benches and paired game for game with HE (`traces/refill/race160.sh`; rows appended to the bench files). Before it, today's engine replayed 6 of 6 HE rows at skill 3 on the shared fields (the yearly row has gained columns since #151, so compare its first eight).
+
+| bench | games | won, HE → AG | wins (z) | unified, games both won (z) | old age | invaded later |
+|---|---|---|---|---|---|---|
+| skill 3 | 1,920 | 921 → 946 | **+25** (+1.09) | −0.55 y (−1.81) | 649 → 625 | 128 → 135 |
+| skill-3 holdout | 960 | 458 → 499 | **+41** (+2.66) | −0.56 y (−1.26) | 329 → 279 | 53 → 63 |
+| skill 2 | 1,920 | 1,721 → 1,715 | −6 (−0.70) | **−0.60 y (−5.59)** | 26 → 21 | 47 → 59 |
+| skill-2 holdout | 960 | 855 → 849 | −6 (−1.03) | −0.34 y (−1.99) | 11 → 14 | 22 → 26 |
+
+- **The holdout overlaps the selection.** Its seeds 8000-8007 are the boards the stage forks picked these rules on: there AG gained +27 of 384 (z +2.68), on the clean seeds 8008-8019 +14 of 576 (z +1.21). At skill 3, on boards never used to choose: **+39 of 2,496 (about +1.6 points, z about +1.5)**, positive in every slice.
+- **The gain is the clock:** old-age losses fall at skill 3 (649 → 625, 329 → 279) and every bench unifies sooner. At skill 2, where few games are lost to the clock, it is faster (0.60 y, z −5.6) and not more winning.
+- **The cost is a few later invasions,** on every bench (+7, +10, +12, +4; 250 → 283 over 5,760 games). That is `AIM_KEEP`'s lower line, the risk it was always going to carry; no single bench shows it as significant.
+- **Promoted: `AIM_KEEP_TO = 5`, `GATE_SCOPE_FROM = 5`** (module defaults, `engine` `d0cf108`): better at skill 3, not shown worse at skill 2, sooner everywhere, the standard #141's G2 was promoted on. The defaults reproduce AG's rows 6 of 6 at skill 3, and both at 0 reproduce HE's 6 of 6. **The preset is now #160: skill 3, 946 of 1,920 (49.3%); skill-3 holdout 499 of 960 (52.0%); skill 2, 1,715 of 1,920 (89.3%); holdout 849 of 960 (88.4%).** Its rows are arm AG in `base141.jsonl`, `s3_141.jsonl`, `ho141.jsonl` and `ho3_151.jsonl`; a race against the preset pairs with AG there. Replays of HE rows need `@expand.AIM_KEEP_TO=0 @expand.GATE_SCOPE_FROM=0`.
+- **A trap for later forks:** with `AIM_KEEP_TO` set, the switch rewrites `AIM_KEEP` on every turn of ours, so a fork of `@expand.AIM_KEEP=…` alone does nothing; set `AIM_KEEP_TO=0` with it. The same holds for `GATE_SCOPE` under `GATE_SCOPE_FROM`.
+- **Open from #160:** `FALL_BUDGET` with a pad (Chris: *+1 army over COMING enough?*), to see whether it can stack on `AIM_KEEP`; the capital floor's late value (the churn hypothesis, a hire-and-move log at 11+); the auction (how often and how early our player bids, then a bid policy).
 
 **Next** (Chris decides): the endgame proper. At skill 3, 384 of the 386 games lost after passing half the harvest are lost to the clock, and conversion takes a median 10 years. The open question is serial conquest, one front at a time, against parallel fronts. The stage-tapered COMING rule is a small side candidate.
 
