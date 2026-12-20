@@ -3524,13 +3524,13 @@ _TAPER_GS = False                           # GATE_SCOPE was set by a stage swit
 # TAPER_N, if set, is (1, N) and N for both.
 COMING_VETO_LO = 1
 COMING_VETO_HI = 0
-GATE_SCOPE_FROM = 0
+GATE_SCOPE_FROM = 5                     # #160: promoted (raced with AIM_KEEP_TO=5 as AG)
 # The one-fief package (#160, Chris: *per rule switches, and let's see how they work at 1 fief*): each rule on below its
 # own count of fiefs held and off from it (0: the switch is off and the flag is left as set). The stage screen and the
 # exact-count forks put every surviving gain at one fief: HOLD_ALL at 1 only, AIM_KEEP through 4, STRIKE_ODDS and
 # FALL_BUDGET at 1. Set per turn of ours in expand_policy, as GATE_SCOPE_FROM is.
 HOLD_ALL_TO = 0
-AIM_KEEP_TO = 0
+AIM_KEEP_TO = 5                         # #160: promoted (AIM_KEEP on through 4 fiefs)
 STRIKE_ODDS_TO = 0
 FALL_BUDGET_TO = 0
 _TO_RULES = (("HOLD_ALL", "HOLD_ALL_TO", True), ("AIM_KEEP", "AIM_KEEP_TO", 1),
