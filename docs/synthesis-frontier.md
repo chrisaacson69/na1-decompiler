@@ -91,6 +91,44 @@ Scenario-start values in `17Diamyo.txt`; the strongest assassins by the entry-#1
 
 ## Ledger (newest first)
 
+### #161 — The scare: an AI lord flees a capital from a weaker army on a 1-step route; worth +67 at skill 3 and +22 at skill 4 as raced, less once the Assign is paid for (Chris, 2026-12-20)
+
+**Outcome: `expand.SCARE` (new module `scare.py`), off by default, not in the preset; the Assign is priced (`scare.ASSIGN_PRICE`): only when gold − 30 still covers every man at home.** Chris, watching OriArrow's skill-5 speedrun (YouTube `Zt13roJruC0`, Kitabatake, a 476 stat roll): *the tactical side is where the next big gains are.* The run takes capitals without beating their armies. It Assigns 3/95/2, sends a cavalry force smaller than the garrison with 10 rice, and stands the cavalry beside the castle until the lord flees. The small gun unit never fights: *its job is pure interference to buy time for the leader to run.*
+
+**The mechanics** (`tactical.py`), which make it a gamble on setup:
+- **Scatter.** The defender clusters around his commander only when the attacker out-strengths him (`$8EF5`, the 40%-scored totals). A weaker attacker gets his commander on the seat and the rest random-dropped (`$99D2`), wandering only into free adjacent cells (`$A8CF`). The runner's "unopposed" setups were this.
+- **Flee.** A lord in his capital who owns a neighbour of it flees (`$A84D`) when 2 × his commander's men < the men of enemy units *adjacent* to him (`$A7E5`: raw men, no skill scale). 95% cavalry over 2 × his commander's share is enough, so it needn't fight.
+- **Route geometry decides it** (`scare_routes.json`, terrain only: steps from the entry strip to a cell next to the castle). At skill 4, scare success by steps was 81% (1), 58% (2), 21% (3), ~2% (6+). Rice beyond steps + 1 days adds nothing.
+- **The battle is lost only when our commander dies.** `scare.Guard`: the commander deploys farthest from every enemy and steps away each day; the striker never attacks and routes around every unit; the guns stand on the nearest enemy's path. With the striker attacking on its way, 10.7% of 1-step losses reached the lord but had too few men left to scare him. Never attacking cut that to 4.5%.
+
+**The rule.** War season, one fief, the preset has no attack this turn, skill ≥ 3: strike the cheapest AI capital whose lord can flee, on a route ≤ 1 step. It sends 0.85 × its garrison unled (gold to pay for it), with (steps + 3) days of rice.
+
+**Races** (bench seeds 6000-6019, plus 7000-7019 at skill 4; holdout 8000-8019 at skills 3-4; skill 2 bench only; 12 fiefs, 4 dice; each cell is the change in wins vs #160):
+
+| | skill 2 | skill 3 | skill 4 |
+|---|---|---|---|
+| 2-step gate, free Assign | **−87 of 960 (z −7.42)** | +14 of 960 (z +0.83) | +20 of 2,880 (z +2.19) |
+| 1-step gate, free Assign | — | **+67 of 1,920 (z +4.04)**, unified −1.29 y | **+22 of 2,880 (z +2.50)** |
+| 1-step, honest Assign, any season | — | +6 of 1,920 (z +0.35), unified −1.13 y (z −5.5) | +12 of 2,880 (z +1.67) |
+| 1-step, honest, priced Assign (`SCARE=1`) | — | +13 of 960 (z +1.16); bench only | +11 of 1,920 (z +1.81); bench 6000/7000 only, where free Assign was +12 |
+
+- **Why not skill 2.** The strike's first-attempt success is the same at every skill (77% at 2, 78-82% at 4), and a reach measure (the preset's cheapest attack / our men) spreads the two skills alike. What differs is the alternative. At skill 2 the preset's slow build wins 96% of the boards where the strike fires: a success adds nothing (495 vs 501 wins), and a failure leaves ~29 men at home against an 87 line (53 vs 134 wins). At skill 4 the alternative is a stall. Hence `FROM_SKILL = 3`.
+- **Why 1 step.** At skill 4 the whole gain was on 1-step routes (+9 of 227 boards). 2-step first strikes failed one in three.
+- **The free Assign.** The scratchpad race Assigned and attacked in the same turn and put the old split back after: two commands, and a free reshape. The port reproduces that race game for game (`@scare.FREE_ASSIGN=1`: 192 of 192 rows identical). Played honestly, the Assign spends a season, the strike comes in a later War season, and the split stays 3/95/2. That keeps the speed at skill 3 but not the wins (invaded after year 1: 135 preset, 184 free, 211 honest).
+- **Price the Assign** (Chris: *assign shouldn't do much unless the gold needed to assign is preventing the player from going in with a full force a turn later; this should have been part of the pricing and not a variable*). War carries gold = men, so the 30-gold fee can cap the next full attack. The first gate only checked that the scare's own men were still covered.
+  - **How often it binds** (skill 3 bench, any-season rule): 179 of 451 Assigns left gold < men, and in 97 the fee alone caused it, 67 of those in Fall.
+  - **`ASSIGN_PRICE=1`, the default:** +13 against +5 unpriced at skill 3 (the 8 games between them are z 1.05, noise by themselves). The price is there because the rule is right, not because the race proved it.
+  - **Tried and removed: a season rule.** "Never Assign in Fall" was the best of five variants (+19 at skill 3, +12 at skill 4) and was first written up here as "the cost is the season". It isn't separable from the price (6 games at skill 3, z 0.58; 1 at skill 4, z 0.16) or, at skill 3, from no rule at all (14 games, z 1.49). The priced rule makes most of its Assigns in Fall (298 of 395; 475 of 622 at skill 4) and does as well. Summer-only (+12, +5) was removed too.
+  - **`RESTORE=1`** (re-Assign home's old split after a strike) changed nothing: 223 restores, +2.
+  - **Open:** the priced rule on the holdout (8000-8019) at skills 3-4, before the preset.
+- **Commands** (from `tools/`; the race files and scratchpad wrappers are in `traces/scare/`):
+
+  ```
+  py -3.14 -m na1sim.scare --routes
+  py -3.14 -m na1sim.dicerace ../traces/scare/h4.jsonl --arm H="--recover 1 @expand.HIRE_EMPTY=1 --skill 4 @expand.SCARE=1" --seeds 6000:20 --dice 4
+  py -3.14 -m na1sim.dicerace ../traces/scare/rep3.jsonl --arm L="--recover 1 @expand.HIRE_EMPTY=1 --skill 3 @expand.SCARE=1 @scare.FREE_ASSIGN=1" --seeds 6000:4 --dice 4
+  ```
+
 ### #160 — The engine question, steps 1-2: a shallow on-policy read ranks the one-fief strike like the full game, but the strike is a small lever; the time is the eleven years before it (Chris, 2026-12-16)
 
 **Outcome (2026-12-19): `AIM_KEEP_TO=5` and `GATE_SCOPE_FROM=5` promoted; the preset is now #160** (see *The promotion race* below). **The `engine` branch was merged into `main` and dropped** (2026-12-19; Chris: *the branch was meant for a new type of engine and we are still basically modifying the old one*): its commits, every hash cited here included, are in `main`'s history.

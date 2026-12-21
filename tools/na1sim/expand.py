@@ -244,8 +244,9 @@ def bribe_defectors(m, idx, tgt, men):
     return int(unit * (att - deff) / att) if att > deff else 0
 
 
-def player_war(m, idx, tgt, men, rice, led=False, rng=None, fought=None):
-    """Fight it: commit as driver_war does, resolve with the calculated battle. -> True if won."""
+def player_war(m, idx, tgt, men, rice, led=False, rng=None, fought=None, doctrine=None):
+    """Fight it: commit as driver_war does, resolve with the calculated battle. -> True if won.
+    `doctrine`: the strike.Charge subclass that fights it on the map (scare.Guard, #161)."""
     f = m.fief(idx)
     me = m.fief_owner(idx)
     men = max(1, min(men, war_cap(m, idx)))
@@ -278,7 +279,8 @@ def player_war(m, idx, tgt, men, rice, led=False, rng=None, fought=None):
         from . import tactical, strike
         keep_human = tactical.HUMAN
         if CHARGE:
-            tactical.HUMAN = strike.Charge(solo=SPLIT_MODE == "solo", sacrifice=SPLIT_MODE == "sacrifice", hide=HIDE, dump=DUMP)
+            tactical.HUMAN = (doctrine or strike.Charge)(solo=SPLIT_MODE == "solo", sacrifice=SPLIT_MODE == "sacrifice",
+                                                         hide=HIDE, dump=DUMP)
         try:
             tactical.run_tactical_battle(m, rng)
         finally:
@@ -3983,6 +3985,7 @@ def recover_rung(m, idx):
 # commander, and at the capital his death is the faction (Hojo 3019: 9 men beside a 21-man commander). DEF_ASSIGN:
 # a capital that is not SAFE, its commander row under 10% of the army (an attack's 1/99), Assigns 100/0.
 DEF_ASSIGN = False
+SCARE = False                           # #161: one fief, skill >= 3: scare an AI lord off a 1-step capital (scare.py)
 DEF_LOG = []
 
 
@@ -4802,6 +4805,10 @@ def expand_policy(m, idx, rng):
         GATE_SCOPE, _TAPER_GS = False, False
     if _TO_SAVED or HOLD_ALL_TO or AIM_KEEP_TO or STRIKE_ODDS_TO or FALL_BUDGET_TO:
         _to_switches(len(owned(m, m.fief_owner(idx))))
+    if SCARE:                               # #161: the one-fief scare (scare.py), skill 3 and up
+        from . import scare
+        if scare.turn(m, idx, rng):
+            return
     if STRIKE:
         record_men(m)
     if REFILL and refill_act(m, idx):       # #131: a pledged refill first, before anything else spends the turn
