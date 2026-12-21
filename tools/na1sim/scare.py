@@ -13,30 +13,35 @@ the fief is ours with most of the men we sent. Three ROM facts make it work:
 - the battle is lost only when our commander dies, so he is kept away from every enemy and the small gun
   unit stands in the way (Chris: "its job is pure interference to buy time").
 
-The gamble is priced by route geometry (`routes`, terrain only): the steps from the attacker's entry strip
-to a cell next to the castle. A 1-step route won the first strike 80-86%; 2 steps ~69%; more, rarely.
-The strike risks the home fief (it sends ~0.85 x the garrison, most of our men), so it is a trade for the
-skills where the preset stalls: at skill 2 the preset already wins ~90% and the rule cost 87 of 960
-games; at skills 3-4 the 1-step gamble won +67 of 1,920 and +22 of 2,880 (ledger #161).
+The go / no-go is arithmetic (Chris, 2026-12-21: "we should be able to calculate exactly what 40% is"; `limits`):
+the most men that still scatter him, and the least whose cavalry is over 2 x his commander, both from the ROM's
+own formulas. We send MARGIN over the least. What is left to luck is where his units drop: he deploys first, so
+`Guard` places the cavalry on the cell with the shortest way round them, and when there is no way through it
+bullies: it attacks what stands in the way, since the men of a lost attack join the defender ($E03C).
 
-Flag: @expand.SCARE=1 (expand_policy calls `turn` first). Honest about commands: an Assign spends the
-season, and the strike comes in a later War season; FREE_ASSIGN=1 replays the scratchpad race, which
-Assigned and attacked in one turn and put the old split back for free (not legal play; kept to tie the
-port to the race rows). Regenerate the route table: py -3.14 -m na1sim.scare --routes
+The strike risks the home fief, so it is a trade for the skills where the preset stalls: at skill 2 the preset
+already wins ~90% and the first rule cost 87 of 960 games (ledger #161).
+
+Flag: @expand.SCARE=1 (expand_policy calls `turn` first). Honest about commands: an Assign spends the season,
+and the strike comes in a later War season. (Commit 38814ae holds the first version: a fixed 0.85 x his
+garrison, and the free-Assign model that tied it to its race.) Regenerate the route table:
+py -3.14 -m na1sim.scare --routes
 """
 import json
 import os
 
 from . import memmap as M, strike as S, tactical as T
 
-SEND = 0.85                 # men sent, x the target's garrison (under it: the scatter)
+MARGIN = 1.4                # cavalry sent, x the least that scares him (2 x his commander)
+FLOOR = 1.25                # no strike when the scatter limit, our men or our gold hold it under this
 SPLIT = (3, 95, 2, 0, 0)    # commander, cavalry (the striker), guns (the blocker)
 RICE_DAYS = 3               # rice = (route steps + RICE_DAYS) days x ceil(men / 30)
 MAX_STEPS = 1               # the gamble only on routes this short
 FROM_SKILL = 3              # never below this skill: the preset's own path wins there (#161)
-FREE_ASSIGN = False         # the race's model: Assign + War in one turn, old split restored after
 ASSIGN_PRICE = 1            # Assign only if the gold left after its 30 still carries every man to War (Chris, #161)
-RESTORE = 0                 # 1: after a strike, home spends a season re-Assigning the split it had before (#161 dig)
+BULLY = 1                   # no way round to him: attack through what blocks it (0: wait for a way)
+BULLY_WAIT = 0              # days to wait for a way round first
+DETOUR = 4                  # a way round longer than this counts as none
 
 ROUTES_FILE = os.path.join(os.path.dirname(__file__), "scare_routes.json")
 _ROUTES = {}
@@ -61,112 +66,109 @@ def split_ready(m, idx):
     return [m.r8(M.PROVINCE_UNIT_TYPE_PCT + idx * 5 + i) for i in range(5)] == split_for(m, idx)
 
 
+def deal(men, row):
+    """distribute_men_into_unit_strengths $91D5: the five units an army of `men` is dealt into."""
+    out = [T.pct_op(men, x) for x in row]
+    out[0] = max(1, out[0])
+    left, slot = men - sum(out), 0
+    while left > 0:
+        if row[slot % 5]:
+            out[slot % 5] += 1
+            left -= 1
+        slot += 1
+    return out
+
+
+def limits(m, idx, t):
+    """(most men that still scatter him, his commander's men): the AI clusters only if our 40%-scored total is
+    over his ($8EF5), W the 8-stat shares of $8E5C; his commander is as $91D5 deals him."""
+    keep = m.selected, m.defending, m.r16(M.BATTLE_SIDE_STR_MOD), m.r16(M.BATTLE_SIDE_STR_MOD + 2)
+    m.selected, m.defending = idx, t
+    try:
+        T.ai_sum_battle_strength(m)
+        dmen = m.r16(m.fief(t) + M.F_MEN)
+        his = T.ai_score_strength_term_40pct(m, dmen, 1)
+        lo, hi = 0, 2 * dmen + 2
+        while lo < hi:
+            mid = (lo + hi + 1) // 2
+            if T.ai_score_strength_term_40pct(m, mid, 0) <= his:
+                lo = mid
+            else:
+                hi = mid - 1
+    finally:
+        m.selected, m.defending = keep[0], keep[1]
+        m.w16(M.BATTLE_SIDE_STR_MOD, keep[2])
+        m.w16(M.BATTLE_SIDE_STR_MOD + 2, keep[3])
+    return lo, deal(dmen, [m.r8(M.PROVINCE_UNIT_TYPE_PCT + t * 5 + i) for i in range(5)])[0]
+
+
+def send(cmd, cap, row):
+    """The fewest men (<= cap) whose cavalry is MARGIN x (2 x cmd), else cap if it still makes FLOOR, else 0."""
+    men = max(2, int(2 * cmd * MARGIN * sum(row)) // row[1])
+    while men < cap and deal(men, row)[1] < 2 * cmd * MARGIN:
+        men += 1
+    men = min(men, cap)
+    return men if men > 1 and deal(men, row)[1] >= max(2 * cmd * FLOOR, 2 * cmd + 1) else 0
+
+
 def targets(m, idx, gold_spare):
-    """[(T, men, his commander's men, garrison)] cheapest garrison first: AI capitals next to idx whose lord
-    owns another fief bordering T (somewhere to flee), on a route of <= MAX_STEPS, where men = SEND x
-    garrison leaves home a man, puts cavalry over 2 x his commander, and fits in `gold_spare` (War
-    carries gold = men)."""
+    """[(T, men, his commander's men, garrison)] fewest men first: AI capitals next to idx whose lord owns
+    another fief bordering T (somewhere to flee), on a route of <= MAX_STEPS, where `send` fits under the scatter
+    limit, leaves home a man, and fits in `gold_spare` (War carries gold = men)."""
     from . import reaction
     n = m.r16(M.SCENARIO_FIEF_COUNT)
     ours = m.r16(m.fief(idx) + M.F_MEN)
+    row = split_for(m, idx)
     out = []
     for t in reaction.enemy_neighbours(m, idx):
-        if m.province_ai_state(t) != 0 or not m.is_capital(t):
+        if m.province_ai_state(t) != 0 or not m.is_capital(t) or routes().get((idx, t), 99) > MAX_STEPS:
             continue
         lord = m.fief_owner(t)
         if not any(b < n and b != t and m.fief_owner(b) == lord and m.province_ai_state(b) != M.EMPTY
                    for b in m.neighbor_rows.get(t, [])):
             continue
-        if routes().get((idx, t), 99) > MAX_STEPS:
-            continue
-        dmen = m.r16(m.fief(t) + M.F_MEN)
-        men = max(2, int(dmen * SEND))
-        cmd = dmen * m.r8(M.PROVINCE_UNIT_TYPE_PCT + t * 5) // 100
-        if men > ours - 1 or men * SPLIT[1] // 100 <= 2 * cmd or men > gold_spare:
-            continue
-        out.append((t, men, cmd, dmen))
-    return sorted(out, key=lambda x: x[3])
-
-
-def _old(m, struck=True):
-    """{fief: the split it had before the scare's Assign}, kept on the game's memory (one game per m):
-    struck=False the Assigns not yet followed by a strike, True those a strike has used (RESTORE's list)."""
-    key = "_scare_old" if struck else "_scare_assigned"
-    if not hasattr(m, key):
-        setattr(m, key, {})
-    return getattr(m, key)
+        most, cmd = limits(m, idx, t)
+        men = send(cmd, min(most, ours - 1, gold_spare), row)
+        if men:
+            out.append((t, men, cmd, m.r16(m.fief(t) + M.F_MEN)))
+    return sorted(out, key=lambda x: x[1])
 
 
 def turn(m, idx, rng):
     """expand_policy's first call under SCARE: True if the scare spent this fief's turn."""
     from . import expand as X, vmprims as P
-    if m.skill < FROM_SKILL or m.province_ai_state(idx) != M.PLAYER_DIRECT:
+    if (m.skill < FROM_SKILL or m.province_ai_state(idx) != M.PLAYER_DIRECT
+            or len(X.owned(m, m.fief_owner(idx))) != 1):
         return False
-    one = len(X.owned(m, m.fief_owner(idx))) == 1
-    if RESTORE and idx in _old(m) and not (one and _due(m, idx)):
-        old = _old(m).pop(idx)
-        if split_ready(m, idx) and P.driver_assign(m, idx, old):
-            LOG.append(("restore", m.r16(M.CURRENT_GAME_YEAR), m.season, idx))
-            return True
-    if not one:
-        return False
-    war = m.season in X.SEASONS
-    if FREE_ASSIGN and not war:
-        return False
-    if war and X._sealed(m, lambda: X.best_attack(m, idx)):
-        return False                        # the preset attacks this turn: let it
+    war, ready = m.season in X.SEASONS, split_ready(m, idx)
+    if ready and not war or war and X._sealed(m, lambda: X.best_attack(m, idx)):
+        return False                        # nothing to do, or the preset attacks this turn: let it
     f = m.fief(idx)
-    gold = m.r16(f + M.F_GOLD)
-    ready = split_ready(m, idx)
-    if FREE_ASSIGN or not ready:
-        if gold < 30 or not P.assign_reachable(m, idx, split_for(m, idx)):
-            return False
-        got = targets(m, idx, gold - 30)
-    else:
-        got = targets(m, idx, gold)
-    if not got:
-        return False
-    t, men = got[0][0], got[0][1]
+    gold, ours = m.r16(f + M.F_GOLD), m.r16(f + M.F_MEN)
     year = m.r16(M.CURRENT_GAME_YEAR)
-    if not FREE_ASSIGN and not ready:       # the Assign is this season's command; the strike comes later
-        men_home = m.r16(f + M.F_MEN)
-        if ASSIGN_PRICE and gold - 30 < men_home:   # War carries gold = men: the fee would cap a full attack
+    if ready:
+        got = targets(m, idx, gold)
+        if not got:
             return False
-        old = [m.r8(M.PROVINCE_UNIT_TYPE_PCT + idx * 5 + i) for i in range(5)]
-        if P.driver_assign(m, idx, split_for(m, idx)):
-            _old(m, False)[idx] = old
-            LOG.append(("assign", year, m.season, idx, t, gold, men_home))
-            return True
+        t, men = got[0][:2]
+        won = strike(m, idx, rng, t, men)
+        LOG.append((year, m.season, idx, t, men, won))
+        return True
+    # the Assign is this season's command; the strike comes later
+    if gold < 30 or ASSIGN_PRICE and gold - 30 < ours:  # War carries gold = men: the fee would cap a full attack
         return False
-    if not war:
+    if not P.assign_reachable(m, idx, split_for(m, idx)):
         return False
-    if idx in _old(m, False):
-        _old(m)[idx] = _old(m, False).pop(idx)
-    won = strike(m, idx, rng, t, men)
-    LOG.append((year, m.season, idx, t, men, won))
+    got = targets(m, idx, gold - 30)
+    if not got or not P.driver_assign(m, idx, split_for(m, idx)):
+        return False
+    LOG.append(("assign", year, m.season, idx, got[0][0], gold, ours))
     return True
-
-
-def _due(m, idx):
-    """A strike is ready to go from idx this turn (split ready, a target, a War season, the preset idle)."""
-    from . import expand as X
-    if m.season not in X.SEASONS or not split_ready(m, idx):
-        return False
-    if X._sealed(m, lambda: X.best_attack(m, idx)):
-        return False
-    return bool(targets(m, idx, m.r16(m.fief(idx) + M.F_GOLD)))
 
 
 def strike(m, idx, rng, t, men):
     """War on t, unled, with `men` and (steps + RICE_DAYS) days of rice, fought with Guard. True if t is ours."""
-    from . import expand as X, vmprims as P
-    f = m.fief(idx)
-    base = M.PROVINCE_UNIT_TYPE_PCT + idx * 5
-    old = [m.r8(base + i) for i in range(5)]
-    if FREE_ASSIGN:                         # the race's model (the 30 gold is debited even when unchanged)
-        if m.r16(f + M.F_GOLD) >= 30 and P.assign_reachable(m, idx, split_for(m, idx)):
-            P.commit_arms_record(m, idx, split_for(m, idx), 0)
-            m.w16(f + M.F_GOLD, m.r16(f + M.F_GOLD) - 30)
+    from . import expand as X
     keep = X.HIDE
     X.HIDE = True
     try:
@@ -174,9 +176,6 @@ def strike(m, idx, rng, t, men):
         won = X.player_war(m, idx, t, men, rice, False, rng=rng, fought=True, doctrine=Guard)
     finally:
         X.HIDE = keep
-        if FREE_ASSIGN:
-            for i in range(5):
-                m.w8(base + i, old[i])
     return bool(won) and m.fief_owner(t) == m.fief_owner(idx)
 
 
@@ -191,8 +190,10 @@ def _free(m, c):
 
 
 def _steps(m, src, blocked):
-    """Steps from src over unblocked cells, `blocked` cells reachable but not passed through."""
-    dist, frontier = {src: 0}, [src]
+    """Steps from src (a cell, or a list of them) over unblocked cells, `blocked` cells reachable but not
+    passed through."""
+    frontier = src if isinstance(src, list) else [src]
+    dist = {c: 0 for c in frontier}
     while frontier:
         nxt = []
         for c in frontier:
@@ -208,11 +209,13 @@ def _steps(m, src, blocked):
 
 class Guard(S.Charge):
     """The speedrunner's doctrine. Deploy: our commander on the strip cell farthest from every enemy unit, the
-    striker (the largest other unit: the 95% cavalry) on the strip cell nearest the enemy lord, the rest beside
-    our commander. Each day: the commander steps to the neighbour that is best by the sorted steps of every
-    enemy to it (counted around our units), whenever strictly better; the striker never attacks, it walks
-    around every unit to a free cell next to the lord and stands there (the flee test); the others never
-    attack either, they stand on a shortest path from the enemy nearest our commander to him."""
+    striker (the largest other unit: the 95% cavalry) on the strip cell with the shortest way round every unit to
+    a free cell next to the enemy lord (he deploys first, so his units are known), the rest beside our commander,
+    none of them on that way. Each day: the commander steps to the neighbour that is best by the sorted steps of every
+    enemy to it (counted around our units), whenever strictly better; the striker walks around every unit to a
+    free cell next to the lord and stands there (the flee test), attacking only when there is no way round or he
+    is too weak to scare (BULLY: break through, or at least leave the enemy fewer of our men); the others never
+    attack, they stand on a shortest path from the enemy nearest our commander to him."""
 
     def __init__(self, **kw):
         super().__init__(**kw)
@@ -233,18 +236,24 @@ class Guard(S.Charge):
         threat = lambda c: min(d.get(c, 99) for d in dfo)
         present = [s for s in range(1, 5) if m.is_unit_present(side, s)]
         self.striker = max(present, key=lambda s: m.r16(m.unit_strength_ptr(side, s)), default=None)
-        plan = {}
-        if m.is_unit_present(side, 0):
-            plan[0] = max(strip, key=lambda c: (threat(c), -dt.get(c, 99), c))
-        left = [c for c in strip if c not in plan.values()]
-        if self.striker is not None and left:
-            plan[self.striker] = min(left, key=lambda c: (dt.get(c, 99), c))
-            left.remove(plan[self.striker])
+        plan, left = {}, list(strip)
+        walls = set(_foes(m, es))
+        goals = [n for n in S.NB[target] if _free(m, n)]
+        way = lambda ours: _steps(m, goals, walls | ours) if goals else {}
+        clear = lambda c: True
+        if self.striker is not None:
+            d = way(set())
+            go = plan[self.striker] = min(left, key=lambda c: (d.get(c, 99), dt.get(c, 99), c))
+            left.remove(go)
+            clear = lambda c: way({c}).get(go, 99) <= d.get(go, 99)    # c does not lengthen the striker's way
+        if m.is_unit_present(side, 0) and left:
+            plan[0] = max(left, key=lambda c: (clear(c), threat(c), -dt.get(c, 99), c))
+            left.remove(plan[0])
         home = plan.get(0)
         for s in present:
             if s == self.striker or not left:
                 continue
-            c = min(left, key=lambda c: (0 if home and c in S.NB[home] else 1, -threat(c), c))
+            c = min(left, key=lambda c: (not clear(c), 0 if home and c in S.NB[home] else 1, -threat(c), c))
             plan[s] = c
             left.remove(c)
         for slot in range(5):
@@ -273,32 +282,29 @@ class Guard(S.Charge):
                 return ("move",) + best[1]
             return ("pass",)
         if slot == self.striker:
-            return self._scare(m, side, es, slot, foes)
+            return self._scare(m, day, side, es, slot, foes)
         if self.striker is None or not m.is_unit_present(side, 0):
             return super().act(m, day, slot)
         home = S._cell(m, side, 0)
         return self._block(m, S._cell(m, side, slot), home, S._distances(m, home), foes)
 
-    def _scare(self, m, side, es, slot, foes):
-        """Beside the lord at full strength when he checks ($A7E5): never attack, route around every unit."""
+    def _scare(self, m, day, side, es, slot, foes):
+        """Beside the lord with over 2 x his men when he checks ($A7E5): route around every unit; else bully."""
         lord = S._cell(m, es, 0)
         here = S._cell(m, side, slot)
-        if here in S.NB[lord]:
-            return ("pass",)
-        ours = {S._cell(m, side, s) for s in range(5) if m.is_unit_present(side, s)} - {here}
-        walls = set(foes) | ours
-        goals = [n for n in S.NB[lord] if _free(m, n)]
-        if not goals:
-            return ("pass",)
-        best = None
-        for g in goals:
-            d = _steps(m, g, walls)
-            for n in S.NB[here]:
-                if _free(m, n) and n in d and (best is None or d[n] < best[0]):
-                    best = (d[n], n)
-        if best is not None and best[0] < 99:
-            return ("move",) + best[1]
-        return ("pass",)
+        scares = m.r16(m.unit_strength_ptr(side, slot)) > 2 * m.r16(m.unit_strength_ptr(es, 0))
+        if scares or not BULLY:
+            if here in S.NB[lord]:
+                return ("pass",)
+            ours = {S._cell(m, side, s) for s in range(5) if m.is_unit_present(side, s)} - {here}
+            goals = [n for n in S.NB[lord] if _free(m, n)]
+            d = _steps(m, goals, set(foes) | ours) if goals else {}
+            best = min(((d.get(n, 99), n) for n in S.NB[here] if _free(m, n)), default=(99, None))
+            if best[0] < (DETOUR if BULLY else 99):
+                return ("move",) + best[1]
+            if not BULLY or day <= BULLY_WAIT:
+                return ("pass",)
+        return super().act(m, day, slot)    # Charge: strike the lord, or what stands on the shortest path to him
 
     def _block(self, m, here, home, dh, foes):
         """The gun unit (Chris: pure interference): stand on a shortest path from the enemy nearest our
