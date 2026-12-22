@@ -42,10 +42,14 @@ ASSIGN_PRICE = 1            # Assign only if the gold left after its 30 still ca
 BULLY = 1                   # no way round to him: attack through what blocks it (0: wait for a way)
 BULLY_WAIT = 0              # days to wait for a way round first
 DETOUR = 4                  # a way round longer than this counts as none
+MAX_FIEFS = 0               # the most fiefs we hold when a scare may fire (0: any number; 1: the first rule)
+WAIT_MANY = 0               # 1: WAIT's rule once we hold two or more
+KEEP_LINE = 0               # 1: with two or more, the striker leaves home its own line (expand.own_need)
+WAIT = 0                    # 1: no strike while an AI still to act this season could take home behind it (`exposed`)
 
 ROUTES_FILE = os.path.join(os.path.dirname(__file__), "scare_routes.json")
 _ROUTES = {}
-LOG = []                    # (year, season, src, tgt, men, rice, won) per strike; ("assign", ...) per Assign
+LOG = []                    # (year, season, src, tgt, men, fiefs held, won) per strike; ("assign", ...) per Assign
 
 
 def routes():
@@ -134,35 +138,59 @@ def targets(m, idx, gold_spare):
     return sorted(out, key=lambda x: x[1])
 
 
+def exposed(m, idx, t, men):
+    """How many AI neighbours still to act this season (m.acted) would aim at home and could commit
+    (ai_vm.ai_war_aim, $949A at its most aggressive) with `men` gone and t won."""
+    from . import ai_vm, forecast, reaction
+    acted, me = getattr(m, "acted", ()), m.fief_owner(idx)
+    f, ft = m.fief(idx), m.fief(t)
+    rice = (routes().get((idx, t), 2) + RICE_DAYS) * -(-men // 30)
+    sel = m.selected
+    with forecast.held(m):
+        for off, v in ((M.F_MEN, men), (M.F_GOLD, men), (M.F_RICE, rice)):
+            m.w16(f + off, max(0, m.r16(f + off) - v))
+        m.w16(ft + M.F_MEN, m.r16(ft + M.F_MEN) + men)          # the garrison stays when its lord flees ($E03C)
+        m.w8(M.FIEF_TO_DAIMYO_MAP + t, me)
+        m.w8(M.PROVINCE_AI_STATE + t, M.PLAYER_DIRECT)
+        n = sum(ai_vm.ai_war_aim(m, e) == (idx, True) for e in reaction.enemy_neighbours(m, idx) if e not in acted)
+    m.selected = sel
+    return n
+
+
 def turn(m, idx, rng):
     """expand_policy's first call under SCARE: True if the scare spent this fief's turn."""
     from . import expand as X, vmprims as P
-    if (m.skill < FROM_SKILL or m.province_ai_state(idx) != M.PLAYER_DIRECT
-            or len(X.owned(m, m.fief_owner(idx))) != 1):
+    if m.skill < FROM_SKILL or m.province_ai_state(idx) != M.PLAYER_DIRECT:
+        return False
+    held = len(X.owned(m, m.fief_owner(idx)))
+    if MAX_FIEFS and held > MAX_FIEFS:
         return False
     war, ready = m.season in X.SEASONS, split_ready(m, idx)
-    if ready and not war or war and X._sealed(m, lambda: X.best_attack(m, idx)):
-        return False                        # nothing to do, or the preset attacks this turn: let it
+    if ready and not war:
+        return False
     f = m.fief(idx)
     gold, ours = m.r16(f + M.F_GOLD), m.r16(f + M.F_MEN)
+    # an Assign is this season's command, the strike comes later. War carries gold = men: the fee would cap a full attack
+    if not ready and (gold < 30 or ASSIGN_PRICE and gold - 30 < ours
+                      or not P.assign_reachable(m, idx, split_for(m, idx))):
+        return False
+    got = targets(m, idx, gold if ready else gold - 30)
+    if got and held > 1 and KEEP_LINE:
+        spare = ours - X.own_need(m, idx)
+        got = [x for x in got if x[1] <= spare]
+    if ready and (WAIT or held > 1 and WAIT_MANY):
+        got = [x for x in got if not exposed(m, idx, x[0], x[1])]
+    if not got or war and X._sealed(m, lambda: X.best_attack(m, idx)):
+        return False                        # no target, or the preset attacks this turn: let it
+    t, men = got[0][:2]
     year = m.r16(M.CURRENT_GAME_YEAR)
     if ready:
-        got = targets(m, idx, gold)
-        if not got:
-            return False
-        t, men = got[0][:2]
         won = strike(m, idx, rng, t, men)
-        LOG.append((year, m.season, idx, t, men, won))
+        LOG.append((year, m.season, idx, t, men, held, won))
         return True
-    # the Assign is this season's command; the strike comes later
-    if gold < 30 or ASSIGN_PRICE and gold - 30 < ours:  # War carries gold = men: the fee would cap a full attack
+    if not P.driver_assign(m, idx, split_for(m, idx)):
         return False
-    if not P.assign_reachable(m, idx, split_for(m, idx)):
-        return False
-    got = targets(m, idx, gold - 30)
-    if not got or not P.driver_assign(m, idx, split_for(m, idx)):
-        return False
-    LOG.append(("assign", year, m.season, idx, got[0][0], gold, ours))
+    LOG.append(("assign", year, m.season, idx, t, gold, ours))
     return True
 
 

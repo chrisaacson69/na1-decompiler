@@ -3985,7 +3985,7 @@ def recover_rung(m, idx):
 # commander, and at the capital his death is the faction (Hojo 3019: 9 men beside a 21-man commander). DEF_ASSIGN:
 # a capital that is not SAFE, its commander row under 10% of the army (an attack's 1/99), Assigns 100/0.
 DEF_ASSIGN = False
-SCARE = False                           # #161: one fief, skill >= 3: scare an AI lord off a 1-step capital (scare.py)
+SCARE = False                           # #161: skill >= 3: scare an AI lord off a 1-step capital (scare.py)
 DEF_LOG = []
 
 
@@ -4805,7 +4805,7 @@ def expand_policy(m, idx, rng):
         GATE_SCOPE, _TAPER_GS = False, False
     if _TO_SAVED or HOLD_ALL_TO or AIM_KEEP_TO or STRIKE_ODDS_TO or FALL_BUDGET_TO:
         _to_switches(len(owned(m, m.fief_owner(idx))))
-    if SCARE:                               # #161: the one-fief scare (scare.py), skill 3 and up
+    if SCARE:                               # #161: the scare (scare.py), skill 3 and up
         from . import scare
         if scare.turn(m, idx, rng):
             return

@@ -91,7 +91,7 @@ Scenario-start values in `17Diamyo.txt`; the strongest assassins by the entry-#1
 
 ## Ledger (newest first)
 
-### #161 — The scare: an AI lord flees a capital from a weaker army on a 1-step route; the exact rule is worth +35 of 960 at skill 3 and +11 of 1,920 at skill 4 (Chris, 2026-12-20/21)
+### #161 — The scare: an AI lord flees a capital from a weaker army on a 1-step route; used at any number of fiefs it is worth +81 of 960 at skill 3 and +38 of 1,920 at skill 4 (Chris, 2026-12-20/21)
 
 **Outcome: `expand.SCARE` (new module `scare.py`), off by default, not in the preset; the Assign is priced (`scare.ASSIGN_PRICE`): only when gold − 30 still covers every man at home.** Chris, watching OriArrow's skill-5 speedrun (YouTube `Zt13roJruC0`, Kitabatake, a 476 stat roll): *the tactical side is where the next big gains are.* The run takes capitals without beating their armies. It Assigns 3/95/2, sends a cavalry force smaller than the garrison with 10 rice, and stands the cavalry beside the castle until the lord flees. The small gun unit never fights: *its job is pure interference to buy time for the leader to run.*
 
@@ -101,7 +101,7 @@ Scenario-start values in `17Diamyo.txt`; the strongest assassins by the entry-#1
 - **Route geometry decides it** (`scare_routes.json`, terrain only: steps from the entry strip to a cell next to the castle). At skill 4, scare success by steps was 81% (1), 58% (2), 21% (3), ~2% (6+). Rice beyond steps + 1 days adds nothing.
 - **The battle is lost only when our commander dies.** `scare.Guard`: the commander deploys farthest from every enemy and steps away each day; the striker never attacks and routes around every unit; the guns stand on the nearest enemy's path (since 2026-12-21 the striker does attack when there is no way round, below). With the striker attacking on its way, 10.7% of 1-step losses reached the lord but had too few men left to scare him. Never attacking cut that to 4.5%.
 
-**The rule.** War season, one fief, the preset has no attack this turn, skill ≥ 3: strike the AI capital that takes the fewest men, among those whose lord can flee, on a route ≤ 1 step. It goes unled (gold to pay for it), with (steps + 3) days of rice. The force is calculated, as follows.
+**The rule.** War season, any number of fiefs (`MAX_FIEFS = 0`; one fief only until 2026-12-21), the preset has no attack this turn, skill ≥ 3: strike the AI capital that takes the fewest men, among those whose lord can flee, on a route ≤ 1 step. It goes unled (gold to pay for it), with (steps + 3) days of rice. The force is calculated, as follows.
 
 **The exact rule** (2026-12-21; Chris: *we should be able to calculate exactly what 40% is, exactly what 2:1 is ... the go/no-go decision is almost deterministic, and the win% is based on the RNG of the map*). The first version (commit `38814ae`) sent a fixed 0.85 × his garrison. `scare.limits` now computes both ends from the ROM's formulas:
 - **Most men that still scatter him:** ours × (1 + 0.4·W_us) ≤ his × (1 + 0.4·W_him), W the shares of the 8 compared stats (`$8E5C`, they sum to 100%). Median 1.35 × his garrison, 1.4 × when he leads every stat.
@@ -112,8 +112,15 @@ Scenario-start values in `17Diamyo.txt`; the strongest assassins by the entry-#1
 - **A bigger leader doesn't pay.** At a fixed 0.85 it starves the cavalry (22%: 46% won, 33%: 2%); at the scatter maximum 15-22% ties 3%.
 - **Heavy enemy splits** (an AI that has reinforced holds 50%+ in his commander, `$960C`) are no longer out by rule: the limits allow up to 66% when he leads every stat and we have the men and gold.
 - **Whole games** (bench, against the priced 0.85 rule): strikes won 94% of 482 against 85% at skill 3, 91% of 832 against 79% at skill 4. Skill 3: **+35 of 960 vs the preset (z +2.97)**, +22 vs the 0.85 rule (z +2.08). Skill 4: +11 of 1,920 (z +1.98), the same 35 wins as the 0.85 rule.
-- **At skill 4 the scare is no longer the limit.** 538 games won their first scare; 25 unified, and in 470 the lord died of old age. What follows the capture is the open question.
-- **Open:** the holdout (8000-8019) at skills 3-4, before the preset. `MARGIN` and the placement were chosen on boards from the same bench seeds.
+- **At skill 4 the one-fief rule only moved the stall.** 538 games won their first scare; 25 unified, and in 470 the lord died of old age.
+
+**After the capture** (2026-12-21; skill-4 boards resumed from a won first scare):
+- **The stall** (`stall.py`, 121 games ended by old age): two fiefs for a median 16 years. In 46% of the two-fief war seasons both fiefs pooled lack the men for the cheapest attack; in 44% the men are there but home would drop under its line. The rule switched itself off at two fiefs, which is where they sat.
+- **Any number of fiefs** (Chris: *the whole point of the exercise in level 5 is to trade fiefs back and forth as a way to gain army cheaper than normal means ... it should be another tool*). `MAX_FIEFS=0`: skill 3 **530 wins against 484 with the one-fief rule (+46, z +3.97) and 449 for the preset**, and the 449 games both rules won unified 2.2 years sooner; skill 4 **62 against 35 (+27, z +3.52) and 24**. Strikes from two or more fiefs won 89% (skill 3) and 91% (skill 4). `WAIT_MANY` (only when no AI still to act can take home) and `KEEP_LINE` (home keeps `own_need`) did no better on resumed boards (3+ fiefs after 12 years: 26% one-fief, 36% any, 35% waiting, 33% line kept).
+- **Home is often lost in the strike's own season, and that is calculable** (`exposed`): AI neighbours that have not acted, aim at home once our men are gone and can commit (`$949A`). 0 of them: home lost 1% of 311; 1: 65%; 2: 82%; 3+: 91%.
+- **But waiting for a safe season is a wash** (`WAIT=1`, exposed boards only, same dice): skill 3 255 wins against 251 of 432 (z +0.34); skill 4 after 8 years less town and output (629 against 725, z −2.26), same survival. The captured fief is usually the better one (median town 372 against 51), so losing home is a swap.
+- **Null or worse after the capture** (360 boards still holding both, 8 years): marching men back evenly, with or without a hire (3+ fiefs 22% against 21%); filling home first (20%); abandoning home (10-14%).
+- **Open:** the holdout (8000-8019) at skills 3-4, before the preset; skill 2 with two or more fiefs. `MARGIN` and the placement were chosen on boards from the same bench seeds.
 
 **Races** (bench seeds 6000-6019, plus 7000-7019 at skill 4; holdout 8000-8019 at skills 3-4; skill 2 bench only; 12 fiefs, 4 dice; each cell is the change in wins vs #160):
 
@@ -123,7 +130,8 @@ Scenario-start values in `17Diamyo.txt`; the strongest assassins by the entry-#1
 | 1-step gate, free Assign | — | **+67 of 1,920 (z +4.04)**, unified −1.29 y | **+22 of 2,880 (z +2.50)** |
 | 1-step, honest Assign, any season | — | +6 of 1,920 (z +0.35), unified −1.13 y (z −5.5) | +12 of 2,880 (z +1.67) |
 | 1-step, honest, priced Assign, 0.85 (`38814ae`) | — | +13 of 960 (z +1.16); bench only | +11 of 1,920 (z +1.81); bench 6000/7000 only, where free Assign was +12 |
-| 1-step, honest, priced, exact force (`SCARE=1`) | — | **+35 of 960 (z +2.97)**; bench only | +11 of 1,920 (z +1.98); bench 6000/7000 only |
+| 1-step, honest, priced, exact force, one fief only (`MAX_FIEFS=1`) | — | **+35 of 960 (z +2.97)**; bench only | +11 of 1,920 (z +1.98); bench 6000/7000 only |
+| the same at any number of fiefs (`SCARE=1`) | — | **+81 of 960 (z +5.24)**; bench only | **+38 of 1,920 (z +4.54)**; bench 6000/7000 only |
 
 - **Why not skill 2.** The strike's first-attempt success is the same at every skill (77% at 2, 78-82% at 4), and a reach measure (the preset's cheapest attack / our men) spreads the two skills alike. What differs is the alternative. At skill 2 the preset's slow build wins 96% of the boards where the strike fires: a success adds nothing (495 vs 501 wins), and a failure leaves ~29 men at home against an 87 line (53 vs 134 wins). At skill 4 the alternative is a stall. Hence `FROM_SKILL = 3`.
 - **Why 1 step.** At skill 4 the whole gain was on 1-step routes (+9 of 227 boards). 2-step first strikes failed one in three.
@@ -133,12 +141,12 @@ Scenario-start values in `17Diamyo.txt`; the strongest assassins by the entry-#1
   - **`ASSIGN_PRICE=1`, the default:** +13 against +5 unpriced at skill 3 (the 8 games between them are z 1.05, noise by themselves). The price is there because the rule is right, not because the race proved it.
   - **Tried and removed: a season rule.** "Never Assign in Fall" was the best of five variants (+19 at skill 3, +12 at skill 4) and was first written up here as "the cost is the season". It isn't separable from the price (6 games at skill 3, z 0.58; 1 at skill 4, z 0.16) or, at skill 3, from no rule at all (14 games, z 1.49). The priced rule makes most of its Assigns in Fall (298 of 395; 475 of 622 at skill 4) and does as well. Summer-only (+12, +5) was removed too.
   - **`RESTORE=1`** (re-Assign home's old split after a strike) changed nothing: 223 restores, +2.
-- **Commands** (from `tools/`; the race files and scratchpad wrappers are in `traces/scare/`):
+- **Commands** (from `tools/`; the labs are in `tools/na1sim/scarelab/`, its README lists them; the race files are in `traces/scare/`, untracked):
 
   ```
   py -3.14 -m na1sim.scare --routes
-  py -3.14 -m na1sim.dicerace ../traces/scare/x4a.jsonl --arm X="--recover 1 @expand.HIRE_EMPTY=1 --skill 4 @expand.SCARE=1" --seeds 6000:20 --dice 4
-  cd ../traces/scare && py -3.14 sites.py sites.pkl && py -3.14 tune.py tune1.json BULLY=0 base   # the battle lab
+  py -3.14 -m na1sim.dicerace ../traces/scare/m4a.jsonl --arm M="--recover 1 @expand.HIRE_EMPTY=1 --skill 4 @expand.SCARE=1" --seeds 6000:20 --dice 4
+  cd ../traces/scare && py -3.14 ../../tools/na1sim/scarelab/tune.py tune1.json BULLY=0 base   # the battle lab
   ```
 
 ### #160 — The engine question, steps 1-2: a shallow on-policy read ranks the one-fief strike like the full game, but the strike is a small lever; the time is the eleven years before it (Chris, 2026-12-16)

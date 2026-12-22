@@ -22,6 +22,7 @@ created: 2026-05-29
 | `data-apply.py` | ✅ | write NEW data labels into mesen-labels.toml, regenerate, and guard the diff. |
 | `native_discover.py` | ✅ | the discover gate for NA1's fixed-bank 6502 (emu-harness PHASES.md section 2). |
 | `labeled_6502.py` | ✅ | the labeled 6502 view of a code bank (behind `mesen-labels.py --asm`). |
+| `rom-diff.py` | ✅ | Rebuilds PRG and CHR from the committed disassembly's byte comments and diffs a candidate `.nes` against them: `py -3.14 tools/rom-diff.py ROM.nes` (0 PRG differences on the USA cartridge). |
 | `rule_probe.py` | ✅ | NA1's rules read from the C, checked against the ROM's own routines over every SRAM dump, with a planted wrong model per rule (`py -3.14 tools/rule_probe.py`). It covers real game states; `na1sim.oracle` covers edge grids and the sim's own code. |
 | `gen-opcode-appendix.py` | ✅ | Generate docs/appendix-vm-opcodes.md — the canonical VM opcode reference. |
 
@@ -110,6 +111,7 @@ The middle column is waiting on a record layer: emu-harness has no `passes/recor
 | `bank-ground-order.py` | ✅ | A bank's full leaves-first verification worklist (`py -3.14 tools/bank-ground-order.py <bank>`); grounding.md's method. |
 | `tier-analysis.py` | ✅ | Fief tier heuristic. |
 | `na1sim/long_game.py` | ✅ | **The whole-game runner** behind the unification counts (#48: 150 of 340; the control of #51/#52: 154): the expand player, every battle fought, out to N years or until he holds every live fief. Its settings (skill 1, the four `policy.OPENING` flags, `Doctrine("control","contact")` defending) are the point; use it, do not rebuild it from `deaths.play`'s defaults (that gave 27 of 340). `py -3.14 -m na1sim.long_game 0,1,...,16 20 70 out.json` from `tools/`. |
+| `na1sim/scare.py`, `na1sim/scarelab/` | ✅ | **The scare (ledger #161)**: take an AI capital by making its lord flee; `@expand.SCARE=1` in any `dicerace`. `scarelab/README.md` lists the labs that built it (battle refights, resumed boards, race readers); they run from `traces/scare/`, where the untracked race files are. |
 
 ## Lua (Mesen 2 runtime)
 | Script | Status | Purpose |
