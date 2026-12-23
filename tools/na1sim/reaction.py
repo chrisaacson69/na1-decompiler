@@ -336,6 +336,25 @@ def summer_aim_keep(m, idx, rice, keep):
     return lo
 
 
+IDLE_HIRE = 0       # #162: percent of its spare gold an empty interior fief hires with on a turn that would end in a refused Train
+IDLE_LOG = []       # (year, season, fief, gold spent)
+
+
+def idle_hire(m, idx):
+    """An interior fief with no men cannot train: the turn is lost, with its gold idle (22% of interior Fall turns at nine
+    fiefs or more). It hires instead, and the depot rule marches the men to the front. -> True if it hired."""
+    from . import memmap as M, policy
+    f = m.fief(idx)
+    if m.r16(f + M.F_MEN) or enemy_neighbours(m, idx):
+        return False
+    gold = policy.spendable(m.r16(f + M.F_GOLD)) * IDLE_HIRE // 100
+    policy.hire_men(m, idx, gold)
+    if not m.r16(f + M.F_MEN):
+        return False
+    IDLE_LOG.append((m.r16(M.CURRENT_GAME_YEAR), m.season, idx, gold))
+    return True
+
+
 def economy(m, idx):
     """reader_policy's step 4, shared with ev.ev_policy: tax to 55 as loyalty bears it; Summer gives
     the rice above what the upkeep keeps (above the men while hunted), Spring gives the gold, else train."""
@@ -406,6 +425,8 @@ def economy(m, idx):
     if (policy.DEPOT_GROW or policy.TRAIN_LEAD or policy.TRAIN_SKIP) and policy.depot_gift(m, idx, enemy_neighbours(m, idx), men):   # a refused Train
         return                                                                          # grows instead
     if policy.MORALE_FILL and policy.morale_fill(m, idx):                               # #150: full, morale under the gate
+        return
+    if IDLE_HIRE and idle_hire(m, idx):
         return
     policy.train(m, idx)
 

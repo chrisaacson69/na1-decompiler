@@ -2660,6 +2660,35 @@ def irr(flow_fn, lo=1e-5, hi=1.0):
     return lo
 
 
+ENDGAME = 50                            # #162 (0: off): from this percent of the board's harvest on, growth is no longer the bar: an attack
+                                        # needs a positive MIRR, not one over the best gift's, and no gold goes out for growth
+ENDGAME_GOLD = 1                        # 1 (with ENDGAME): the gold a Give to the peasants would take hires men instead
+
+
+def endgame(m, owner):
+    """Chris, 2026-12-22 (*stop focusing on growth in the endgame*): a harvest gold costs 2 gold of gifts early, 5-13 past half
+    the board, and 2-4 by conquest at any size (scarelab/gift_survey.py). Read once a season."""
+    if not ENDGAME:
+        return False
+    e = _EMPIRE.setdefault(owner, {"gift": {}})
+    if e.get("endgame", (None,))[0] != _tick(m):
+        live = [i for i in range(m.r16(M.SCENARIO_FIEF_COUNT)) if m.province_ai_state(i) != M.EMPTY]
+        hv = {i: harvest_value(m, i) for i in live}
+        e["endgame"] = (_tick(m), sum(v for i, v in hv.items() if m.fief_owner(i) == owner) * 100 >= ENDGAME * max(1, sum(hv.values())))
+    return e["endgame"][1]
+
+
+def endgame_hire(m, idx, amount):
+    """ENDGAME_GOLD, for policy.give_peasants: -> True if the Give's gold hired men instead (not while the peasants are near
+    the revolt cliff, nor where recruits would dilute a low morale)."""
+    from . import policy
+    f = m.fief(idx)
+    if (not ENDGAME_GOLD or not endgame(m, m.fief_owner(idx)) or min(m.r16(f + M.F_LOYALTY), m.r16(f + M.F_WEALTH)) < policy.CLIFF
+            or m.r16(f + M.F_MEN) and m.r16(f + M.F_MORALE) < MORALE_FLOOR):
+        return False
+    return policy._hire_up_to(m, idx, m.r16(f + M.F_HEADER), amount)
+
+
 def reinvest_rate(m, owner):
     """r: the best IRR of an owned fief's own gift this season (the last one known if none can give)."""
     e = _EMPIRE.setdefault(owner, {"gift": {}})
@@ -3145,7 +3174,7 @@ def attack_line_mirr(m, owner, r):
     for S in owned(m, owner):
         for T in targets(m, S):
             p = attack_mirr(m, owner, S, T, bill0, r)
-            if p and p["mirr"] > r:
+            if p and p["mirr"] > (0 if endgame(m, owner) else r):
                 priced.append((p["mirr"], S, T, p))
     priced.sort(key=lambda x: -x[0])
     if GATE_SCOPE:                              # #131: the line is checked wherever the striker's own gate is open
@@ -3251,8 +3280,11 @@ def _mirr_send(m, idx, e, open_, gold_spare, rice_spare):
         rice = min(max(0, rice_spare), d["rice"]) if RICE_LOGISTICS and d["kind"] == "attack" else 0
         if gold + rice < SEND_MIN:
             continue
+        late = endgame(m, m.fief_owner(idx))
+        if late and d["kind"] != "attack":
+            continue
         v = d["roi"] if d["kind"] == "attack" else transfer_mirr(m, d["fief"], gold, r)
-        if v > r and (best is None or v > best[0]):
+        if v > (0 if late else r) and (best is None or v > best[0]):
             best = (v, d, gold, rice)
     if not best:
         return False
@@ -3486,7 +3518,7 @@ def _mirr_donor(m, idx, e, spare):
         return False
     d = max(lines, key=lambda d: d["roi"])
     own, r = own_irr(m, idx), e.get("r", 0.01)
-    if d["roi"] <= max(own, r):
+    if d["roi"] <= (0 if endgame(m, m.fief_owner(idx)) else max(own, r)):
         return False
     gold = max(0, min(gold_spare, d["gold"]))
     rice = min(rice_sp, d["rice"])
@@ -3622,7 +3654,7 @@ def _hire_for_striker(m, idx, e, men, keep):
         return False
     gold = m.r16(f + M.F_GOLD) - 20
     rate = (m.r16(M.GOLD_MEN_HIRE_RATE) or 50) / 10
-    if gold < rate * MARCH_MIN or d["roi"] <= max(own_irr(m, idx), e.get("r", 0.01)):
+    if gold < rate * MARCH_MIN or d["roi"] <= (0 if endgame(m, m.fief_owner(idx)) else max(own_irr(m, idx), e.get("r", 0.01))):
         return False
     want = min(d["men"], int(gold / rate))
     if policy._hire_up_to(m, idx, men + want, gold):

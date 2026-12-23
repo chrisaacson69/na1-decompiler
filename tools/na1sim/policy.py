@@ -160,6 +160,10 @@ GIFT_GUARD = None                           # #115: expand.gift_reserve, (m, idx
 def give_peasants(m, idx, amount, gold=False):   # rice (or gold) -> loyalty AND wealth
     if gold and GIFT_GUARD is not None:
         amount = GIFT_GUARD(m, idx, amount)
+    if gold and amount >= 1:
+        from . import expand as X
+        if X.ENDGAME_GOLD and X.endgame_hire(m, idx, amount):      # #162
+            return
     m.selected = idx
     if amount >= 1:
         P.driver_give(m, True, gold, amount)

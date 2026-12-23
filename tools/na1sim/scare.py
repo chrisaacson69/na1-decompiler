@@ -257,8 +257,11 @@ def sale(m, idx):
 
 
 def one_step():
-    """Back to the one-step rule: the labs that replay or refight games raced under it call this at import."""
+    """Back to the one-step rule: the labs that replay or refight games raced under it call this at import.
+    The endgame switch (#162) came after them too."""
+    from . import expand as X
     globals().update(ONE_STEP)
+    X.ENDGAME = 0
 
 
 def turn(m, idx, rng):
@@ -326,7 +329,7 @@ def best(m, idx):
 
     def rivals():
         r, bill = X.reinvest_rate(m, me), X.army_bill(m, me)[0]
-        return max([r] + [q["mirr"] for q in (X.attack_mirr(m, me, idx, t, bill, r) for t in X.targets(m, idx)) if q])
+        return max([0 if X.endgame(m, me) else r] + [q["mirr"] for q in (X.attack_mirr(m, me, idx, t, bill, r) for t in X.targets(m, idx)) if q])
     bar = X._sealed(m, rivals)
     for x in sorted(got, key=lambda x: -x["mirr"]):
         if x["mirr"] <= bar:

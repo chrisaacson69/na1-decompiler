@@ -30,6 +30,11 @@ py -3.14 ../../tools/na1sim/scarelab/cmp.py 3 m3.jsonl x3.jsonl
 | `mirr_an` | the MIRR scare race: strikes, survival and version against version (runs: `traces/scare/mirr_*.sh`) | `scdiag` races |
 | `evdata`, `evfit` | training games, and the fit of a position's worth for `scare_ev` | plays -> `.pkl` -> `scare_worth.json` |
 | `ev_an`, `ev_trade` | the EV player against passing on shared boards; how often it sends the whole army | `option` runs; `option save` |
+| `waste`, `waste_an` | the turns that do nothing, by fiefs held and steps from the front (#162) | `hr3`/`hr4.jsonl` -> `waste.pkl` |
+| `idle_conf` | `reaction.IDLE_HIRE` on fresh seeds, the changed games only (#162) | -> `ic3`/`ic4.jsonl` |
+| `late_block`, `late_block_an` | why an empire of nine fiefs or more does not attack (#162) | `ic3`/`ic4.jsonl` -> `block9.pkl` |
+| `gift_survey` | what a gift, the best gift and a conquest return, by our share of the board (#162) | plays -> `.pkl` |
+| `late_race` | races a rule that acts only from a share of the board on, replaying only the games it can change (#162) | plays -> race `.jsonl` |
 | `odds_an` | wins of any arm against a base on shared boards | races |
 
 - **Replays pin `scare.MAX_FIEFS = 1`**, the rule the replayed games were raced under. A strike entry in `sc_log` is
@@ -39,6 +44,8 @@ py -3.14 ../../tools/na1sim/scarelab/cmp.py 3 m3.jsonl x3.jsonl
 - **The preset's scare changed on 2026-12-22** from the one-step rule to the MIRR rule. Labs written for the one-step rule call
   `scare.one_step()` at import. To race or replay that rule in `scdiag`/`dicerace`, pass `@scare.MIRR=0 @scare.LONE=0 @scare.ODDS=0
   @scare.BLIND=0 @scare.SELL=0 @scare.FROM_SKILL=3`; an arm with fewer of them mixes the two rules.
+- `expand.ENDGAME` (#162) is on by default since 2026-12-22, after every race file here but `eg`, `eh` and `el`: replaying older rows
+  needs `@expand.ENDGAME=0`.
 - `expand.SCARE` is on by default since 2026-12-21. To replay an older arm that raced without it (`AG`, `FS`), pass
   `@expand.SCARE=0`; `early/` was written while it was off.
 - `early/` is the first day's work, before the rule was a module: the flee and route labs, `fleefork` and `fsrace` (the ledger's

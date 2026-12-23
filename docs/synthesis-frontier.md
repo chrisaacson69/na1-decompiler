@@ -91,6 +91,75 @@ Scenario-start values in `17Diamyo.txt`; the strongest assassins by the entry-#1
 
 ## Ledger (newest first)
 
+### #162 — The late stall: past half the board growth no longer pays, and dropping it wins 0.4-1.7 years sooner; hiring on the interior's wasted turns does not (Chris, 2026-12-22)
+
+**Outcome: `expand.ENDGAME=50 ENDGAME_GOLD=1`, in the preset** (Chris: *we can swap it in for now, but i will have to think about the theory*): from half of the board's harvest on, an attack needs a positive MIRR instead of one over the best gift's, and the peasants' gold hires men. Sooner at every skill, wins level or up. `reaction.IDLE_HIRE` (off) did not survive its confirmation.
+
+Chris, stepping through Iseshima 9302 at skill 3: *it won eventually, but it looks like it could have improved.* Under #161's preset the old-age losses are now mostly late: 40 of 64 at skill 3 and 53 of 188 at skill 4 had held nine fiefs or more (`hr3`/`hr4.jsonl`, 480 games each).
+
+**The wasted turns** (`waste.py`, 32 games that reached five fiefs): at nine fiefs or more 22% of interior turns in Fall and 21% in Winter end in a refused Train and nothing else. The interior Sends to one front fief until its treasury is full, the next Sends are refused, and a fief with no men cannot train. 92-96% of them held 300+ gold, about 900-1,100 gold a season in all, against 13,400 in the empire's treasuries (63-66% full).
+
+**`IDLE_HIRE`**, percent of the spare gold: on such a turn the empty interior fief hires instead, and the depot rule marches the men (#133's `DEPOT_GROW` gave the same turns to the peasants: null).
+
+| wins | games | preset | half the gold | all of it |
+|---|---|---|---|---|
+| skill 3, seeds 10100-10109 | 240 | 146 | 154 (z +1.7) | 153 (z +1.5) |
+| skill 4, seeds 10100-10109 | 240 | 26 | 32 (z +1.4) | 23 (z -0.7) |
+| skill 3, seeds 10200-10219 | 480 | 287 | 282 (z -0.9) | |
+| skill 4, seeds 10200-10219 | 480 | 57 | 48 (z -1.6) | |
+
+Over both: +0 of 1,440. More men in the interior were not what was missing.
+
+**What stops the attack** (`late_block.py`: 17 old-age losses a skill with five years or more at nine fiefs, 8 wins a skill; the seasons of war with no attack, by the best target). In the losses we attack in 26% (skill 3) and 16% (skill 4) of war seasons at 9+ fiefs, while holding 3,300 / 4,000 men against 2,300 / 2,200 in all the enemy's fiefs together, and 14,000-15,000 gold (medians):
+
+| no attack because | skill 3 | skill 4 |
+|---|---|---|
+| the striker is short, and spare men elsewhere would cover it | 33% | 20% |
+| MIRR: growth at home pays more (r 0.07 / 0.04) | 28% | 26% |
+| the header: no fief of ours may hold the men | 13% | 42% |
+| short, and our gold would hire the rest | 13% | 6% |
+| at the line, but a fief is not SAFE | 9% | 5% |
+
+- **The header** sits in a few games (skill 4: 60 of 71 war seasons in one, 35 of 55 and 33 of 94 in two more). In 30 of 39 such seasons at skill 3 and 103 of 215 at skill 4 the *win* fits under the header and only the keep left at home does not: `expand.REFILL` (#131, off) prices that case; it was null at skill 2, where the wall rarely bound. In 105 at skill 4 the win itself does not fit (median 1,790 men against a cap of 1,720).
+- **Growth against attack.** r compares an attack with a peasant gift although the treasuries are two thirds full and the lord is running out of years. #158 found a conquest dear on the clock's front; past nine fiefs with more men than everyone left, growth has little left to buy.
+
+**Does growth still pay past half the board?** (Chris: *maybe a survey to see if gifts are the high mirr once we are past 50% of total*.) `gift_survey.py`, 17 games a skill that reached five fiefs; medians a season. Gold per gold of yearly harvest: a gift's by all our fiefs' own gifts; a conquest's as every man sent at the hire rate over the prize's harvest, lost attacks not counted. Gift rate: the gifts' IRR weighted by their gold.
+
+| our share of the board's harvest | gift / conquest, skill 3 | gift / conquest, skill 4 | best gift (r), gift rate, best attack: skill 3 | skill 4 |
+|---|---|---|---|---|
+| under 15% | 1.8 / 2.0 | 2.4 / 2.9 | .130, .126, -.060 | .108, .093, -.159 |
+| 30-40% | 3.6 / 2.0 | 5.1 / 2.7 | .094, .062, .141 | .057, .045, .028 |
+| 50-60% | 5.5 / 2.7 | 7.7 / 3.3 | .082, .043, .139 | .052, .031, .064 |
+| 70-85% | 5.3 / 2.3 | 13.4 / 3.2 | .094, .045, .181 | .046, .018, .105 |
+| over 85% | 5.8 / 3.3 | 41.4 / 2.4 | .078, .040, .160 | .022, .006, .159 |
+
+The fief taken brings its economy (Chris), so a conquest costs the same at any size while a gift's price climbs with the fief it goes to. r, the bar, is the best gift of any one fief, about twice what the gold given returns.
+
+**The switch, raced** (`late_race.py`: the arm is played only where the preset's game reaches the share, the rest being the same game: 26 of 26 replayed the same). `ENDGAME=50` alone lowers the bar and stops Sends for growth; `ENDGAME_GOLD=1` also turns a Give of gold to the peasants into a hire.
+
+| wins (years sooner, games both won) | games | preset | bar only | **bar and men, 50%** | bar and men, 35% |
+|---|---|---|---|---|---|
+| skill 3, seeds 10310-10319 | 240 | 135 | 136 (0.3, z 0.9) | 137 (1.7, z 6.8) | |
+| skill 4, seeds 10310-10319 | 240 | 33 | 34 (1.0, z 0.9) | 35 (1.7, z 1.5) | |
+| skill 3, seeds 10320-10339 | 480 | 301 | | **309 (1.3, z 5.5)** | 314 (1.5, z 5.2) |
+| skill 4, seeds 10320-10339 | 480 | 68 | | **74 (1.5, z 1.8)** | 66 (1.4, z 1.5) |
+| skill 1, seeds 10340-10349 | 240 | 230 | | 230 (0.4, z 4.1) | |
+| skill 2, seeds 10340-10349 | 240 | 222 | | 222 (0.7, z 5.2) | |
+
+- Wins at skills 3-4: +18 of 1,440 (z about 2). Later invasions do not move; one revolt more in 960 games. Nine fiefs to the win at skill 3: 6.7 years to 5.7.
+- It cannot reach the games stalled at 4-5 fiefs (Chris): about half the games at skills 3-4 never hold half the harvest. At 35% it reaches a few more and gains nothing clear.
+- Against `IDLE_HIRE`: men hired where the peasants' gold went, at every fief, help; men hired only in the empty interior do not.
+
+**Promoted, 2026-12-22, for now.** The bare preset reproduces the 50% arm 36 of 36 (9 a skill, games that reached the share), `@expand.ENDGAME=0` the preset before it 16 of 16. Rows raced before it need that flag; `scare.one_step()` sets it.
+
+**The theory** (Chris: *growth is growth, but maybe with a time limit this breaks down? with infinite time, maybe mirr eventually wins as the last holdouts are the only source of growth? ... it makes me question our measure for mirr as it should be measured in relation to winning*). What the code does today, and where the switch papers over it:
+- **MIRR has no clock.** Its horizon is 8 seasons (`MIRR_H`) whatever the lord's age, and a gold of harvest counts the same at 30 and at 60.
+- **It has no goal.** It ranks gold. #156's table does rank winning: P(win) by the lord's age and our share of the harvest, at skill 3. At age 50, 30-40% wins .47 and 40-50% wins .74; the same 30-40% five years later wins .24.
+- **r assumes room.** Every inflow is reinvested at the best gift's rate, but that gift is one small one and the peasants fill up at the header. With no clock, gifts run out and conquest is the only growth left, as Chris says; the switch is that end state set by hand at 50%.
+- The candidate: price each option by the P(win) it adds, share gained against years spent, as #158 priced a wasted attack. The table would need skills 1, 2 and 4, and the present preset's games.
+
+**Open:** that value measure; `REFILL` at skills 3-4; one striker drawing the spare men of all; the stall at 4-5 fiefs.
+
 ### #161 — The scare: an AI lord flees a capital from a weaker army on a 1-step route; used at any number of fiefs it is worth +81 of 960 at skill 3 and +38 of 1,920 at skill 4 (Chris, 2026-12-20/21)
 
 **Outcome (2026-12-22): the scare is an attack priced by MIRR, the preset at every skill** (see *The scare as a MIRR attack, raced* and *Promoted* below): 311 of 480 at skill 3 against 255 without it, 53 against 5 at skill 4, level at skills 1-2 but sooner.
@@ -240,7 +309,7 @@ Alive after 20 years, pass -> EV: skill 3 from one fief 96 -> 90%, skill 4 87 ->
 
 **Promoted first, 2026-12-21:** `SCARE = True` (module default), one-step rule. Checked on seeds 8000-8001, 2 dice, 48 games a skill: skills 1 and 2 are the same games with it on or off (`FROM_SKILL = 3`); at 3 and 4 the default reproduces the holdout's scare rows and `SCARE=0` the old preset's, 48 of 48 each. **The one-step rule at skills 3 and up: skill 3, 530 of 960 (55.2%), holdout 558 of 960 (58.1%); skill 4, 62 of 1,920 (3.2%), holdout 31 of 960 (3.2%).** Skills 1-2 are unchanged. Skill 5 is not measured beyond Kitabata's 80 games (0 wins with or without). Replays of older rows at skill 3 and up need `@expand.SCARE=0`.
 
-**Open:** the stall the scare cannot touch: idle gold on ten fiefs that no one striker can use (Iseshima 9302, 1580-86). Skill 5, still without a win. Routes of 4 steps and more.
+**Open:** the stall the scare cannot touch (#162). Skill 5, still without a win. Routes of 4 steps and more.
 
 **Races** (bench seeds 6000-6019, plus 7000-7019 at skill 4; holdout 8000-8019 at skills 3-4; skill 2 bench only; 12 fiefs, 4 dice; each cell is the change in wins vs #160):
 
