@@ -59,7 +59,42 @@ SPLIT_MODE = None                       # "solo": 100/0/0/0/0, the commander lea
                                         # (#62: a loss should donate no men)
 
 
+# MIX_GAP (#168, Chris: *the default 3/95/2 probably is just fine ... there is something to be gained by not switching as
+# often*): the split wanted is the one with the best measured odds on the target, and an army whose own split is within
+# MIX_GAP points of it attacks as it stands instead of spending the season on an Assign. MIX_WIN: percent won by
+# 3/95/2/0/0, 1/99/0/0/0 and the even split, each target's real attacks of 96 + 96 preset games at skills 3-4 fought
+# with all three (scarelab/mix_lab.py; 1,331 attacks, 10 dice). On since 2026-12-23: 1.5-2.6 years sooner at skills 2-3.
+# -1: off (SPLIT_FOR, the exact split).
+MIX_GAP = 5
+MIX_WIN = {0: (0.96, 0.08, 0.58), 1: (0.94, 0.96, 0.71), 2: (0.96, 0.97, 0.73), 3: (0.96, 0.72, 0.92), 4: (0.98, 0.98, 0.87),
+           5: (0.85, 0.27, 0.99), 6: (0.99, 1.0, 0.86), 7: (0.99, 1.0, 0.78), 8: (1.0, 1.0, 1.0), 9: (1.0, 1.0, 1.0),
+           10: (0.98, 0.98, 0.94), 11: (0.67, 0.78, 0.87), 12: (0.87, 0.7, 0.96), 13: (1.0, 1.0, 0.98), 14: (0.62, 0.51, 0.85),
+           15: (0.99, 0.99, 1.0), 16: (0.96, 0.97, 0.9)}
+MIX_NEAR = 10                           # points of 100 from one of the three splits at which an army counts as it
+
+
+def even_split(m, src):
+    cur = [m.r8(M.PROVINCE_UNIT_TYPE_PCT + src * 5 + i) for i in range(5)]
+    total = sum(cur)
+    r2 = min(max(cur[2], m.r16(m.fief(src) + M.F_ARMS) // 50 + 20), (total - 4) // 4)
+    rest = total - 4 - r2
+    return [4, rest - 2 * (rest // 3), r2, rest // 3, rest // 3]
+
+
+def mix_odds(m, src, tgt):
+    """-> (the odds of src's army on tgt as it is split now, or 0 for a split never measured; the best split's odds; that split)."""
+    cur = [m.r8(M.PROVINCE_UNIT_TYPE_PCT + src * 5 + i) for i in range(5)]
+    kinds = ([3, 95, 2, 0, 0], [1, 99, 0, 0, 0], even_split(m, src))
+    win = MIX_WIN.get(tgt, (1, 0, 0))
+    off = [sum(abs(a - b) for a, b in zip(cur, k)) // 2 for k in kinds]
+    i = min(range(3), key=lambda j: off[j])
+    best = 2 if win[2] > win[0] + .05 else 0            # 1/99 is never the one to change to: it gains 0.02 at most
+    return (win[i] if off[i] <= MIX_NEAR else 0.0), win[best], kinds[best]
+
+
 def desired_split(m, src, tgt):
+    if MIX_GAP >= 0 and SPLIT_MODE != "solo":
+        return mix_odds(m, src, tgt)[2]
     base = M.PROVINCE_UNIT_TYPE_PCT + src * 5
     cur = [m.r8(base + i) for i in range(5)]
     total = sum(cur)
@@ -74,6 +109,9 @@ def desired_split(m, src, tgt):
 
 
 def split_ready(m, src, tgt):
+    if MIX_GAP >= 0 and SPLIT_MODE != "solo":
+        now, best, _ = mix_odds(m, src, tgt)
+        return now > 0 and best - now <= MIX_GAP / 100 + 1e-9
     base = M.PROVINCE_UNIT_TYPE_PCT + src * 5
     return [m.r8(base + i) for i in range(5)] == desired_split(m, src, tgt)
 
@@ -2583,6 +2621,11 @@ def _rice_price(m):
     return (m.r16(M.GOLD_RICE_EXCHANGE) or 10) / 10
 
 
+_PRICING = []                           # a gift being priced, not given
+PRICE_GIFTS = 0                         # 1: a priced gift stays a gift past ENDGAME's share too (#162 was raced with it turned into the
+                                        # hire: gifts priced at nothing there, r frozen at its last value); always so under REAL
+
+
 def harvest_value(m, idx, gifts=()):
     """The next harvest's gold plus rice (at the exchange rate) after the gifts, given one by one to the
     peasants; marks reset (the next harvest follows a Summer), no men, empty stores (nothing clipped)."""
@@ -2592,7 +2635,11 @@ def harvest_value(m, idx, gifts=()):
         for g in gifts:
             if g >= 1:
                 m.w16(f + M.F_GOLD, max(m.r16(f + M.F_GOLD), g + 1))
-                policy.give_peasants(m, idx, g, gold=True)
+                _PRICING.append(idx)
+                try:
+                    policy.give_peasants(m, idx, g, gold=True)
+                finally:
+                    _PRICING.pop()
         game.reset_marks(m)
         for off in (M.F_MEN, M.F_GOLD, M.F_RICE):
             m.w16(f + off, 0)
@@ -2623,7 +2670,7 @@ def mirr(cf, tv, r, out=None):
     return (fv / pv) ** (1 / H) - 1
 
 
-def _gift_flows(m, s0, kg, g, delta, r):
+def _gift_flows(m, s0, kg, g, delta, r, owner=None):
     """A gift of g at season offset kg that lifts each harvest by delta: (cf, tv)."""
     cf = [0.0] * (MIRR_H + 1)
     if kg > MIRR_H:
@@ -2635,8 +2682,9 @@ def _gift_flows(m, s0, kg, g, delta, r):
             if skip:
                 skip = False
                 continue
-            cf[k] += delta
-    return cf, delta * _annuity(r)
+            if not REAL & 2 or k <= end_season(m, m.fief_owner(m.selected) if owner is None else owner):
+                cf[k] += delta * men_price(m, k)
+    return cf, delta * _tail(m, r, owner)
 
 
 def own_gift(m, idx):
@@ -2665,10 +2713,56 @@ ENDGAME = 50                            # #162 (0: off): from this percent of th
 ENDGAME_GOLD = 1                        # 1 (with ENDGAME): the gold a Give to the peasants would take hires men instead
 
 
+# The tightened MIRR (Chris, 2026-12-22: *fiefs win games ... men are a proxy to get those fiefs ... harvest is the proxy for
+# men*; *we might be able to tighten up our mirr calculations and these rules fall out of it instead of being hard coded*).
+# Every flow is in men, at today's price of a man. Off: as before. With it on, ENDGAME's rules are not used.
+REAL = 0            # bits. 1: gold and harvests to come buy men at the price of their own year (the ROM's yearly roll, $924A)
+                    # 2: a harvest after the end is worth nothing (END); 4: a fief taken now saves the men it would cost at the end
+                    # 8: r is what the season's gifts return together, by their gold, not the best one
+                    # 16: a Give of gold hires instead when the season's attack line pays more than it (else only when the Give
+                    # never pays back before the end)
+END = 2             # the end. 1: the lord's 70th year (he dies soon after, $9154); 2: sooner, the day our share of the harvest
+                    # reaches the whole board at this game's own pace of the last END_YEARS
+END_YEARS = 5
+
+
+def men_price(m, k):
+    """What a gold of season offset k is worth today, in men: this year's price over that year's mean roll."""
+    y = m.r16(M.CURRENT_GAME_YEAR)
+    y2 = y + (m.season + k) // 4
+    if not REAL & 1 or y2 == y:
+        return 1.0
+    return (m.r16(M.GOLD_MEN_HIRE_RATE) or 50) / (.7 * (((y2 - 1560) // 2 + 2) * 10 + 25))
+
+
+def end_season(m, owner):
+    """The seasons left (END), read once a season."""
+    e, t = _EMPIRE.setdefault(owner, {"gift": {}}), _tick(m)
+    if e.get("end", (None,))[0] != t:
+        left = max(1, (70 - m.r8(m.daimyo(owner) + M.D_AGE)) * 4 - m.season)
+        if END == 2:
+            hv = {i: harvest_value(m, i) for i in range(m.r16(M.SCENARIO_FIEF_COUNT)) if m.province_ai_state(i) != M.EMPTY}
+            h = e.setdefault("shares", {})
+            h[t] = s = sum(v for i, v in hv.items() if m.fief_owner(i) == owner) / max(1, sum(hv.values()))
+            old = min((u for u in h if t - 4 * END_YEARS <= u < t), default=None)
+            if old is not None and t - old >= 4 and s > h[old]:
+                left = min(left, max(1, int((1 - s) * (t - old) / (s - h[old])) + 1))
+        e["end"] = (t, left)
+    return e["end"][1]
+
+
+def _tail(m, r, owner=None):
+    """Value at the horizon of an income paid every Fall from then on (_annuity), or up to the end (REAL)."""
+    if not REAL & 3:
+        return _annuity(r)
+    end = end_season(m, m.fief_owner(m.selected) if owner is None else owner) if REAL & 2 else 400
+    return sum(men_price(m, k) / (1 + r) ** (k - MIRR_H) for k in range(MIRR_H + 1, end + 1) if (m.season + k) % 4 == 2)
+
+
 def endgame(m, owner):
     """Chris, 2026-12-22 (*stop focusing on growth in the endgame*): a harvest gold costs 2 gold of gifts early, 5-13 past half
     the board, and 2-4 by conquest at any size (scarelab/gift_survey.py). Read once a season."""
-    if not ENDGAME:
+    if not ENDGAME or REAL:
         return False
     e = _EMPIRE.setdefault(owner, {"gift": {}})
     if e.get("endgame", (None,))[0] != _tick(m):
@@ -2682,17 +2776,34 @@ def endgame_hire(m, idx, amount):
     """ENDGAME_GOLD, for policy.give_peasants: -> True if the Give's gold hired men instead (not while the peasants are near
     the revolt cliff, nor where recruits would dilute a low morale)."""
     from . import policy
+    if _PRICING and (REAL or PRICE_GIFTS):
+        return False
     f = m.fief(idx)
-    if (not ENDGAME_GOLD or not endgame(m, m.fief_owner(idx)) or min(m.r16(f + M.F_LOYALTY), m.r16(f + M.F_WEALTH)) < policy.CLIFF
+    if REAL:                                # the Give never pays its gold back in men before the end: the same rule, calculated
+        bar = NO_IRR
+        if REAL & 16:
+            bar = max([bar] + [d["roi"] for d in _empire(m, m.fief_owner(idx))["lines"] if d.get("kind") == "attack"])
+        late = m.r16(f + M.F_OUTPUT) > 0 and _gift_irr(m, idx, amount) <= bar
+    else:
+        late = endgame(m, m.fief_owner(idx))
+    if (not ENDGAME_GOLD or not late or min(m.r16(f + M.F_LOYALTY), m.r16(f + M.F_WEALTH)) < policy.CLIFF
             or m.r16(f + M.F_MEN) and m.r16(f + M.F_MORALE) < MORALE_FLOOR):
         return False
     return policy._hire_up_to(m, idx, m.r16(f + M.F_HEADER), amount)
 
 
+NO_IRR = 1.1e-5                         # irr's floor: the gift does not pay back
+
+
+def _gift_irr(m, idx, g):
+    d = harvest_value(m, idx, [g]) - harvest_value(m, idx)
+    return 0.0 if d <= 0 else irr(lambda r: _gift_flows(m, m.season, 0, g, d, r, m.fief_owner(idx)))
+
+
 def reinvest_rate(m, owner):
     """r: the best IRR of an owned fief's own gift this season (the last one known if none can give)."""
     e = _EMPIRE.setdefault(owner, {"gift": {}})
-    best = None
+    best, tot = None, [0.0, 0.0]
     for i in owned(m, owner):
         g = own_gift(m, i)
         if g < SEND_MIN or capped(m, i) or m.r16(m.fief(i) + M.F_OUTPUT) <= 0:
@@ -2702,10 +2813,14 @@ def reinvest_rate(m, owner):
             continue
         if MIRR_RISK:                           # #118: r is a risky fief's gift too
             h = hazard(m, i)
-            x = irr(lambda r: _survive(_gift_flows(m, m.season, 0, g, d, r), h))
+            x = irr(lambda r: _survive(_gift_flows(m, m.season, 0, g, d, r, owner), h))
         else:
-            x = irr(lambda r: _gift_flows(m, m.season, 0, g, d, r))
+            x = irr(lambda r: _gift_flows(m, m.season, 0, g, d, r, owner))
         best = x if best is None else max(best, x)
+        tot[0] += g * x
+        tot[1] += g
+    if best is not None and REAL & 8:
+        best = tot[0] / tot[1]
     if best is not None:
         e["r"] = best
     return e.get("r", 0.01)
@@ -2722,7 +2837,7 @@ def transfer_mirr(m, R, g, r):
         delta, kg = harvest_value(m, R, [own + g]) - base, 0
     if delta <= 0:
         return -1.0
-    cf, tv = _gift_flows(m, m.season, kg, g, delta, r)
+    cf, tv = _gift_flows(m, m.season, kg, g, delta, r, m.fief_owner(R))
     return mirr(cf, tv, r)
 
 
@@ -2906,6 +3021,9 @@ def _strike_honest(m, S, line, men, first, donor, rate, hdr):
     return None
 
 
+_KEEP_AT = keep_at                      # scare_map swaps keep_at while it prices a scare
+
+
 def attack_mirr(m, owner, S, T, bill0, r):
     """-> dict(send, line, short, mirr) for S taking T at its first war season, funded now; or None."""
     fs, ft = m.fief(S), m.fief(T)
@@ -2978,15 +3096,23 @@ def attack_mirr(m, owner, S, T, bill0, r):
     # men are capital: the investment is every man sent at the hire rate (a hire only turns gold into
     # men at that rate; the men already held are not free), and the survivors come back at the horizon
     cout[0] += send * rate + gate_cost
-    cin[ka] += m.r16(ft + M.F_GOLD) + m.r16(ft + M.F_RICE) * p
+    cin[ka] += (m.r16(ft + M.F_GOLD) + m.r16(ft + M.F_RICE) * p) * men_price(m, ka)
+    end = end_season(m, owner) if REAL & 2 else 10 ** 6
     (cin if freed > 0 else cout)[ka] += abs(freed) * rate
     for k in range(1, MIRR_H + 1):
         if (s0 + k) % 4 == 2:
             dm = short if k <= ka else short - lost
-            (cout if dm > 0 else cin)[k] += abs(dm) / 2 * (1 + p)   # upkeep: men/2 gold and men/2 rice
-            if k > ka:
-                cin[k] += inc_t
-    tv = inc_t * _annuity(r) + kept * rate
+            (cout if dm > 0 else cin)[k] += abs(dm) / 2 * (1 + p) * men_price(m, k)   # upkeep: men/2 gold and men/2 rice
+            if ka < k <= end:
+                cin[k] += inc_t * men_price(m, k)
+    tv = inc_t * _tail(m, r, owner) + kept * rate
+    if REAL & 4:
+        # every fief left must fall before the end: taken now, it saves the men it would cost then, its garrison grown to its
+        # header at most (an ordinary attack's losses, also when a scare prices itself through here)
+        endk = end_season(m, owner)
+        then = max(proj, min(m.r16(ft + M.F_HEADER), proj + growth(m, T) * max(0, endk - ka)))
+        need = fought_need(m, T, S) * then / max(1, m.r16(ft + M.F_MEN))
+        tv += need * (1 - max(.05, _KEEP_AT(m, T, need / max(1, then)))) * rate / (1 + r) ** max(0, endk - MIRR_H)
     if EMPIRE_HUB and hub > 0:
         cin[ka] += hub * rate * HUB_W / 100
     if RISK:
@@ -2996,15 +3122,15 @@ def attack_mirr(m, owner, S, T, bill0, r):
         lcin = list(cin)
         for k in range(ka + 1, MIRR_H + 1):
             if (s0 + k) % 4 == 2:
-                lcin[k] = max(0.0, lcin[k] - inc_t)
+                lcin[k] = max(0.0, lcin[k] - inc_t * men_price(m, k))
         # battle lost: every man sent, and the source lost RISK_SRC of the time (its harvest and men)
         bin_, bout = [0.0] * (MIRR_H + 1), [0.0] * (MIRR_H + 1)
         bout[0] += send * rate
         for k in range(1, MIRR_H + 1):
             if (s0 + k) % 4 == 2:
                 dm = short if k <= ka else short - send
-                (bout if dm > 0 else bin_)[k] += abs(dm) / 2 * (1 + p)
-        src_val = harvest_value(m, S) * _annuity(r) + max(0, m.r16(fs + M.F_MEN) - send) * rate
+                (bout if dm > 0 else bin_)[k] += abs(dm) / 2 * (1 + p) * men_price(m, k)
+        src_val = harvest_value(m, S) * _tail(m, r, owner) + max(0, m.r16(fs + M.F_MEN) - send) * rate
         cin = [pw * (ph * a + (1 - ph) * b) + (1 - pw) * c for a, b, c in zip(cin, lcin, bin_)]
         cout = [pw * a + (1 - pw) * c for a, c in zip(cout, bout)]
         if RISK_HOLE:                           # #134: the source lost after a win too, by the prize's state and size
@@ -3116,7 +3242,7 @@ def wave_plan(m, idx, r):
                 if (m.season + k) % 4 == 2:
                     cin[k] += p * inc_t
                     cout[k] += p * kept / 2 * (1 + pr)          # the prize's garrison eats
-            tv = p * (inc_t * _annuity(r) + kept * rate)
+            tv = p * (inc_t * _tail(m, r, owner) + kept * rate)
             x = mirr(cin, tv, r, cout)
             if x > r and (best is None or x > best[5]):
                 best = (T, B, s1, s2, p, x)
@@ -3311,8 +3437,8 @@ def own_irr(m, idx):
         return 0.0
     if MIRR_RISK:
         h = hazard(m, idx)
-        return irr(lambda r: _survive(_gift_flows(m, m.season, 0, g, d, r), h))
-    return irr(lambda r: _gift_flows(m, m.season, 0, g, d, r))
+        return irr(lambda r: _survive(_gift_flows(m, m.season, 0, g, d, r, m.fief_owner(idx)), h))
+    return irr(lambda r: _gift_flows(m, m.season, 0, g, d, r, m.fief_owner(idx)))
 
 
 # Risk in MIRR (Chris, 2026-11-23, #118: "MIRR is supposed to pick the turn command with the speediest return;
@@ -3454,9 +3580,9 @@ def stake(m, idx, r):
     if ends:
         board = [i for i in range(m.r16(M.SCENARIO_FIEF_COUNT)) if m.province_ai_state(i) != M.EMPTY]
         inc = GAME_P * sum(harvest_value(m, i) for i in board)
-        return inc, inc * _annuity(r)
+        return inc, inc * _tail(m, r, owner)
     inc = harvest_value(m, idx)
-    return inc, inc * _annuity(r) + _stores(m, idx)
+    return inc, inc * _tail(m, r, owner) + _stores(m, idx)
 
 
 def risk_hire(m, idx):
@@ -3932,6 +4058,97 @@ def clamp_spend(m, idx):
             policy.give_men(m, idx, give)
             CLAMP_LOG.append((yr, idx, "morale-rice", give))
             return True
+    return False
+
+
+# Logistics (#167, Chris: *I don't want to give up summer rice ... there are still 3 turns out of the year; a frontline
+# fief buying men every turn while the other fiefs send gold ... fiefs only 1 spot behind might be able to buy men
+# themselves as they can send men the next turn: buy + move = send + buy*). The gold the next harvest will push over the
+# header (purse + forecast harvest - upkeep - header) is lost if kept, so Fall, Winter and Spring spend it and Summer
+# keeps the rice (clamp_spend): the front and the fief one step back hire, farther back Sends to the front fief that can
+# use the most of it. LOGI 1: on turns no other rule wants; 2: also before empire_move in Spring, the last chance;
+# 3: before empire_move in all three seasons. 0: off.
+# LOGI_FOCUS: one front fief buys (the best attack line's striker, else the front fief fewest men from a win) with the
+# fiefs beside it, and every other fief, front ones too, Sends to it while it has room; 0: each front fief hires at home.
+LOGI = 0
+LOGI_FOCUS = 0
+LOGI_LOG = []                           # (year, season, fief, steps to the front, hire/send, receiver, gold)
+
+
+def coming_overflow(m, idx):
+    """Gold the next Fall harvest would push over idx's header if its purse stayed as it is (below 0: room)."""
+    f = m.fief(idx)
+    return m.r16(f + M.F_GOLD) + harvest_forecast(m, idx)[0] - m.r16(f + M.F_MEN) // 2 - m.r16(f + M.F_HEADER)
+
+
+def _logi_focus(m, owner, lines):
+    """The front fief that buys for the empire, or None."""
+    room = lambda i: m.r16(m.fief(i) + M.F_HEADER) - m.r16(m.fief(i) + M.F_MEN) >= MARCH_MIN and m.r16(m.fief(i) + M.F_MORALE) >= MORALE_FLOOR
+    a = [d for d in lines if d["kind"] == "attack" and room(d["fief"])]
+    if a:
+        return max(a, key=lambda d: d["roi"])["fief"]
+    best = None
+    for S in owned(m, owner):
+        if not room(S):
+            continue
+        for T in targets(m, S):
+            need = fought_need(m, T, S) + own_need(m, S)
+            if need <= m.r16(m.fief(S) + M.F_HEADER):
+                k = need - m.r16(m.fief(S) + M.F_MEN)
+                if best is None or k < best[0]:
+                    best = (k, S)
+    return best and best[1]
+
+
+def logistics(m, idx):
+    """-> True if the turn went to the coming overflow."""
+    from . import policy
+    if m.season == 1:
+        return False
+    f, owner = m.fief(idx), m.fief_owner(idx)
+    gold, men, hdr = (m.r16(f + o) for o in (M.F_GOLD, M.F_MEN, M.F_HEADER))
+    if gold < SEND_MIN + 20:
+        return False
+    x = min(gold - 20, coming_overflow(m, idx))
+    lines = _empire(m, owner)["lines"] if EMPIRE else []
+    mine = next((d for d in lines if d["kind"] == "attack" and d["fief"] == idx), None)
+    if mine:                                    # a striker keeps the War's gold
+        x = min(x, gold - mine["send"])
+    if x < SEND_MIN:
+        return False
+    d, now = front_distance(m, owner).get(idx), (m.r16(M.CURRENT_GAME_YEAR), m.season, idx)
+    if d is None:
+        return False
+    rate = m.r16(M.GOLD_MEN_HIRE_RATE) or 50
+    focus = _logi_focus(m, owner, lines) if LOGI_FOCUS else None
+    home = d <= 1 if focus is None else idx == focus or focus in m.neighbor_rows.get(idx, []) and d
+    if home and (m.r16(f + M.F_MORALE) >= MORALE_FLOOR or not men) and policy._hire_up_to(m, idx, hdr, x):
+        LOGI_LOG.append((*now, d, "hire", idx, x))
+        return True
+    if focus is None and not d or idx == focus:
+        return False
+    best = None
+    for i, k in front_distance(m, owner).items():
+        if k or i == idx or focus is not None and i != focus:
+            continue
+        g = m.fief(i)
+        have, room = m.r16(g + M.F_GOLD), m.r16(g + M.F_HEADER) - m.r16(g + M.F_MEN)
+        cap = m.r16(g + M.F_HEADER) - have
+        spends = i not in m.acted or m.season != 0          # it has a turn left before Summer
+        if spends and m.r16(g + M.F_MORALE) >= MORALE_FLOOR:
+            cap = min(cap, max(0, room * rate // 10 + m.r16(g + M.F_MEN) - have))
+        else:                                   # it can only carry it: up to what its own harvest leaves room for
+            cap = min(cap, -coming_overflow(m, i))
+        use = min(x, cap)
+        key = (use, any(l["kind"] == "attack" and l["fief"] == i for l in lines), i not in m.acted, m.r16(g + M.F_MEN))
+        if use >= SEND_MIN and (best is None or key > best[0]):
+            best = (key, i)
+    if best and send(m, idx, best[1], 0, best[0][0])[1]:
+        LOGI_LOG.append((*now, d, "send", best[1], best[0][0]))
+        return True
+    if focus is not None and d <= 1 and (m.r16(f + M.F_MORALE) >= MORALE_FLOOR or not men) and policy._hire_up_to(m, idx, hdr, x):
+        LOGI_LOG.append((*now, d, "hire", idx, x))      # the buyer is full: at home, not lost
+        return True
     return False
 
 
@@ -4953,6 +5170,8 @@ def _ladder_tail(m, idx, rng):
         return
     if LADDER and ladder(m, idx):
         return
+    if (LOGI == 3 or LOGI == 2 and m.season == 0) and logistics(m, idx):     # #167
+        return
     if EMPIRE and empire_move(m, idx):
         return
     if STAGE:
@@ -5035,6 +5254,8 @@ def _ladder_tail(m, idx, rng):
             HIRES.append((m.r16(M.CURRENT_GAME_YEAR), m.season, idx, gold * ARMY_SHARE // 100))
             policy.hire_men(m, idx, gold * ARMY_SHARE // 100)
             return
+    if LOGI and logistics(m, idx):
+        return
     (BASE or reaction.reader_policy)(m, idx, rng)
 
 

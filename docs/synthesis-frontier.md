@@ -91,6 +91,190 @@ Scenario-start values in `17Diamyo.txt`; the strongest assassins by the entry-#1
 
 ## Ledger (newest first)
 
+### #168 — The army mix: 3/95/2 is the best single split, and switching only when it pays unifies 1.5-2.6 years sooner at skills 2 and 3, wins level (Chris, 2026-12-23)
+
+Chris: *the default 3/95/2 probably is just fine ... worst case is 2 different style targets and the algorithm not being able to decide between them ... there is probably something to be gained by not switching as often*.
+
+**Outcome: `expand.MIX_GAP=5`, in the preset** (Chris: *turn it on*): sooner on fresh seeds at skills 2 and 3, wins level. `@expand.MIX_GAP=-1` is the #162 preset. The split wanted is the best measured one for the target; an army whose own split is within MIX_GAP points of its odds attacks as it stands.
+
+**The mixes** (`scarelab/mix_lab.py`: 1,331 attacks the preset had chosen in 192 games, seeds 10430-10437, each fought with every split on 10 dice). Won / survivors a man sent, first and second set of games:
+
+| | 3/95/2 | 1/99 | even | as it stood |
+|---|---|---|---|---|
+| skill 3 | .938/.54, .917/.51 | .829/.49, .808/.45 | .893/.47, .868/.43 | .880, .868 |
+| skill 4 | .925/.46, .955/.45 | .777/.40, .795/.38 | .845/.38, .840/.37 | .869, .884 |
+
+- **Two styles of target, as Chris said, but few**: even beats 3/95/2 at fiefs 5, 11, 12 and 14 only (by 9-23 points, both sets agreeing on the sign). `SPLIT_FOR`, fitted at skill 1, had even for 11 of 17.
+- **1/99 is never worth a switch from 3/95/2**: at most 2 points up where even is not better still, and 8% against 96% at fief 0.
+
+**On the late boards of #167** (two years, preset / gap 5 / gap 15): attacks a run 2.73 / 3.42 / 3.61 at skill 3 and 2.03 / 2.65 / 2.97 at skill 4; Assigns 434 / 162 / 96 and 79 / 36 / 26; fiefs at the end 12.0 / 12.7 / 12.7 and 11.7 / 12.2 / 12.2.
+
+**Raced** (seeds 10420-10429, none of them in the table's games; 240 games a skill):
+
+| | won | against the preset | unified, games both won |
+|---|---|---|---|
+| skill 3, preset | 167 | | |
+| skill 3, gap 5 | 174 | +7 (z +1.3) | -2.6 years (z -5.1), sooner 106, later 41 |
+| skill 3, gap 15 | 169 | +2 (z +0.4) | -2.9 years (z -5.8), sooner 104, later 40 |
+| skill 4, preset | 24 | | |
+| skill 4, gap 5 | 33 | +9 (z +1.6) | -4.6 years (z -2.2), 14 games |
+| skill 4, gap 15 | 31 | +7 (z +1.1) | -3.3 years (z -1.6), 12 games |
+
+Gap 5 over both skills: +16 of 480 (z +2.0). The wins come from old age (28 to 20 at skill 3, 88 to 81 at skill 4).
+
+**Confirmed on fresh seeds** (gap 5, 10440-10449, 240 games a skill):
+
+| | preset won | gap 5 won | unified, games both won |
+|---|---|---|---|
+| skill 2 | 218 | 218 | -1.7 years (z -8.4), sooner 146, later 48 |
+| skill 3 | 154 | 159 (z +0.8) | -1.5 years (z -2.9), sooner 85, later 41 |
+| skill 4 | 41 | 37 (z -0.9) | 0.0 years (z 0.0), 28 games |
+
+The speed holds at skill 3 and at skill 2, whose battles are not in the table. The wins do not grow: over both races skill 3 is +12 of 480 and skill 4 +5 of 480 (z +1.5 together), and skill 4's speed of the first race did not repeat.
+
+**Limits.** The table comes from battles at skills 3-4.
+
+### #167 — Spending the overflow in Fall, Winter and Spring halves the leak and wins nothing: the extra men stop behind the front, and a ready fief reshapes its army as often as it attacks (Chris, 2026-12-23)
+
+Chris: *I don't want to give up summer rice ... there are still 3 turns out of the year. a frontline fief buying men every turn for 3 turns while the other fiefs send gold ... fiefs only 1 spot behind might be able to buy men themselves as they can send men the next turn.. buy+move = send+buy*; then *trace why the extra men don't attack*.
+
+**Outcome: `expand.LOGI`, off.** Outside Summer a fief spends what the next harvest would push over its header (purse + forecast harvest - upkeep - header): the front and one step back hire, farther back Sends. LOGI 1 acts on turns no other rule wants, 2 also before `empire_move` in Spring, 3 before it in all three seasons. `LOGI_FOCUS=1`: one front fief buys and the rest Send to it.
+
+- **The leak halves** (186 boards past half, two years): 6.3% to 3.2% of the harvested gold at skill 3, 9.7% to 4.1% at skill 4, with 9-10% more men at the end. Attacks do not rise and fiefs do not either; `LOGI_FOCUS` leaks more (4.3 / 5.4%) and wins no more fiefs.
+- **Raced** (LOGI 3, seeds 10420-10429, 240 games a skill): 167 against 167 wins at skill 3, 26 against 24 at skill 4. Unification -0.8 years at skill 3 (z -1.7), +2.4 at skill 4 (14 games, z +1.3).
+
+**Where the extra men stand** (`scarelab/idle_men.py`: every war season on those boards, each fief's men put to the wall that holds them; averages a season):
+
+| extra men with the rule | skill 3 (+183) | skill 4 (+227) |
+|---|---|---|
+| behind the front | +132 | +94 |
+| on the front, short of an attack's line | +35 | +11 |
+| on the front, attack + home guard over the header | +21 | +106 |
+| at the line, priced under growth | +14 | +47 |
+| in a fief that attacked | -1 | -28 |
+
+- **The rule takes the march's turn.** Of the men free behind the front, 75% marched on their fief's turn before and 51% with the rule (skill 4: 73% to 45%): the fief one step back buys again where it should move. In 47% of the seasons without an attack those free men would have covered what the nearest striker lacked (a median 177 men at skill 3, 150 at skill 4).
+- **Skill 4 meets the header** as in #162: the men needed to win and to guard home do not fit in one fief.
+- **Assign is the hidden cost, in the preset too.** With men, gold and price all passed, 0.18 fiefs a season spend the turn on Assign (skill 3) against 0.21 that attack: 434 Assigns for 415 attacks. 57% attack the season after (45% at skill 4), 21% not within three.
+- **A third of those Assigns are near misses.** `split_ready` asks for the exact mix, and 32% (skill 4: 25%) were within 5 points of 100, mostly 3/95/2/0/0 to 1/99/0/0/0. The rest switch between the massed mix and the even one, 69 points apart.
+
+**Limits.** Two years on boards past half; the skill-4 boards are 34. What a near-miss mix costs in battle was not measured.
+
+**Followed up in #168:** the mixes measured, and the switch priced. **Open:** a fief one step back marches the men it has before it buys more.
+
+### #166 — Logistics: the Summer rule spends its turn on the rice while the gold overflows; three quarters of the loss is the front and the fiefs one step back (Chris, 2026-12-23)
+
+Chris: *men are most useful when they are at a frontline fief. Gold in rear fiefs needs to either buy men and move them to the front, or just send the gold/rice to the front ... we tend to prefer sends. If a fief is 1 spot away from the front we can buy men ... there are turn order issues with sends and buys, but with 4 turns in a year and only 1 harvest there should still be plenty of time to spend that gold.*
+
+**Outcome: a measurement; no rule changed.** `scarelab/gold_where.py`: #164's 551 boards, two dice streams, eight seasons of the preset; one record per fief of ours per Fall, with the four turns before it. The games are #165's own (7,577 of 7,577 seasons the same).
+
+| | gold lost | front / 1 back / 2+ back | lost after a rice turn | another command took Summer | arrived after its Summer turn |
+|---|---|---|---|---|---|
+| skill 3, under 50% | 3.2% | 68 / 25 / 7 | 77% | 17% | 3% |
+| skill 3, over 50% | 6.4% | 50 / 27 / 23 | 60% | 22% | 15% |
+| skill 4, under 50% | 3.8% | 82 / 13 / 4 | 84% | 8% | 5% |
+| skill 4, over 50% | 10.0% | 67 / 19 / 14 | 60% | 24% | 15% |
+
+- **The rice takes the turn.** `clamp_spend` spends only the larger overflow. Rice usually is the larger (about 1,100 against 400-540 gold on these turns), so the rice goes to the men as morale and the gold is clamped. The men there stand at 18-28% of the header: there is room to hire.
+- **There was time.** Where the whole year was seen, 71-77% of the gold lost was in fiefs that had spent no gold on two or more of their four turns, and 96-99% on at least one.
+- **Turn order is real but second**: 15% of the loss past half is gold that arrived after the receiver's Summer turn, 3-5% before.
+- **The men are where they should be**: 84-97% of them on the front. The gold is not: past half, 46-52% of it lies behind the front.
+- **Sending it on would save part**: of the gold lost behind the front, 37-43% (12% at skill 4 past half) would still have fitted in the front's purses through the harvest, if the front spent nothing more.
+
+**Limits.** This says where the gold is lost, not what it would win. The rice Gives raise morale, so hiring instead has a price.
+
+**Followed up in #167:** Chris keeps the Summer rice (*rice can be wasted too*); the other three seasons spend the gold.
+
+### #165 — Where the gold goes: a third of it becomes men in half a year, the rest waits on one command a season, and past half the board the Fall cap takes 7-10% of the harvest (Chris, 2026-12-23)
+
+**Outcome: a measurement; no rule changed.** `scarelab/gold_trace.py`: #164's boards with and without its present of gold, on the same dice for eight seasons, every change of our gold and men booked to a turn or to the season's own steps. Its games are #164's own (434 of 434 seasons the same).
+
+What became of the extra gold, % of it (means), after two and eight seasons:
+
+| | hired men | gifts | still in the purses | the season (cap, upkeep) |
+|---|---|---|---|---|
+| skill 3, under 50% | 31 / 51 | 18 / 29 | 39 / 9 | 7 / 3 |
+| skill 3, over 50% | 37 / 45 | 7 / 12 | 32 / 14 | 12 / 14 |
+| skill 4, under 50% | 28 / 29 | 23 / 36 | 17 / 10 | 9 / 6 |
+| skill 4, over 50% | 35 / 38 | 6 / 9 | 10 / 0 | 8 / 9 |
+
+- **One command a season is the brake.** In base play a fief's turn leaves 63-72% of the gold it sees in the purse. Past half, the largest parts are left by turns that use no gold (30-32%), Moves of men (25%), Sends and hires (14-15% each).
+- **The cap is a leak in normal play.** Every field is clamped to the fief's header at the end of the harvest (`$D836`), so a purse kept into Fall overflows. Base play loses 7.1% of its harvested gold past half at skill 3 and 10.0% at skill 4 (3-4% before; the median run then loses nothing). 91-94% of the runs past half lose some, and 99% or more of it goes in Fall. At the going price that is about 69 men a year on an army of 2,400, and 95 on 3,750.
+- **Under half the board gifts take a fifth to a third of it**, as the planner intends; #164 has men ahead of gifts there at 40-50% (skill 3) and at skill 4.
+
+**Limits.** Not every coin left is idle: War costs a gold a man, and Fall upkeep half a gold a man. Which fiefs overflow, front or back, was not recorded.
+
+**Followed up in #166:** the Summer rule for this already exists (`CLAMP_SPEND`, #88, on in the preset); #166 finds why gold is lost anyway.
+
+### #164 — A man in hand: from a quarter of the board on, men win more fiefs than the same gold given to the peasants, and MIRR does not see it (Chris, 2026-12-23)
+
+**Outcome: a measurement; no rule changed.** `scarelab/men_worth.py`: 551 preset boards (seeds 10410-10419, skills 3-4, one a band of our harvest share at a random season), each resumed for six years on the same two dice streams after one present: 30% more men, spread over the front fiefs; their price in gold in the same fiefs, for the preset to spend; or that gold given to the peasants where it raises the harvest most (four Gives). Men and gift cost no turn; the gold has to be spent on turns.
+
+Fief-years gained over the six years, against no present (z by board):
+
+| our share | boards | men | gold | gift | men - gift |
+|---|---|---|---|---|---|
+| skill 3, 12-25% | 90 | +1.1 | +1.3 | +1.1 | +0.1 (+0.2) |
+| 25-40% | 81 | +1.4 | +1.6 | +0.4 | +1.0 (+1.3) |
+| 40-50% | 73 | +4.3 | +3.4 | +1.9 | +2.4 (+2.8) |
+| 50-65% | 74 | +4.4 | +2.5 | +0.8 | +3.6 (+3.5) |
+| 65-85% | 78 | +2.3 | +0.9 | +0.3 | +2.0 (+2.9) |
+| skill 4, under 50% | 121 | +1.9 | +0.7 | +0.6 | +1.3 (+3.0) |
+| over 50% | 34 | +5.2 | +2.3 | +0.0 | +5.2 (+3.8) |
+
+- **The 50% rule, measured without MIRR.** Men and gifts tie on small boards at skill 3; the men's lead opens between 25% and 50% and is largest past half. Under half at skill 3 the gift catches up in fiefs held by year six (+0.40 against +0.48), as growth should.
+- **They are worth conquests.** Three years on, the men took 0.2-0.7 more fiefs. Fewer losses show only past half at skill 3 (-0.23, z -2.2).
+- **#163's guess is wrong in its main part.** Men are not worth more where no attack is over the bar: past half at skill 3 their lead over the gift is +3.4 (z +4.8) with one and +1.1 (z +0.9) without.
+- **MIRR is blind to them.** The same men move the best attack's MIRR by under 0.01 in the median, down more often than up past a quarter of the board, and the targets over the bar barely change (2.10 to 2.13 a board at skill 3; 0.92 to 1.25 at skill 4). `attack_mirr` charges every man sent at the hire rate, held or not, so an army in hand cannot make an attack look better.
+- **The gold column was corrected the same day (#165).** The first run put the gold on the front fiefs past their header, where the season's cap took part of it before any command. It now goes only where it fits, the rest to our other fiefs. On boards where all of it fits, men beat their own price in gold by nothing under half at skill 3 (-0.0), +1.3 fief-years past half (z +2.1), and +1.1 under half at skill 4 (z +1.8).
+
+**Limits.** 30% of an army is a large present, not one man; late at skill 4 a gift that size saturates (29 a harvest at 65-85%). The skill-4 late cells are 18 and 16 boards. Moving the switch to 35% was raced in #162 and gained nothing clear, so this table does not by itself argue for an earlier switch.
+
+**Followed up in #165:** where the gold goes between the purse and the army. **Open:** an attack priced with the men in hand at what they would otherwise do.
+
+### #163 — MIRR in men, with an end and a price on the fief: the 50% rule falls out of the prices, but the hand-set switch still plays better (Chris, 2026-12-23)
+
+Chris: *fiefs win games, nothing else. men are a proxy to get those fiefs ... harvest is the proxy for men*; *so much of this can be self referential ... we might be able to tighten up our mirr calculations and these rules fall out of it instead of being hard coded*.
+
+**Outcome: `expand.REAL`, off. The preset keeps `ENDGAME=50`**, which this race confirms a third time.
+
+**The terms** (bits of `REAL`; from the ROM's formulas and the game being played, nothing fitted to past games):
+- 1, the price of men: a harvest to come buys men at its own year's mean roll ($924A), not today's. #137 had seen that every hire is priced at today's rate.
+- 2, the end: no harvest counts after the lord's 70th year ($9154), or after the day our share reaches the whole board at this game's own pace of the last five years. MIRR summed it forever (`_annuity`).
+- 4, the fief: taken now, it saves the men it would cost at the end, its garrison grown.
+- 8, the bar r is the season's gifts together, by their gold, not the best one.
+- 16, a Give of gold hires when the season's attack line pays more than it. Without it, only when the Give never pays back before the end.
+
+**On the same boards** (`real_survey.py`, 17 games a skill, Falls), the gold of gifts that never pay back, before / with 1-4:
+
+| our share of the harvest | skill 3 | skill 4 | end projected / real, years, skill 3 games won |
+|---|---|---|---|
+| 30-40% | 1% / 6% | 2% / 38% | 19.5 / 12.0 |
+| 50-60% | 0% / 33% | 6% / 58% | 13.8 / 11.5 |
+| 70-85% | 1% / 61% | 9% / 97% | 4.8 / 3.6 |
+| over 85% | 6% / 97% | 5% / 100% | 1.0 / 1.2 |
+
+**Raced** (seeds 10400-10409, 240 games a skill; 7 = 1+2+4 and so on):
+
+| | wins, skill 3 | wins, skill 4 | won of those that reached nine fiefs | fiefs against no switch in 1580, skill 3 |
+|---|---|---|---|---|
+| no switch | 155 | 26 | 90% / 46% | |
+| **`ENDGAME=50`** | **167** | **36** | 97% / 64% | +0.40 |
+| the same, `PRICE_GIFTS=1` | 168 | 33 | 97% / 60% | +0.50 |
+| REAL 7 | 158 | 31 | 92% / 57% | -0.40 |
+| REAL 15 | 150 | 35 | 90% / 58% | -0.62 |
+| REAL 23 | 156 | 31 | 91% / 56% | -0.38 |
+| REAL 22 (no price of men) | 161 | 30 | 94% / 56% | -0.15 |
+
+- No REAL arm is clearly better than no switch (best z 1.5), and all are at or below the switch (z -0.2 to -3.0).
+- The price of men may be what slows the middle game (22 is less behind than 23), but the win counts do not settle it. The attack bar (16) did not close the gap.
+- `ENDGAME=50` over its three races at skills 3-4: +40 of 1,920 (skill 3 +22, skill 4 +18; z about 3.5).
+- A flaw in #162's switch: `harvest_value` prices a gift by giving it, and past 50% that priced gift was turned into a hire too, so gifts priced at nothing and r froze. `PRICE_GIFTS=1` repairs it and changes nothing that can be measured (+1, -3). Off, so the preset is the one raced.
+
+**What the prices still leave out (a guess, not tested):** MIRR prices one attack at a time, and men only as that attack's cost. The switch hires at every fief whether or not an attack is priced there. If men in hand also open the next attack and free the men that guard, they are worth more than any one line shows.
+
+**Followed up in #164:** men are worth more than MIRR shows, but not because no attack is priced yet.
+
 ### #162 — The late stall: past half the board growth no longer pays, and dropping it wins 0.4-1.7 years sooner; hiring on the interior's wasted turns does not (Chris, 2026-12-22)
 
 **Outcome: `expand.ENDGAME=50 ENDGAME_GOLD=1`, in the preset** (Chris: *we can swap it in for now, but i will have to think about the theory*): from half of the board's harvest on, an attack needs a positive MIRR instead of one over the best gift's, and the peasants' gold hires men. Sooner at every skill, wins level or up. `reaction.IDLE_HIRE` (off) did not survive its confirmation.
@@ -157,6 +341,8 @@ The fief taken brings its economy (Chris), so a conquest costs the same at any s
 - **It has no goal.** It ranks gold. #156's table does rank winning: P(win) by the lord's age and our share of the harvest, at skill 3. At age 50, 30-40% wins .47 and 40-50% wins .74; the same 30-40% five years later wins .24.
 - **r assumes room.** Every inflow is reinvested at the best gift's rate, but that gift is one small one and the peasants fill up at the header. With no clock, gifts run out and conquest is the only growth left, as Chris says; the switch is that end state set by hand at 50%.
 - The candidate: price each option by the P(win) it adds, share gained against years spent, as #158 priced a wasted attack. The table would need skills 1, 2 and 4, and the present preset's games.
+
+**Followed up in #163:** a third race confirms the switch; the tightened MIRR does not replace it.
 
 **Open:** that value measure; `REFILL` at skills 3-4; one striker drawing the spare men of all; the stall at 4-5 fiefs.
 

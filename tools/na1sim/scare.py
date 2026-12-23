@@ -258,10 +258,11 @@ def sale(m, idx):
 
 def one_step():
     """Back to the one-step rule: the labs that replay or refight games raced under it call this at import.
-    The endgame switch (#162) came after them too."""
+    The endgame switch (#162) and the priced mix (#168) came after them too."""
     from . import expand as X
     globals().update(ONE_STEP)
     X.ENDGAME = 0
+    X.MIX_GAP = -1
 
 
 def turn(m, idx, rng):

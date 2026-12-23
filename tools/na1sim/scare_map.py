@@ -97,11 +97,11 @@ def _mirr(m, owner, x, men, p, bill, r, exposed):
     from . import scare_ev
     S, risk = x["S"], HOME[min(exposed, 3)]
     p = min(p, .99)
-    src = X.harvest_value(m, S) * X._annuity(r) + max(0, x["men"] - men) * (m.r16(M.GOLD_MEN_HIRE_RATE) or 50) / 10
+    src = X.harvest_value(m, S) * X._tail(m, r, owner) + max(0, x["men"] - men) * (m.r16(M.GOLD_MEN_HIRE_RATE) or 50) / 10
     end = 0
     if len(X.owned(m, owner)) == 1:
         live = [i for i in range(m.r16(M.SCENARIO_FIEF_COUNT)) if m.province_ai_state(i) != M.EMPTY]
-        end = scare_ev.worth(m, "p", False) * sum(X.harvest_value(m, i) for i in live) * X._annuity(r)
+        end = scare_ev.worth(m, "p", False) * sum(X.harvest_value(m, i) for i in live) * X._tail(m, r, owner)
     lost = max(risk, X.RISK_ROUND3[1])
     home = (p * risk * src + (1 - p) * lost * (src + end)) / ((1 - p) * max(1, src))
     names = ("_stage_line", "keep_at", "p_win", "p_win_m", "strike_season", "GATE_ODDS", "RISK_ROUND3")

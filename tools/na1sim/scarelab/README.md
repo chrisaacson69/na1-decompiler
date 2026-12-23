@@ -34,6 +34,12 @@ py -3.14 ../../tools/na1sim/scarelab/cmp.py 3 m3.jsonl x3.jsonl
 | `idle_conf` | `reaction.IDLE_HIRE` on fresh seeds, the changed games only (#162) | -> `ic3`/`ic4.jsonl` |
 | `late_block`, `late_block_an` | why an empire of nine fiefs or more does not attack (#162) | `ic3`/`ic4.jsonl` -> `block9.pkl` |
 | `gift_survey` | what a gift, the best gift and a conquest return, by our share of the board (#162) | plays -> `.pkl` |
+| `real_survey` | what gifts and attacks pay under each term of the tightened MIRR, on the same boards (#163) | plays -> `.pkl` |
+| `men_worth`, `men_worth_an` | 30% more men, their price in gold, or that gold as a gift, from the same boards (#164) | plays -> `mw.pkl` -> `mw.jsonl` |
+| `gold_trace`, `gold_an` | where that gold goes, turn by turn, and what the header cap takes (#165) | `mw.pkl` -> `gt.jsonl` |
+| `gold_where` | gold lost to the Fall cap by distance from the front, and which turn let it go (#166) | `mw.pkl` -> `gw.jsonl` |
+| `idle_men`, `assign_an` | which wall holds each fief's men in a war season, and the Assign turns of ready attackers (#167) | boards `.pkl` -> `im.jsonl` |
+| `mix_lab` | the preset's real attacks, each fought with every army mix; the source of `expand.MIX_WIN` (#168) | plays -> `mx.pkl` -> `mx.jsonl` |
 | `late_race` | races a rule that acts only from a share of the board on, replaying only the games it can change (#162) | plays -> race `.jsonl` |
 | `odds_an` | wins of any arm against a base on shared boards | races |
 
