@@ -19,16 +19,20 @@ own formulas. We send MARGIN over the least. What is left to luck is where his u
 `Guard` places the cavalry on the cell with the shortest way round them, and when there is no way through it
 bullies: it attacks what stands in the way, since the men of a lost attack join the defender ($E03C).
 
-The strike risks the home fief, so it is a trade for the skills where the preset stalls: at skill 2 the preset
-already wins ~90% and the first rule cost 87 of 960 games (ledger #161).
+The strike risks the home fief, so it is an attack like the others, priced as one (`turn_mirr`; the preset since
+2026-12-22): the scare with the best MIRR is taken when that beats every invasion from the fief and the best rate at home,
+and from our only fief it must also be worth more than passing (`LONE`). It reads only what a player can see of his
+split (`BLIND`). `ONE_STEP` is the rule before it: 1-step routes, skills 3 and up, reading the hidden split.
 
-Flag: @expand.SCARE=1 (expand_policy calls `turn` first). Honest about commands: an Assign spends the season,
+Flag: expand.SCARE, on by default since 2026-12-21 (@expand.SCARE=0 = the preset without it; expand_policy calls `turn` first). Honest about commands: an Assign spends the season,
 and the strike comes in a later War season. (Commit 38814ae holds the first version: a fixed 0.85 x his
 garrison, and the free-Assign model that tied it to its race.) Regenerate the route table:
 py -3.14 -m na1sim.scare --routes
 """
 import json
 import os
+import pickle
+import random
 
 from . import memmap as M, strike as S, tactical as T
 
@@ -37,7 +41,25 @@ FLOOR = 1.25                # no strike when the scatter limit, our men or our g
 SPLIT = (3, 95, 2, 0, 0)    # commander, cavalry (the striker), guns (the blocker)
 RICE_DAYS = 3               # rice = (route steps + RICE_DAYS) days x ceil(men / 30)
 MAX_STEPS = 1               # the gamble only on routes this short
-FROM_SKILL = 3              # never below this skill: the preset's own path wins there (#161)
+ODDS = 16                   # K > 0: no step rule; fight each candidate K times on a copy of the board, strike the
+#                             one that wins most men on average: odds x his garrison - (1 - odds) x ours sent, if > 0
+ODDS_STEPS = 6              # the longest route ODDS looks at: 7+ steps never worked (0 of 1,500 refights, #161)
+SELL = 1                    # 1: gold short of the strike: sell the rice the march does not need (the runner, #161)
+EV = 0                      # 1 (with ODDS, BLIND): strike where the boards the battles leave are worth more than this one
+#                             (scare_ev.py: P(win), and the army we keep), with the fewest men or the most that scatter him
+MIRR = 12                   # K > 0 (with BLIND, SELL): the scare is one more attack priced by MIRR (scare_map, K fights a size, the top
+#                             of the window among them): taken when it beats every invasion from here and the best rate at home
+SAVE = 0                    # N (with MIRR): short of men or gold for the best one, hire toward it and hold its gold when it can
+#                             come within N seasons
+LONE = 1                    # 1 (with MIRR, ODDS): from our only fief, where a lost battle can end the game, a size must also be
+#                             worth more than passing (scare_ev.choose); MIRR alone cost 8% / 7% of the games at skills 1 / 2 there
+MIRR_STEPS = 3              # the longest route MIRR looks at (4-6 steps beat the home rate in 9-12% of pairs)
+FENCED = [False]            # the rest of a turn being played with the scare's gold held back
+BLIND = 1                   # 1: only what a player knows of his split (View does not show it): the one seen in our last
+#                             battle there while the same lord holds it, else USUAL, and the odds cut by `heavy`
+USUAL = (32, 26, 20, 11, 11)  # an AI fief's everyday split (his commander 30-33% on real boards, and in the video)
+FROM_SKILL = 1              # never below this skill (3 for the one-step rule, which lost games at skill 2, #161)
+ONE_STEP = dict(MIRR=0, LONE=0, ODDS=0, BLIND=0, SELL=0, FROM_SKILL=3)     # the rule before MIRR (preset 2026-12-21/22)
 ASSIGN_PRICE = 1            # Assign only if the gold left after its 30 still carries every man to War (Chris, #161)
 BULLY = 1                   # no way round to him: attack through what blocks it (0: wait for a way)
 BULLY_WAIT = 0              # days to wait for a way round first
@@ -112,7 +134,7 @@ def send(cmd, cap, row):
     while men < cap and deal(men, row)[1] < 2 * cmd * MARGIN:
         men += 1
     men = min(men, cap)
-    return men if men > 1 and deal(men, row)[1] >= max(2 * cmd * FLOOR, 2 * cmd + 1) else 0
+    return men if men > 1 and deal(men, row)[1] >= max(0 if ODDS else 2 * cmd * FLOOR, 2 * cmd + 1) else 0
 
 
 def targets(m, idx, gold_spare):
@@ -125,16 +147,23 @@ def targets(m, idx, gold_spare):
     row = split_for(m, idx)
     out = []
     for t in reaction.enemy_neighbours(m, idx):
-        if m.province_ai_state(t) != 0 or not m.is_capital(t) or routes().get((idx, t), 99) > MAX_STEPS:
+        if m.province_ai_state(t) != 0 or not m.is_capital(t) or routes().get((idx, t), 99) > (ODDS_STEPS if ODDS else MAX_STEPS):
             continue
         lord = m.fief_owner(t)
         if not any(b < n and b != t and m.fief_owner(b) == lord and m.province_ai_state(b) != M.EMPTY
                    for b in m.neighbor_rows.get(t, [])):
             continue
+        real = _believe(m, t) if BLIND else None
         most, cmd = limits(m, idx, t)
+        if real:
+            for j, v in enumerate(real):
+                m.w8(M.PROVINCE_UNIT_TYPE_PCT + t * 5 + j, v)
         men = send(cmd, min(most, ours - 1, gold_spare), row)
         if men:
             out.append((t, men, cmd, m.r16(m.fief(t) + M.F_MEN)))
+            big = min(most, ours - 1, gold_spare)
+            if EV and big > 1.2 * men:              # the trade: take the army along, whatever becomes of home
+                out.append((t, big, cmd, m.r16(m.fief(t) + M.F_MEN)))
     return sorted(out, key=lambda x: x[1])
 
 
@@ -157,11 +186,88 @@ def exposed(m, idx, t, men):
     return n
 
 
+def _believe(m, t):
+    """Set t's split to what we believe it is; -> the real one, to put back."""
+    at = M.PROVINCE_UNIT_TYPE_PCT + t * 5
+    real = [m.r8(at + j) for j in range(5)]
+    for j, v in enumerate(known(m, t) or USUAL):
+        m.w8(at + j, v)
+    return real
+
+
+def known(m, t):
+    """The split we saw when we last fought at t, if the same lord still holds it."""
+    owner, row = getattr(m, "seen_split", {}).get(t, (None, None))
+    return row if owner == m.fief_owner(t) else None
+
+
+def heavy(m, t):
+    """The chance an unseen AI fief has reinforced: $960C, 1% a turn, puts 50%+ in the commander for good."""
+    return 0 if known(m, t) else 1 - 0.99 ** (4 * (m.r16(M.CURRENT_GAME_YEAR) - 1560) + m.season)
+
+
+def fights(m, idx, t, men, k, row=None):
+    """k strikes on t with `men`, his placement unknown, each on a copy of the board with its own dice, so the game's own
+    dice are neither read nor moved: yields (the board after, won). row: the split to give him when we have not seen it."""
+    blob = pickle.dumps(m)
+    for j in range(k):
+        c = pickle.loads(blob)
+        c.rng = random.Random(9176 + j)
+        if BLIND:
+            _believe(c, t)
+            if row and not known(m, t):
+                for i, v in enumerate(row):
+                    c.w8(M.PROVINCE_UNIT_TYPE_PCT + t * 5 + i, v)
+        f = c.fief(idx)
+        for i, v in enumerate(split_for(m, idx)):
+            c.w8(M.PROVINCE_UNIT_TYPE_PCT + idx * 5 + i, v)
+        c.w16(f + M.F_GOLD, max(c.r16(f + M.F_GOLD), men))
+        won = strike(c, idx, random.Random(31 + j), t, men)
+        yield c, won
+
+
+def odds(m, idx, t, men):
+    """The share of ODDS battles won with `men` from this board."""
+    return sum(won for _, won in fights(m, idx, t, men, ODDS)) / ODDS
+
+
+def priced(m, idx, got):
+    """`got` with positive expected men, best first (EV: with a gain in worth)."""
+    if EV:
+        from . import scare_ev
+        return scare_ev.choose(m, idx, got)
+    out = []
+    for x in got:
+        p = odds(m, idx, x[0], x[1]) * (1 - heavy(m, x[0]) if BLIND else 1)
+        ev = p * x[3] - (1 - p) * x[1]
+        if ev > 0:
+            out.append((ev, p, x))
+    return [x for _, _, x in sorted(out, key=lambda e: -e[0])]
+
+
+def sale(m, idx):
+    """(rice the longest march does not need, the gold it brings today); (0, 0) with no merchant here."""
+    from . import policy
+    f = m.fief(idx)
+    if not SELL or not policy.merchant_here(m, idx):
+        return 0, 0
+    days = (ODDS_STEPS if ODDS else MAX_STEPS) + RICE_DAYS
+    n = max(0, m.r16(f + M.F_RICE) - days * -(-m.r16(f + M.F_MEN) // 30))
+    return n, n * m.r16(M.GOLD_RICE_EXCHANGE) // 10
+
+
+def one_step():
+    """Back to the one-step rule: the labs that replay or refight games raced under it call this at import."""
+    globals().update(ONE_STEP)
+
+
 def turn(m, idx, rng):
     """expand_policy's first call under SCARE: True if the scare spent this fief's turn."""
     from . import expand as X, vmprims as P
     if m.skill < FROM_SKILL or m.province_ai_state(idx) != M.PLAYER_DIRECT:
         return False
+    if MIRR:
+        return turn_mirr(m, idx, rng)
     held = len(X.owned(m, m.fief_owner(idx)))
     if MAX_FIEFS and held > MAX_FIEFS:
         return False
@@ -171,10 +277,14 @@ def turn(m, idx, rng):
     f = m.fief(idx)
     gold, ours = m.r16(f + M.F_GOLD), m.r16(f + M.F_MEN)
     # an Assign is this season's command, the strike comes later. War carries gold = men: the fee would cap a full attack
-    if not ready and (gold < 30 or ASSIGN_PRICE and gold - 30 < ours
+    rice, worth = sale(m, idx)
+    if not ready and (gold < 30 or ASSIGN_PRICE and gold - 30 + worth < ours
                       or not P.assign_reachable(m, idx, split_for(m, idx))):
         return False
-    got = targets(m, idx, gold if ready else gold - 30)
+    got = targets(m, idx, gold if ready else gold - 30 + worth)
+    selling = ready and not got and worth > 0
+    if selling:
+        got = targets(m, idx, gold + worth)
     if got and held > 1 and KEEP_LINE:
         spare = ours - X.own_need(m, idx)
         got = [x for x in got if x[1] <= spare]
@@ -182,8 +292,18 @@ def turn(m, idx, rng):
         got = [x for x in got if not exposed(m, idx, x[0], x[1])]
     if not got or war and X._sealed(m, lambda: X.best_attack(m, idx)):
         return False                        # no target, or the preset attacks this turn: let it
+    if ODDS:
+        got = X._sealed(m, lambda: priced(m, idx, got))
+        if not got:
+            return False
     t, men = got[0][:2]
     year = m.r16(M.CURRENT_GAME_YEAR)
+    if selling:                             # this season's command; the strike comes next season
+        from . import vmprims as P_
+        m.selected = idx
+        P_.effect_sell_rice_for_gold(m, rice)
+        LOG.append(("assign", year, m.season, idx, t, gold, "sale"))
+        return True
     if ready:
         won = strike(m, idx, rng, t, men)
         LOG.append((year, m.season, idx, t, men, held, won))
@@ -194,10 +314,74 @@ def turn(m, idx, rng):
     return True
 
 
+def best(m, idx):
+    """MIRR's pick from this fief: its scare_map row, or None when an invasion or the home rate pays more."""
+    from . import expand as X, scare_map
+    me = m.fief_owner(idx)
+    if not any(x["at"] in ("men", "gold", "open") and x["steps"] <= MIRR_STEPS for x in scare_map.read(m, me, 0, idx)):
+        return None
+    got = [x for x in scare_map.read(m, me, MIRR, idx, MIRR_STEPS) if x.get("mirr") is not None]
+    if not got:
+        return None
+
+    def rivals():
+        r, bill = X.reinvest_rate(m, me), X.army_bill(m, me)[0]
+        return max([r] + [q["mirr"] for q in (X.attack_mirr(m, me, idx, t, bill, r) for t in X.targets(m, idx)) if q])
+    bar = X._sealed(m, rivals)
+    for x in sorted(got, key=lambda x: -x["mirr"]):
+        if x["mirr"] <= bar:
+            return None
+        if not LONE or len(X.owned(m, me)) > 1:
+            return x
+        from . import scare_ev
+        good = {c[1] for c in X._sealed(m, lambda: scare_ev.choose(m, idx, [(x["T"], z["men"], x["cmd"], x["D"]) for z in x["sizes"]]))}
+        good = [z for z in x["sizes"] if z["men"] in good and z["mirr"] is not None and z["mirr"] > bar]
+        if good:
+            z = max(good, key=lambda z: z["mirr"])
+            return dict(x, send=z["men"], p=z["p"], mirr=z["mirr"], ka=z["ka"], exposed=z["exposed"])
+    return None
+
+
+def turn_mirr(m, idx, rng):
+    """turn under MIRR: True if the scare spent the turn, a sum of gold if the rest of the turn must leave it alone."""
+    from . import expand as X, policy, vmprims as P
+    x = best(m, idx)
+    if not x:
+        return False
+    f, t, men, year, held = m.fief(idx), x["T"], x["send"], m.r16(M.CURRENT_GAME_YEAR), len(X.owned(m, m.fief_owner(idx)))
+    gold, war = m.r16(f + M.F_GOLD), m.season in X.SEASONS
+    if x["at"] == "open":
+        if not x["assign"]:
+            if not war:
+                return men if SAVE else False
+            LOG.append((year, m.season, idx, t, men, held, strike(m, idx, rng, t, men)))
+            return True
+        if P.assign_reachable(m, idx, split_for(m, idx)) and P.driver_assign(m, idx, split_for(m, idx)):
+            LOG.append(("assign", year, m.season, idx, t, gold, x["men"]))
+            return True
+        return False
+    rice, worth = sale(m, idx)
+    if x["at"] == "gold" and 0 < x["gshort"] <= worth:
+        m.selected = idx
+        P.effect_sell_rice_for_gold(m, rice)
+        LOG.append(("assign", year, m.season, idx, t, gold, "sale"))
+        return True
+    if not SAVE or x["ka"] is None or x["ka"] > SAVE:
+        return False
+    need = x["need"] + 30 * x["assign"]
+    if x["short"] and gold > need and m.r16(f + M.F_MORALE) >= X.MORALE_FLOOR and policy._hire_up_to(m, idx, x["need"] + 1, gold - need):
+        LOG.append(("assign", year, m.season, idx, t, gold, "hire"))
+        return True
+    return need
+
+
 def strike(m, idx, rng, t, men):
     """War on t, unled, with `men` and (steps + RICE_DAYS) days of rice, fought with Guard. True if t is ours."""
     from . import expand as X
     keep = X.HIDE
+    if BLIND:                               # his units are on the map: we know his split from here on
+        at = M.PROVINCE_UNIT_TYPE_PCT + t * 5
+        m.seen_split = {**getattr(m, "seen_split", {}), t: (m.fief_owner(t), [m.r8(at + j) for j in range(5)])}
     X.HIDE = True
     try:
         rice = (routes().get((idx, t), 2) + RICE_DAYS) * -(-men // 30)
@@ -363,11 +547,40 @@ class Guard(S.Charge):
 EDGE = {0: "-", 1: "N", 2: "S", 3: "W", 4: "E"}
 
 
-def route(src, tgt, seed=5000):
+def _walk(src, goals, free, held=None):
+    """Fewest steps from any of `src` to any of `goals` over `free` cells, `held` being shut; None: no way."""
+    dist = {c: 0 for c in src if c != held}
+    line = list(dist)
+    for c in line:                              # (grows as it is read: breadth first)
+        if c in goals and c != held:
+            return dist[c]
+        for n in S.NB[c]:
+            if n in free and n != held and n not in dist:
+                dist[n] = dist[c] + 1
+                line.append(n)
+    return None
+
+
+def plugs(strip, castle, free):
+    """What one defender can do to a route by standing still: (seals, detour, detour_at). seals: the cells that,
+    held, leave no way to a cell beside the castle; detour: the steps with the worst other cell held; detour_at:
+    every cell that costs that much.
+    (Chris, 2026-12-21: Suruga from Mikawa is 1 step, and 8 with (4, 4) held: a scare on paper, a fight on the
+    board. One unit only: two can shut more.)"""
+    free = set(free) - set(castle)
+    goals = {n for c in castle for n in S.NB[c] if n in free}
+    got = {c: _walk(strip, goals, free, c) for c in sorted(free)}
+    left = {c: v for c, v in got.items() if v is not None}
+    worst = max(left.values(), default=None)
+    return [c for c in got if c not in left], worst, [c for c in left if left[c] == worst]
+
+
+def route(src, tgt, seed=5000, m=None):
     """For src attacking tgt: the entry strip (set_combat_arena_rect_by_approach $9675, by strategic-map
-    bearing) and the fewest steps from a placeable strip cell to a cell next to the castle. Terrain only."""
+    bearing) and the fewest steps from a placeable strip cell to a cell next to the castle, open and with one
+    cell held against us (`plugs`). Terrain only."""
     from . import setup
-    m = setup.build_board(skill=4, seed=seed, player_fief=src)
+    m = m or setup.build_board(skill=4, seed=seed, player_fief=src)
     m.selected, m.defending = src, tgt
     m.cur_combat_side = 0
     edge = T.set_combat_arena_rect_by_approach(m)
@@ -381,14 +594,16 @@ def route(src, tgt, seed=5000):
             if c in d:
                 best = min(best, max(0, d[c] - 1))
     near = sum(1 for c in strip if any(S._distances(m, cs).get(c, 99) - 1 <= 2 for cs in castle))
-    return dict(src=src, tgt=tgt, edge=EDGE[edge], castle=castle, strip=len(strip), steps=best, strip_within_2=near)
+    seals, detour, at = plugs(strip, castle, [c for c in S.CELLS if not T.is_map_cell_blocked(m, *c)])
+    return dict(src=src, tgt=tgt, edge=EDGE[edge], castle=castle, strip=len(strip), steps=best, strip_within_2=near,
+                seals=seals, detour=detour, detour_at=at if detour is not None and detour > best else [])
 
 
 def build_routes():
     from . import setup
     m = setup.build_board(skill=4, seed=5000, player_fief=0)
     n = m.r16(M.SCENARIO_FIEF_COUNT)
-    return [route(src, tgt) for tgt in range(n) for src in m.neighbor_rows.get(tgt, []) if src < n and src != tgt]
+    return [route(src, tgt, m=m) for tgt in range(n) for src in m.neighbor_rows.get(tgt, []) if src < n and src != tgt]
 
 
 if __name__ == "__main__":
@@ -397,4 +612,7 @@ if __name__ == "__main__":
         rows = build_routes()
         json.dump(rows, open(ROUTES_FILE, "w"))
         for r in sorted(rows, key=lambda r: (r["tgt"], r["steps"])):
-            print(f"{r['tgt']:2} <- {r['src']:2}  {r['edge']}  castle {r['castle']}  strip {r['strip']:2}  steps {r['steps']}")
+            held = "sealed by " + " ".join(map(str, r["seals"])) if r["seals"] else \
+                f"{r['detour']} with {' or '.join(map(str, r['detour_at']))} held" if r["detour_at"] else "same with any one cell held"
+            print(f"{r['tgt']:2} <- {r['src']:2}  {r['edge']}  castle {r['castle']}  strip {r['strip']:2}  "
+                  f"steps {r['steps']:2}  {held}")

@@ -93,7 +93,9 @@ Scenario-start values in `17Diamyo.txt`; the strongest assassins by the entry-#1
 
 ### #161 — The scare: an AI lord flees a capital from a weaker army on a 1-step route; used at any number of fiefs it is worth +81 of 960 at skill 3 and +38 of 1,920 at skill 4 (Chris, 2026-12-20/21)
 
-**Outcome: `expand.SCARE` (new module `scare.py`), off by default, not in the preset; the Assign is priced (`scare.ASSIGN_PRICE`): only when gold − 30 still covers every man at home.** Chris, watching OriArrow's skill-5 speedrun (YouTube `Zt13roJruC0`, Kitabatake, a 476 stat roll): *the tactical side is where the next big gains are.* The run takes capitals without beating their armies. It Assigns 3/95/2, sends a cavalry force smaller than the garrison with 10 rice, and stands the cavalry beside the castle until the lord flees. The small gun unit never fights: *its job is pure interference to buy time for the leader to run.*
+**Outcome (2026-12-22): the scare is an attack priced by MIRR, the preset at every skill** (see *The scare as a MIRR attack, raced* and *Promoted* below): 311 of 480 at skill 3 against 255 without it, 53 against 5 at skill 4, level at skills 1-2 but sooner.
+
+**First outcome: `expand.SCARE` (new module `scare.py`), promoted 2026-12-21 with a one-step rule (replaced 2026-12-22; `scare.ONE_STEP`): on by default, acting at skills 3 and up; the Assign is priced (`scare.ASSIGN_PRICE`): only when gold − 30 still covers every man at home.** Chris, watching OriArrow's skill-5 speedrun (YouTube `Zt13roJruC0`, Kitabatake, a 476 stat roll): *the tactical side is where the next big gains are.* The run takes capitals without beating their armies. It Assigns 3/95/2, sends a cavalry force smaller than the garrison with 10 rice, and stands the cavalry beside the castle until the lord flees. The small gun unit never fights: *its job is pure interference to buy time for the leader to run.*
 
 **The mechanics** (`tactical.py`), which make it a gamble on setup:
 - **Scatter.** The defender clusters around his commander only when the attacker out-strengths him (`$8EF5`, the 40%-scored totals). A weaker attacker gets his commander on the seat and the rest random-dropped (`$99D2`), wandering only into free adjacent cells (`$A8CF`). The runner's "unopposed" setups were this.
@@ -120,7 +122,125 @@ Scenario-start values in `17Diamyo.txt`; the strongest assassins by the entry-#1
 - **Home is often lost in the strike's own season, and that is calculable** (`exposed`): AI neighbours that have not acted, aim at home once our men are gone and can commit (`$949A`). 0 of them: home lost 1% of 311; 1: 65%; 2: 82%; 3+: 91%.
 - **But waiting for a safe season is a wash** (`WAIT=1`, exposed boards only, same dice): skill 3 255 wins against 251 of 432 (z +0.34); skill 4 after 8 years less town and output (629 against 725, z −2.26), same survival. The captured fief is usually the better one (median town 372 against 51), so losing home is a swap.
 - **Null or worse after the capture** (360 boards still holding both, 8 years): marching men back evenly, with or without a hire (3+ fiefs 22% against 21%); filling home first (20%); abandoning home (10-14%).
-- **Open:** the holdout (8000-8019) at skills 3-4, before the preset; skill 2 with two or more fiefs. `MARGIN` and the placement were chosen on boards from the same bench seeds.
+**The holdout** (seeds 8000-8019, 960 games a skill, the default rule; 48 preset games at each skill replay as stored). **Skill 3: 558 wins (58.1%) against the preset's 499, +59, z 4.20**; 436 shared wins unified 2.8 years sooner. **Skill 4: 31 against 15, +16, z 2.36.** Strikes worked 1,767 of 1,919 (92%) and 874 of 975 (90%). Games lost to invasion 181 against 173 and 390 against 365. Not the curse of tuning on the bench.
+
+**The runner's opening, read from the video** (`tools/video_read.py` on the full run; `scarelab/video_attacks.py`). Kitabata, fief 13, 74 men. 1560: Hire 9, Tax 50, Assign 3/95/2 (gold 48 -> 18), then **sells 60 rice for 102 gold** in the Winter. Then:
+
+| When | War | Sent / garrison | His leader | Cavalry | Our rule, same board | Men there after |
+|---|---|---|---|---|---|---|
+| Spr 1561 | 13 -> 11 Omi | 36 / 32 | 10 | 34 | 30 | 68 |
+| Win 1561 | 11 -> 13 Iseshima | 109 / 88 | 28 | 103 | 83 | 197 |
+| Spr 1563 | 17 -> 8 Mikawa | 123 / 145 | 45 | 118 | 123 | 268 |
+
+- Each a 1-step route, the lord gone by day 2, no man lost on either side, and **his whole garrison joins ours**: 36 + 32, 109 + 88, 123 + 145. His leaders held 31-32%. `scare` would strike all three, with no more men than he sent.
+- **He lets the source go.** Home fell to Oda (179 men) the season he left it; he retook it from Omi three seasons later with Oda's 88 inside. This is the trade Chris described.
+- Between them, Summer 1562, 13 -> 12 Iga (2 steps): 196 against 89, over the scatter limit of 124, a fight to the end; Oda, cornered, was killed, and his other fief (17) came too. One man left behind each time but the first.
+- **Ours from the same start** (skill 5, 80 games): no win, one fief in every living game at 1565, a strike in 4 games, the first in 1567. The first gate that fails, over 1,539 one-fief home turns to 1564 (`scarelab/opening.py 5 12 6000:20 4`): route over 1 step 53%, the neighbour lord has nowhere to flee 34%, gold short of the men 9%, too few men 5%. A rice sale would pay for the men in 10 of the 80 games. So 87% is the board, not our play: the run is one lucky setup, played well.
+
+**His whole run** (the log now holds the battle messages; `video_attacks.py`, `video_exits.py`): 41 attacks, 32 won, 9 lost; the lord fled in 19.
+- **`$A84D` confirmed on the cartridge, 41 of 41:** all 19 who fled owned a neighbour of the fief attacked. The 17 attacks on a lord who owned none ended in no flight: 11 won by force, 6 lost.
+- With a way out, 21 of 24 worked. At 1.7x his men or more, 14 of 14; at 1.5x or less, 7 of 10. The three losses: the way round blocked (Suruga 1568, 90 v 94), **the lord holding 65 of 128 men** (Suruga 1572; 115 cavalry could never scare him, and View does not show the split), a 13-step route (Mino 1575).
+- **A cornered lord is the expensive one.** Fall 1578: Hojo's last fief beat 293 against 186, 144 against 118 and 300 against 88 men, the cavalry standing beside him. Then he retook Musashi, had a way out again, and **59 men against 47 took Shinano** for no loss.
+- **More men is not a better scare for us** (`odds_big.py`, saved boards, 32 fights each, `Guard`): net men per man of his garrison on 1 step +0.79 by the rule, −0.22 at 2x, −0.27 at 3x; on 2 steps +0.60, +0.28, +0.41. The odds rise (2 steps: 81% to 93%), the bill rises faster.
+
+**Priced by odds, not by steps** (Chris: *scares based on % rather than hard rules*). `odds.py`, 216 games' boards, 32 fights each with today's tactics: 1 step 92 / 91 / 80% at skills 3 / 4 / 5, **2 steps 84 / 81 / 73%** (58% under the first tactics), 3 steps 43 / 36 / 28%, 4-6 steps 20-31%, 7 or more 0. `scare.ODDS=16`: fight each candidate 16 times on a copy of the board and strike where odds x his garrison > (1 - odds) x the men sent. `scare.SELL=1`: sell the rice the march does not need when gold is short.
+
+**His split is hidden, and it carries the gain.** `limits` and `odds` read his unit split; View does not show it. It has two modes: his commander at 30-33%, or 50%+ after `$960C` (1% a turn, kept until the fief changes hands): 4-6% of AI capitals in 1560-62, 32-42% in 1568-75. `scare.BLIND=1` plays on what a player knows: the split seen in our last battle there while the same lord holds the fief, else the usual one with the odds cut by `1 - 0.99^seasons`. (A first blind version with no memory hit the same heavy lords again: 33% worked, 7% after a loss there; 10 wins against 65 and 144 against 315 of 480.) Holdout 8000-8019, 960 games a skill, z against no scare:
+
+| | skill 3 | skill 4 | strikes that worked (3 / 4) |
+|---|---|---|---|
+| no scare | 499 | 15 | |
+| 1 step, split read (`SCARE=1`) | 558 (z +4.34) | 31 (z +2.53) | 92 / 90% |
+| odds + sale, split read | **594 (z +6.09)** | **130 (z +9.97)** | 84 / 84% |
+| 1 step, split unknown | 514 (z +1.01) | 23 (z +1.30) | 51 / 47% |
+| **odds + sale, split unknown** | 483 (z −0.98) | **33 (z +2.92)** | 70 / 70% |
+
+So without the hidden split the scare is worth nothing measurable at skill 3 and about doubles skill 4's few wins. Skill 5: no win in 480 games with any version; a second fief in 64 games with odds + sale (split read) against 25. Skill 2 with odds + sale (split read): 394 against 432 of 480 (z −4.83): there waiting wins 90%.
+
+**As an option, not a rule** (Chris, 2026-12-22: *it works when the conditions are right ... it needs to be treated as an option one takes when the circumstances arise*). Whole-game races average the boards that offer a scare with those that never do. `scarelab/option.py` plays the preset without it, saves the board when the honest rule (odds + sale, split unknown) would first commit, and plays on from there on the same dice, 30 years: `pass`, `once`, or `keep` (this one and every later one). **How often one is offered while we hold one fief: 74 / 68 / 75 / 61% of 72 games at skills 1-4, 22% of 480 at skill 5.** `keep` against `pass` (40 boards x 4 dice a row, 19 boards at skill 3 with 4+, 108 x 8 at skill 5; z by board):
+
+| offered at | won within 30 y | fiefs after 10 y | better / worse, same dice | first strike worked |
+|---|---|---|---|---|
+| skill 1, 1 fief | 99% -> 78% (z −6.0) | 9.0 -> 9.7 | 57 / 41% | 78% |
+| skill 1, 2-3 | 100% -> 99% | 16.3 -> 16.2 | 64 / 31% | 80% |
+| skill 2, 1 fief | 96% -> 85% (z −3.3) | 5.1 -> 7.2 (z +5.2) | 67 / 31% | 89% |
+| skill 2, 2-3 | 99% -> 99% | 12.2 -> 13.4 (z +3.2) | 61 / 32% | 74% |
+| **skill 3, 1 fief** | **19% -> 39% (z +4.1)** | 2.1 -> 3.3 (z +4.9) | 52 / 32% | 73% |
+| skill 3, 2-3 | 58% -> 61% (z +0.7) | 5.4 -> 6.1 (z +1.8) | 51 / 46% | 60% |
+| skill 3, 4+ | 87% -> 84% (z −0.5) | 10.1 -> 10.4 | 59 / 39% | 44% |
+| skill 4, 1 fief | 0% -> 2% (z +1.8) | 1.0 -> 1.6 (z +2.6) | 39 / 33% | 63% |
+| skill 5, 1 fief | 0 -> 0 | 0.5 -> 0.7 (z +6.5) | 32 / 19% | 69% |
+
+- **It works at every skill**, 1 and 2 included; what changes is what a failure costs. At one fief a failed first strike leaves 43-44% wins at skills 1-2, where passing wins 96-99%. At two or three fiefs, skills 1-2, a failure costs nothing measurable (97-100% still won) and the games both ways won unify 0.7 (z +4.5) and 1.3 (z +3.2) years sooner; at skill 3 it still costs (44% won after a failure, 58% passing). So `FROM_SKILL` was standing in for a question about the board: can we lose this and still be in the game?
+- **It is a chain, not a move.** `once` is within noise at skill 3 (19% -> 22%); `keep` doubles it. Skill 5: three fiefs or more ever held, 0% -> 9% of games.
+- **Nothing seen on the board split good offers from bad ones reliably** (odds, steps, year, force share, exposure of home, prize: halves, `once`, ~20 boards each; many cuts, so single z's of 2 mean little). The hidden one does: against a heavy commander 4-19% worked, against 75-92%.
+- Not covered: only the first offer in each band is tested, 4+ fiefs was not offered at skills 4-5, and `keep` was not raced as a whole-game rule by fiefs held.
+
+**Priced by EV** (Chris, 2026-12-22: *if the player risks a trade and loses, has he really lost anything? ... this is an ev based play*). `scare.EV=1` (with `ODDS=16 BLIND=1 SELL=1 FROM_SKILL=1`; off by default), `scare_ev.py`. Each candidate is fought on copies of the board, and the boards those fights leave are valued against the board as it stands; it strikes if they are worth more. A second candidate sends the most men that still scatter him (the trade). No rule mentions skill or fiefs held.
+- **worth = P(win) + 0.25 x our share of the map's men ten years on.** Ridge logistic per skill on 12 things a player can read (`scare_ev.NAMES`: fiefs, men, harvest share and lord's age as in #156, exposure...), `scare_worth.json`. On held-out games it is calibrated: skill 3 said 15 / 40 / 59 / 83 / 98% by fifths, 16 / 40 / 52 / 82 / 98% came. At skill 5 P(win) is 0 everywhere, so the army term decides alone. The 0.25 is a judgment, not fitted.
+- **Three rounds, each judged on new boards.** Trained on coin-flip scares: skill 2 from one fief fell 96% -> 83%. Trained on its own games: skill 1 from one fief 99% -> 91%. The cause: passing was priced as *pass now, gamble later*. `FLOOR=1`: passing is worth at least what never gambling is worth (a second fit, on games without the scare).
+
+The final test (offers at seeds 9200+, unused before; 4 dice, same dice both ways, 30 years, z by board):
+
+| offered at | boards | took it at once | won, pass -> EV | same without the floor | men's share of the map at 10 y |
+|---|---|---|---|---|---|
+| skill 1, 1 fief | 40 | 18% | 100% -> 99% (z −1.4) | 94% | 61 -> 65% (z +2.8) |
+| skill 1, 2-3 | 40 | 35% | 100% -> 100% | 100% | 97 -> 98% |
+| skill 2, 1 fief | 40 | 15% | 97% -> 96% (z −0.6) | 89% | 43 -> 48% (z +4.0) |
+| skill 2, 2-3 | 40 | 65% | 100% -> 98% (z −1.8) | 99% | 78 -> 84% (z +2.5) |
+| **skill 3, 1 fief** | 40 | 35% | **27% -> 54% (z +5.8)** | 54% | 22 -> 26% (z +3.7) |
+| skill 3, 2-3 | 33 | 79% | 67% -> 73% (z +1.1) | 77% | 41 -> 50% (z +4.7) |
+| **skill 4, 1 fief** | 37 | 100% | **0% -> 5.4% (z +2.7)** | 5.4% | 9.7 -> 15.0% (z +3.9) |
+| skill 5, 1 fief | 50 | 90% | 0 -> 0 | 0 | 2.5 -> 5.2% (z +4.5) |
+
+Alive after 20 years, pass -> EV: skill 3 from one fief 96 -> 90%, skill 4 87 -> 62%, skill 5 24 -> 33% (z +1.6). At skill 4 it buys its wins with games lost early. Not tested: the final version at 4+ fiefs, whole games, a win at skill 5.
+
+**Where the map allows it, and what it costs** (Chris, 2026-12-22: *I need to know when the map even allows the possibility ... another MIRR ... now the math is reach that point or reach a full invasion*). `scare_map.py` puts every pair (ours, enemy neighbour) to the conditions in order: a lord in his capital, a fief of his to flee to, the way in, a size that scares but doesn't huddle, our men, our gold. The viewer draws it (`replay --pricing`); `scarelab/funnel.py` counts it, on the preset played without the scare.
+- **How far the best pair gets while we hold one fief** (48 games a skill, share of seasons to 1590): nowhere to flee 42 / 46 / 48 / 43 / 56% at skills 1-5, only men or gold short 28 / 25 / 22 / 21 / 32%, open 22 / 22 / 22 / 27 / 4%. At 2-3 fiefs, open in 50-59% of seasons (skills 1-4). The huddle test is almost never what stops it (0-3%).
+- **The skill is not in the huddle test.** `$8EF5` compares men and the 8 stats; `$9CF4`'s skill cut is only in the melee. Median window 0.7 to 1.2-1.3 x his garrison at every skill; an invasion takes 2.0 / 2.4 / 2.9 / 3.6 / 5.0 x. So the scare's edge grows with the skill.
+- **Send the most that still scatters him, not 1.4 x the least.** View hides his split, and a heavy commander (45%+ of the army: 5% of them in 1560-64, 37% in 1570-74, 52% in 1580-90) can't be scared by the small force. The top of the window covers most of them: against an assumed heavy split 0% -> 63% (skill 3, 1 step), against the usual one 89% -> 90%. **Checked against the real splits** (fresh seeds 9400-9402, open pairs where both sizes were on offer, 16 fights each):
+
+| | n | small force: said / came | top of the window: said / came | men won or lost a try, x his garrison |
+|---|---|---|---|---|
+| skill 2, 1 step | 121 | 54 / 51% | 86 / 84% | +0.01 -> +0.57 |
+| skill 2, 2-3 steps | 92 | 41 / 39% | 62 / 66% | −0.21 -> +0.25 |
+| skill 3, 1 step | 130 | 42 / 41% | 79 / 77% | −0.24 -> +0.38 |
+| skill 3, 2-3 steps | 107 | 31 / 30% | 59 / 56% | −0.43 -> +0.08 |
+| skill 4, 1 step | 22 | 45 / 28% | 78 / 77% | −0.52 -> +0.51 |
+| skill 4, 2-3 steps | 23 | 36 / 36% | 61 / 64% | −0.32 -> +0.23 |
+
+- This corrects *more men is not a better scare* above: that was read off his split, and past the window. An invasion that wins loses 1.1-1.9 x his garrison in men.
+- **As a MIRR** (`expand.attack_mirr` with the scare's own men, odds and survivors): 1-step pairs, better size, median a season against the invasion's: 35 / 23%, 29 / 12%, 27 / 5%, 28 / −5% at skills 1-4; better than the invasion in 84-94% of pairs, over the home rate in 82-94%. It prices a lost battle's risk to home as an invasion's, so an emptied home is priced too kindly (`exposed` is shown beside it).
+- Skill 5 gave one priced open pair on a 1-step route.
+
+**The scare as a MIRR attack, raced** (Chris, 2026-12-22: *Build and race it*). `scare.MIRR=12 LONE=1 ODDS=16 BLIND=1 SELL=1 FROM_SKILL=1`, the module defaults since the race. On a fief's turn `scare_map` prices its scares at both sizes; the best is taken when its MIRR beats every invasion from there and the home rate. Home is lost as often as the logs say with that many AI neighbours still to act (`scare_map.HOME`), and from an only fief a lost battle also costs P(win) x the board's harvest annuity.
+- **Found on seeds 9800-9809** (240 games a skill, wins at skills 1 / 2 / 3 / 4): no scare 223 / 206 / 104 / 1; `EV` 224 / 201 / 110 / 21; MIRR alone 203 / 190 / 129 / 27; MIRR and `SAVE=4` (hire toward it, hold its gold) 203 / 189 / 130 / 14. MIRR's losses at skills 1-2 all followed scares from one fief (skill 1: 153 won without, 135 with; from two or more, 67 and 67). A rate of return does not see that a loss there ends the game.
+- **`LONE=1`:** from an only fief a size must also be worth more than passing by `scare_ev`. 223 / 205 / 134 / 29. `SAVE` did not pay and stays off.
+- **Confirmed on seeds 10000+**, unused before (2 dice, 12 starts, z by board; the preset reads the hidden split, the MIRR rule does not):
+
+| | games | no scare | one-step rule (the preset then) | MIRR + `LONE` | against no scare | unified sooner, games both won |
+|---|---|---|---|---|---|---|
+| skill 1 | 240 | 226 | same as none | 224 | −2 (z −1.4) | 0.7 y (z 4.5) |
+| skill 2 | 240 | 217 | same as none | 215 | −2 (z −0.8) | 1.9 y (z 7.3) |
+| **skill 3** | 480 | 255 | 280 | **311** | **+56 (z +5.5)**; preset +31 (z +3.2) | 4.9 y (z 9.5) |
+| **skill 4** | 480 | 5 | 19 | **53** | **+48 (z +6.9)**; preset +34 (z +4.8) | |
+| skill 5 | 240 | 0 | not run | 0 | 0 | |
+
+- It lives more dangerously: games lost to a later invasion go 26 -> 46 of 480 at skill 3 and 105 -> 146 at skill 4; old age falls 144 -> 64 and 287 -> 190.
+- Skill 5: three fiefs or more in 9 of 240 games against 3; no win.
+
+**Two games stepped through** (Chris, 2026-12-22, dice 0, skill 3, played without the scare): Echizen 9300 (*plenty of opportunity to try to expand earlier*) had a scare open that beat the home rate every year from 1563 to 1571 and every year from 1578 to 1602; it held 92 men to 1568, then about 3,000 men in three or four fiefs against invasion lines of 1,300-1,800 for one. Iseshima 9302 had one every year from 1571 to 1579; from 1580 to 1586 nearly every lord had nowhere to flee, and gold went from 5,400 to 15,000 on 5-11 fiefs: the idle treasuries again, which the scare does not touch.
+
+| wins (dice 0-7; year at dice 0) | no scare | one-step rule | MIRR |
+|---|---|---|---|
+| Echizen 9300 | 4 of 8 (old age 1604) | 4 (1575) | 4 (1579) |
+| Iseshima 9302 | 3 of 8 (1593) | 3 (1584) | 7 (1587) |
+
+**Promoted, 2026-12-22: the MIRR rule** (Chris: *Swap it in*), at every skill. Checked against the confirmation race's rows (wins, ends, yearly rows and scare log): the bare preset reproduces the MIRR arm 70 of 70 (14 a skill), `@expand.SCARE=0` the no-scare arm 15 of 15, and the old values the one-step arm 20 of 20. Rows raced under the one-step rule need `@scare.MIRR=0 @scare.LONE=0 @scare.ODDS=0 @scare.BLIND=0 @scare.SELL=0 @scare.FROM_SKILL=3`; labs written for it call `scare.one_step()` (32 of 32 rows).
+
+**Promoted first, 2026-12-21:** `SCARE = True` (module default), one-step rule. Checked on seeds 8000-8001, 2 dice, 48 games a skill: skills 1 and 2 are the same games with it on or off (`FROM_SKILL = 3`); at 3 and 4 the default reproduces the holdout's scare rows and `SCARE=0` the old preset's, 48 of 48 each. **The one-step rule at skills 3 and up: skill 3, 530 of 960 (55.2%), holdout 558 of 960 (58.1%); skill 4, 62 of 1,920 (3.2%), holdout 31 of 960 (3.2%).** Skills 1-2 are unchanged. Skill 5 is not measured beyond Kitabata's 80 games (0 wins with or without). Replays of older rows at skill 3 and up need `@expand.SCARE=0`.
+
+**Open:** the stall the scare cannot touch: idle gold on ten fiefs that no one striker can use (Iseshima 9302, 1580-86). Skill 5, still without a win. Routes of 4 steps and more.
 
 **Races** (bench seeds 6000-6019, plus 7000-7019 at skill 4; holdout 8000-8019 at skills 3-4; skill 2 bench only; 12 fiefs, 4 dice; each cell is the change in wins vs #160):
 

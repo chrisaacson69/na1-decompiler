@@ -1,4 +1,5 @@
 <title>NA1 Game Viewer</title>
+<meta name="claude:search" content="A season by season viewer for simulated games of the NES strategy game Nobunaga's Ambition. Pick a game and step through its seasons: a map of the 17 fiefs with armies, battles and possible scares, charts of the whole game, and tables of what each fief did and why.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;600&family=JetBrains+Mono:wght@400;600&display=swap">
 <style>
@@ -69,6 +70,8 @@ tbody tr { cursor: pointer; }
 .bar3 { display: inline-flex; height: 8px; width: 120px; border-radius: 2px; overflow: hidden; vertical-align: 0; margin-right: 8px; background: var(--rule); }
 .bar3 i { display: block; height: 100%; } .bar3 .bw { background: var(--attack); } .bar3 .bh { background: var(--hunt); } .bar3 .bk { background: var(--accent); }
 .empty { color: var(--muted); padding: 24px 0; }
+.force { display: block; width: 150px; height: 22px; }
+.conds { display: inline-flex; gap: 3px; } .conds i { width: 9px; height: 9px; border-radius: 50%; border: 1.5px solid var(--rule); } .conds i.y { background: var(--safe); border-color: var(--safe); } .conds i.n { background: var(--coming); border-color: var(--coming); }
 .board { position: relative; }
 .board svg { display: block; width: 100%; min-width: 560px; height: auto; }
 .board image { image-rendering: pixelated; }
@@ -102,6 +105,8 @@ tbody tr { cursor: pointer; }
         <button type="button" data-k="all" aria-pressed="true">Any skill</button>
         <button type="button" data-k="2" aria-pressed="false">Skill 2</button>
         <button type="button" data-k="3" aria-pressed="false">Skill 3</button>
+        <button type="button" data-k="4" aria-pressed="false">Skill 4</button>
+        <button type="button" data-k="5" aria-pressed="false">Skill 5</button>
       </span>
       <select id="game" aria-label="Game"></select>
     </div>
@@ -118,13 +123,25 @@ tbody tr { cursor: pointer; }
   <div class="panel">
     <div class="bar" style="justify-content: space-between">
       <h2 id="boardh" style="margin:0">The board</h2>
-      <button type="button" id="names" aria-pressed="true">Names</button>
+      <span class="bar"><button type="button" id="scares" aria-pressed="true">Scares</button>
+      <button type="button" id="names" aria-pressed="true">Names</button></span>
     </div>
     <div class="stats" id="boardstats" style="margin-top:6px"></div>
     <div class="board scroll" id="board"><svg id="boardsvg" viewBox="0 0 704 304" role="img" aria-label="The 17 fiefs on the game's map: each fief's army and economy this season, and this season's battles"></svg><div class="tip" id="tip" hidden></div></div>
     <ol class="fights" id="boardfights"></ol>
     <div class="legend" id="boardlegend"></div>
     <p class="note">The map is the cartridge's own (the Map command's two sections, from the ROM). Each fief shows the board at the season's first turn of ours. The circle's area is the men, colored by owner, with a &#9733; on a capital. The green bar is the fief's harvest, the gold and rice the Fall harvest formula pays from the fief as it stands (mean rolls), full at 4,000; gold and rice each stop at the fief's header. Wealth and loyalty feed both, town only gold, and output only rice, so a topped fief is full whatever its town (a battle razes the defender's town). The arrows are the battles fought this season, in the attacker's color: solid if the attacker won, dashed if it lost, numbered in the order fought and listed under the map with the men on each side when it was fought. The board is the season's start and the turn order is shuffled each season, so a fief can be hit after its own army has marched out. Hover a fief for its numbers; click it to select it below.</p>
+  </div>
+
+  <div class="panel scroll">
+    <h2 id="scareh">Where a scare is possible</h2>
+    <div id="scare"></div>
+    <div class="legend">
+      <span><i class="sw" style="background:var(--safe);opacity:.45"></i>the scare's window: fewest men that frighten the lord, to the most that keep his units scattered</span>
+      <span><i class="sw" style="background:var(--ink)"></i>men we have</span>
+      <span><i class="sw" style="background:var(--attack)"></i>men a full invasion needs</span>
+    </div>
+    <p class="note">A pair is stopped by the first condition it fails: a lord in his capital, a fief of his next to it to flee to, a short enough way from where we deploy, a force that is over twice his commander's men yet not strong enough to make his units close up, then our men and our gold. The View screen hides his commander's share, so the odds weigh the usual third against the chance that he holds half or more. MIRR is the planner's own rate of return per season, the same formula for both attacks; home is the best rate our own gifts pay. Shown for games replayed with --pricing.</p>
   </div>
 
   <div class="panel">
@@ -418,6 +435,7 @@ function draw() {
   drawBoard(row);
   drawPreds(row);
   drawPricing(row);
+  drawScares(row);
   drawAxis();
 }
 
@@ -439,13 +457,19 @@ function drawBoard(row) {
   const [W, H] = M.size, at = k => M.at[k], pad = [24, 30, 24, 44];
   svg.setAttribute('viewBox', `${-pad[0]} ${-pad[1]} ${W + pad[0] + pad[2]} ${H + pad[1] + pad[3]}`);
   const ink = css('--ink'), panel = css('--panel'), muted = css('--muted'), accent = css('--accent');
+  let tags = '';
   let h = `<image href="${M.image}" x="0" y="0" width="${W}" height="${H}"></image><rect x="0" y="0" width="${W}" height="${H}" fill="${panel}" opacity="0.5"></rect>`;
   Object.entries(G.neighbors).forEach(([a, bs]) => bs.forEach(b => {
     if (+a < b && at(a) && at(b)) h += `<line x1="${at(a)[0]}" y1="${at(a)[1]}" x2="${at(b)[0]}" y2="${at(b)[1]}" stroke="${ink}" stroke-opacity="0.22" stroke-width="1.5"></line>`;
   }));
+  if (showScares) (row.scare || []).filter(x => x.at in SCARE_LINE && at(x.S) && at(x.T)).sort((a, b) => GATES.indexOf(a.at) - GATES.indexOf(b.at)).forEach(x => {
+    const [c, w, dash] = SCARE_LINE[x.at];
+    h += `<line x1="${at(x.S)[0]}" y1="${at(x.S)[1]}" x2="${at(x.T)[0]}" y2="${at(x.T)[1]}" stroke="${css(c)}" stroke-width="${w}" stroke-opacity="0.75"${dash}></line>`;
+    const dx = at(x.T)[0] - at(x.S)[0], dy = at(x.T)[1] - at(x.S)[1], L = Math.hypot(dx, dy) || 1, o = dx < 0 ? -1 : 1;
+    if (x.p != null) tags += `<text x="${(at(x.S)[0] + at(x.T)[0]) / 2 + 24 * o * dy / L}" y="${(at(x.S)[1] + at(x.T)[1]) / 2 - 12 * o * dx / L + 4}" text-anchor="middle" font-size="11" font-weight="600" fill="${css(c)}">${pc(x.p)}</text>`;
+  });
   const men = k => (row.board[k] ? row.board[k][F.men] : 0);
   const fights = G.battles[row.y * 4 + row.s] || [];   // in the order fought (the ROM shuffles the turn order each season)
-  let tags = '';
   fights.forEach((d, n) => {
     const [x1, y1] = at(d.a), [x2, y2] = at(d.d), L = Math.hypot(x2 - x1, y2 - y1) || 1, ux = (x2 - x1) / L, uy = (y2 - y1) / L;
     const r1 = radius(men(d.a)) + 3, r2 = radius(men(d.d)) + 5, ax = x1 + ux * r1, ay = y1 + uy * r1, bx = x2 - ux * r2, by = y2 - uy * r2;
@@ -489,7 +513,8 @@ function drawBoard(row) {
   document.getElementById('boardstats').innerHTML = (ea ? `<span><b>Our harvest</b>${Math.round(100 * eu / ea)}% of the board</span>` : '') +
     `<span><b>Our men</b>${Math.round(100 * mu / Math.max(1, ma))}% of the board</span><span><b>Battles this season</b>${fights.length}${fights.length ? ` (${ours} ours)` : ''}</span>`;
   document.getElementById('boardlegend').innerHTML = G.series.filter(s => s.c !== null).map(s => `<span><i class="sw" style="background:var(${s.color})"></i>${s.label}</span>`).join('') +
-    `<span><i class="sw" style="background:${clanColor(G.series[0].c + 1)}"></i>other clans (pale tints)</span><span>&#9711; dashed: an empty fief</span>`;
+    `<span><i class="sw" style="background:${clanColor(G.series[0].c + 1)}"></i>other clans (pale tints)</span><span>&#9711; dashed: an empty fief</span>` +
+    (showScares && row.scare ? `<span><i class="sw" style="background:var(--safe)"></i>a scare can be tried now, with its odds</span><span><i class="sw" style="background:var(--hunt)"></i>only men or gold short</span><span><i class="sw" style="background:var(--coming)"></i>he could flee, but too far or no size fits</span>` : '');
   svg.querySelectorAll('.fief').forEach(el => {
     const k = +el.dataset.k;
     el.onclick = () => { selFief = k; draw(); };
@@ -516,6 +541,38 @@ function showTip(k, row) {
 }
 document.getElementById('names').setAttribute('aria-pressed', showNames);
 document.getElementById('names').onclick = e => { showNames = !showNames; store('na1v-names', showNames ? '1' : '0'); e.currentTarget.setAttribute('aria-pressed', showNames); draw(); };
+/* ---------- the scare (na1sim.scare_map): each pair of fiefs against the conditions, in order ---------- */
+const GATES = ['lord', 'retreat', 'far', 'huddle', 'men', 'gold', 'open'];
+const GATE_SAYS = { lord: 'no lord there', retreat: 'he has nowhere to flee', far: 'too far from where we deploy', huddle: 'no size fits the window', open: 'can be tried' };
+const COND = ['a lord in his capital', 'he can flee to a fief next door', 'short enough way', 'a size fits', 'enough men', 'enough gold'];
+const SCARE_LINE = { far: ['--coming', 2, ' stroke-dasharray="2 5"'], huddle: ['--coming', 2, ' stroke-dasharray="2 5"'], men: ['--hunt', 4, ' stroke-dasharray="7 5"'], gold: ['--hunt', 4, ' stroke-dasharray="7 5"'], open: ['--safe', 6, ''] };
+const pc = v => v == null ? '-' : `${Math.round(100 * v)}%`;
+let showScares = store('na1v-scares') !== '0';
+document.getElementById('scares').setAttribute('aria-pressed', showScares);
+document.getElementById('scares').onclick = e => { showScares = !showScares; store('na1v-scares', showScares ? '1' : '0'); e.currentTarget.setAttribute('aria-pressed', showScares); draw(); };
+function drawScares(row) {
+  const el = document.getElementById('scare'), xs = row.scare, hd = document.getElementById('scareh');
+  hd.textContent = 'Where a scare is possible';
+  if (!xs) { el.innerHTML = '<p class="note">Not recorded for this game (replay it with --pricing).</p>'; return; }
+  const n = c => xs.filter(x => c.includes(x.at)).length;
+  hd.textContent = `Where a scare is possible: ${n(['open'])} now, ${n(['men', 'gold'])} short of men or gold, ${xs.length} neighbour${xs.length === 1 ? '' : 's'} in all`;
+  if (!xs.length) { el.innerHTML = '<p class="note">No enemy neighbours.</p>'; return; }
+  const r = xs.map(x => x.r).find(v => v != null);
+  const full = xs.filter(x => x.need), mx = Math.max(1, ...full.map(x => Math.max(x.inv, x.most, x.men)));
+  const bar = x => { const X = v => 220 * v / mx; return `<svg class="force" viewBox="0 0 220 22" role="img" aria-label="window ${x.least} to ${x.most}, we have ${x.men}, invasion ${x.inv}">` +
+    `<rect x="0" y="10" width="220" height="2" fill="${css('--rule')}"></rect>` + (x.most >= x.least ? `<rect x="${X(x.least)}" y="5" width="${Math.max(2, X(x.most) - X(x.least))}" height="12" rx="2" fill="${css('--safe')}" opacity="0.45"></rect>` : '') +
+    `<rect x="${Math.min(217, X(x.men))}" y="1" width="3" height="20" fill="${css('--ink')}"></rect><rect x="${Math.min(217, X(x.inv))}" y="1" width="3" height="20" fill="${css('--attack')}"></rect></svg>`; };
+  el.innerHTML = `<table><thead><tr><th>From</th><th>Target</th><th>Conditions</th><th>Verdict</th><th>Men</th><th>Window</th><th>Send</th><th>Invade</th><th>Works</th><th>MIRR scare / invade${r != null ? ` (home ${(100 * r).toFixed(0)}%)` : ''}</th><th title="AI neighbours that could take home once the men have left">Threats</th></tr></thead><tbody>` +
+    [...xs].sort((a, b) => GATES.indexOf(b.at) - GATES.indexOf(a.at) || (b.mirr ?? -9) - (a.mirr ?? -9)).map(x => {
+      const g = GATES.indexOf(x.at), dots = `<span class="conds">${COND.map((c, i) => `<i class="${i < g ? 'y' : i === g ? 'n' : ''}" title="${c}"></i>`).join('')}</span>`;
+      const say = x.at === 'men' ? `${x.short} men short${x.gshort ? `, ${x.gshort} gold` : ''}` : x.at === 'gold' ? `${x.gshort} gold short` : GATE_SAYS[x.at] + (x.at === 'open' && x.assign ? ', after an Assign' : '');
+      const m = v => v == null ? '-' : `${(100 * v).toFixed(0)}%`;
+      return `<tr class="${x.S === selFief ? 'sel' : ''}" data-k="${x.S}"><td>${G.names[x.S]}</td><td>${G.names[x.T]}</td><td>${dots}</td><td><span class="pill ${x.at === 'open' ? 'SAFE' : x.at === 'men' || x.at === 'gold' ? 'HUNTABLE' : 'sub'}">${say}</span></td>` +
+        (x.need ? `<td>${bar(x)}</td><td class="num">${x.least}-${x.most}</td>` : '<td></td><td></td>') + `<td class="num">${x.send ?? '-'}</td><td class="num">${x.inv}</td><td class="num">${pc(x.p)}</td>` +
+        `<td class="num">${x.mirr == null && x.imirr == null ? '-' : `<b class="${x.mirr > (x.imirr ?? -9) ? 'w-ok' : ''}">${m(x.mirr)}</b> / ${m(x.imirr)}`}</td><td class="num">${x.exposed ?? '-'}</td></tr>`;
+    }).join('') + '</tbody></table>';
+  el.querySelectorAll('tr[data-k]').forEach(t => { t.onclick = () => { selFief = +t.dataset.k; draw(); }; });
+}
 let timer = null;
 function stopPlay() { clearInterval(timer); timer = null; const p = document.getElementById('play'); p.setAttribute('aria-pressed', 'false'); p.textContent = 'Play'; }
 document.getElementById('play').onclick = () => {

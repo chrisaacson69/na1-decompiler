@@ -14,7 +14,7 @@ recorder installed inside it and predlog's hooks on, and checks the yearly rows 
   campaign plans, the MIRR line, the strikes and the running totals), seasons: per season
     y, s, board (every fief at the season's first turn of ours: owner, men, gold, rice, wealth, loyalty, town, output,
     header, morale, capital, the harvest's gold and rice: forecast.harvest_yields), turns (each turn of ours: state, own line, the cheapest target, why no attack, the
-    command and the rule that took it), walls (with --pricing), c (per clan: fiefs, men, gold, rice, output,
+    command and the rule that took it), walls and scare (with --pricing: walls.probe, scare_map.read), c (per clan: fiefs, men, gold, rice, output,
     wealth), h (per clan: the Fall harvest), idle (our men over our lines), keep, age (our lord).
 The cache key is the row's flags, dice, start and seed, the pricing switch and a hash of every na1sim source file,
 so a replay made by other code is never served.
@@ -85,7 +85,7 @@ def record(job):
         if tg["won_year"] and x["y"] > tg["won_year"]:
             break                               # won: the reader plays out the game (read up to unification)
         r = by.get((x["y"], x["s"]), {})
-        seasons.append(dict(y=x["y"], s=x["s"], board=r.get("board"), turns=r.get("turns", {}), walls=r.get("walls"),
+        seasons.append(dict(y=x["y"], s=x["s"], board=r.get("board"), turns=r.get("turns", {}), walls=r.get("walls"), scare=r.get("scare"),
                             c=x["c"], h=x["h"], idle=x["idle"], keep=x["keep"], age=x["age"]))
     return dict(f=f, s=s, d=d, flags=flags, me=tg["me"], won=tg["won"], won_year=tg["won_year"], end=tg["end"],
                 end_year=tg["end_year"], yr=tg["yr"], events=tg["events"], seasons=seasons,

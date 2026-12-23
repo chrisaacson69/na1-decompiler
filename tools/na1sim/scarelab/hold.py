@@ -4,6 +4,7 @@ import sys, json, pickle, random, time
 from multiprocessing import Pool
 sys.path.insert(0, str(__import__("pathlib").Path(__file__).resolve().parents[2]))
 from na1sim import dicerace, scare, expand as X, memmap as M, game, deaths as Dz, policy
+scare.one_step()              # written for the rule before MIRR (scare.ONE_STEP); @scare flags still apply on top
 scare.MAX_FIEFS = 1           # the rule the replayed games were raced under (any number since ledger #161's last race)
 class Stop(BaseException): pass
 FL = "--recover 1 @expand.HIRE_EMPTY=1 @expand.SCARE=1 --skill 4"

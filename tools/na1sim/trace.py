@@ -71,7 +71,7 @@ class Spy:
         self._spy(policy, "set_tax", lambda m, i, t: f"tax {m.r8(M.FIEF_TAX_RATE + i)} to {t}")
         self._spy(policy, "take_loan", lambda m, i, amount=None: "loan", ok=lambda r: r)
         self._spy(X, "send", lambda m, s, d, rice, gold: f"send {rice} rice {gold} gold to {name(m, d)}", ok=lambda r: any(r))
-        self._spy(X, "player_war", lambda m, i, t, men, rice, led=False, rng=None, fought=None:
+        self._spy(X, "player_war", lambda m, i, t, men, rice, led=False, rng=None, fought=None, doctrine=None:
                   f"attack {name(m, t)} with {men}")
         self._spy(X, "move_men", lambda m, s, d, men, lead=False: f"move {men} men to {name(m, d)}", ok=lambda r: r)
 
@@ -216,6 +216,8 @@ def install(seasons, pricing=True):
             cur["row"]["walls"] = dict(r=p["r"], gate=p["gate"], pairs=[
                 [q["S"], q["T"], q["w"], q.get("mirr"), q["line"], q["win"], q["send"], q["keep"], q["menS"], q["menT"],
                  q.get("k40")] for q in p["pairs"]])
+            from . import scare_map                 # #161: where a scare is possible, and its price beside the invasion's
+            cur["row"]["scare"] = scare_map.read(m, me, 16)
         f = m.fief(idx)
         f0 = [m.r16(f + k) for k in FIELDS]
         rate0 = m.r16(M.GOLD_MEN_HIRE_RATE) or 50

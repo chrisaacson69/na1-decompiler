@@ -3,6 +3,7 @@ import sys, json, pickle, copy, random
 from multiprocessing import Pool
 sys.path.insert(0, str(__import__("pathlib").Path(__file__).resolve().parents[2]))
 from na1sim import scare, expand as X, memmap as M, tactical as T, strike as S
+scare.one_step()              # written for the rule before MIRR (scare.ONE_STEP); @scare flags still apply on top
 K = 24
 MIN = "--min" in sys.argv
 def limits(m, idx, t):

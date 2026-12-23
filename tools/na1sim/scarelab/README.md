@@ -21,11 +21,26 @@ py -3.14 ../../tools/na1sim/scarelab/cmp.py 3 m3.jsonl x3.jsonl
 | `hold`, `hold_an` | boards after a won scare, resumed with different follow-ups | `x4.jsonl` -> `post.pkl` -> jsonl |
 | `wait`, `wait_an` | strike now against waiting until home is safe | `x3`/`x4.jsonl` -> `w3`/`w4.pkl` -> jsonl |
 | `many`, `many_log` | the scare from any number of fiefs, on resumed boards (read with `hold_an`) | `post.pkl` -> jsonl |
+| `opening` | the first gate that stops the scare on each one-fief home turn to 1564 | plays its own games |
+| `video_attacks` | the runner's attacks and defences from a `video_read` log | `full.log.txt` -> json |
+| `video_exits` | whether each lord attacked had a neighbour to flee to | `full.log.txt`, `atk.json` |
+| `odds`, `odds_big` | the odds of a scare by route length on saved boards; the same with 2x and 3x the men | plays -> `odds.pkl` -> jsonl |
+| `option`, `option_an` | each offered scare taken or passed from the same board, by skill and fiefs held | plays -> `opt*.pkl` -> jsonl |
+| `funnel` | which condition stops the scare and how often, by skill and fiefs held; both force sizes against his real split (`scare_map`) | plays -> `.jsonl`; `--report` |
+| `mirr_an` | the MIRR scare race: strikes, survival and version against version (runs: `traces/scare/mirr_*.sh`) | `scdiag` races |
+| `evdata`, `evfit` | training games, and the fit of a position's worth for `scare_ev` | plays -> `.pkl` -> `scare_worth.json` |
+| `ev_an`, `ev_trade` | the EV player against passing on shared boards; how often it sends the whole army | `option` runs; `option save` |
+| `odds_an` | wins of any arm against a base on shared boards | races |
 
 - **Replays pin `scare.MAX_FIEFS = 1`**, the rule the replayed games were raced under. A strike entry in `sc_log` is
   (year, season, from, target, men, fiefs held, won); files from before 2026-12-21 evening lack *fiefs held*.
 - `p3`/`p4.jsonl` were raced under the first rule (0.85 x his garrison, commit `38814ae`). `sites` and `splitlab` replay them, so
   regenerating `sites.pkl` or `lab.jsonl` exactly needs that commit.
+- **The preset's scare changed on 2026-12-22** from the one-step rule to the MIRR rule. Labs written for the one-step rule call
+  `scare.one_step()` at import. To race or replay that rule in `scdiag`/`dicerace`, pass `@scare.MIRR=0 @scare.LONE=0 @scare.ODDS=0
+  @scare.BLIND=0 @scare.SELL=0 @scare.FROM_SKILL=3`; an arm with fewer of them mixes the two rules.
+- `expand.SCARE` is on by default since 2026-12-21. To replay an older arm that raced without it (`AG`, `FS`), pass
+  `@expand.SCARE=0`; `early/` was written while it was off.
 - `early/` is the first day's work, before the rule was a module: the flee and route labs, `fleefork` and `fsrace` (the ledger's
   "free Assign" rows; `FS_STEPS=1 ... fsrace.py` still reproduces `f1_3.jsonl`), `guard` (now `scare.Guard`), the skill-2
   diagnosis (`s2*`, `reach`) and the skill-4 stall census (`s4stall`, `onefief`, `converge`). Kept as the record; use the above.

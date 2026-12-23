@@ -3985,7 +3985,7 @@ def recover_rung(m, idx):
 # commander, and at the capital his death is the faction (Hojo 3019: 9 men beside a 21-man commander). DEF_ASSIGN:
 # a capital that is not SAFE, its commander row under 10% of the army (an attack's 1/99), Assigns 100/0.
 DEF_ASSIGN = False
-SCARE = False                           # #161: skill >= 3: scare an AI lord off a 1-step capital (scare.py)
+SCARE = True                            # #161: the scare as one more attack priced by MIRR (scare.py); 0 = the #160 preset
 DEF_LOG = []
 
 
@@ -4805,10 +4805,18 @@ def expand_policy(m, idx, rng):
         GATE_SCOPE, _TAPER_GS = False, False
     if _TO_SAVED or HOLD_ALL_TO or AIM_KEEP_TO or STRIKE_ODDS_TO or FALL_BUDGET_TO:
         _to_switches(len(owned(m, m.fief_owner(idx))))
-    if SCARE:                               # #161: the scare (scare.py), skill 3 and up
+    if SCARE:                               # #161: the scare (scare.py)
         from . import scare
-        if scare.turn(m, idx, rng):
+        got = not scare.FENCED[0] and scare.turn(m, idx, rng)
+        if got is True:
             return
+        if got:                             # scare.SAVE: the rest of the turn leaves the scare's gold alone
+            scare.FENCED[0] = True
+            try:
+                with _fenced(m, idx, got):
+                    return expand_policy(m, idx, rng)
+            finally:
+                scare.FENCED[0] = False
     if STRIKE:
         record_men(m)
     if REFILL and refill_act(m, idx):       # #131: a pledged refill first, before anything else spends the turn

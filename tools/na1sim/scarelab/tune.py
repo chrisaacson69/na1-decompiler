@@ -3,6 +3,7 @@ import sys, json, pickle, random
 from multiprocessing import Pool
 sys.path.insert(0, str(__import__("pathlib").Path(__file__).resolve().parents[2]))
 from na1sim import scare, memmap as M, tactical as T, strike as S
+scare.one_step()              # written for the rule before MIRR (scare.ONE_STEP); @scare flags still apply on top
 K = 48
 DEF = {k: getattr(scare, k) for k in ("MARGIN","FLOOR","RICE_DAYS","BULLY","BULLY_WAIT","DETOUR")}
 def one(a):

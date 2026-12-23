@@ -4,6 +4,7 @@ import sys, json, copy, random, os, collections as C
 from multiprocessing import Pool
 sys.path.insert(0, str(__import__("pathlib").Path(__file__).resolve().parents[2]))
 from na1sim import dicerace, scare, memmap as M, tactical as T, reaction
+scare.one_step()              # written for the rule before MIRR (scare.ONE_STEP); @scare flags still apply on top
 scare.MAX_FIEFS = 1           # the rule the replayed games were raced under (any number since ledger #161's last race)
 HERE = os.getcwd()                     # the folder of the race files
 VARS = {"3/95/2": (3, 95, 2, 0, 0), "15/83/2": (15, 83, 2, 0, 0), "22/76/2": (22, 76, 2, 0, 0), "33/65/2": (33, 65, 2, 0, 0)}
