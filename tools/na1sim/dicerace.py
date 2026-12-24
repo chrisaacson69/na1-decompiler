@@ -95,7 +95,9 @@ def _set(sets):
         mod, attr = key.rsplit(".", 1)
         m = importlib.import_module("na1sim." + mod)
         _DEFAULTS.setdefault((mod, attr), getattr(m, attr))
-        setattr(m, attr, type(_DEFAULTS[(mod, attr)])(int(val)) if isinstance(_DEFAULTS[(mod, attr)], (bool, int)) else val)
+        d = _DEFAULTS[(mod, attr)]              # a tuple of ints is written 0,1,2,3
+        setattr(m, attr, type(d)(int(val)) if isinstance(d, (bool, int)) else tuple(int(v) for v in val.split(","))
+                if isinstance(d, tuple) else val)
 
 
 def cause(g):

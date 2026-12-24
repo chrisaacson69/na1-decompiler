@@ -40,6 +40,15 @@ py -3.14 ../../tools/na1sim/scarelab/cmp.py 3 m3.jsonl x3.jsonl
 | `gold_where` | gold lost to the Fall cap by distance from the front, and which turn let it go (#166) | `mw.pkl` -> `gw.jsonl` |
 | `idle_men`, `assign_an` | which wall holds each fief's men in a war season, and the Assign turns of ready attackers (#167) | boards `.pkl` -> `im.jsonl` |
 | `mix_lab` | the preset's real attacks, each fought with every army mix; the source of `expand.MIX_WIN` (#168) | plays -> `mx.pkl` -> `mx.jsonl` |
+| `retake` | when an AI takes one of our fiefs, how soon it is ours again, and the men beside it (#169) | preset games -> jsonl |
+| `video_tactics` | the runner's cavalry turn by turn against our attack rule on the same board (#170) | `battles.jsonl` |
+| `scare_men` | men hired against men joined by scares, and the scares passed up (#171) | whole games |
+| `bait_lab` | a border fief emptied into its neighbour, to be scared back (#171) | `men_worth save` boards |
+| `scare_calib` | planned odds of every real scare against how it ended (#171) | whole games |
+| `bold` | scares and other attacks made, won and paid for, arm against arm (#172) | `scdiag` rows |
+| `slip_lab` | our real attacks with `strike.SLIP` / `WEAK`, at any share of the men (#170) | `mx.pkl` -> jsonl |
+| `clock_lab` | saves our real defences; tests waiting out a lone lord (#170) | preset games -> `cl.pkl` -> jsonl |
+| `defend_lab` | those defences with the runner's mix, cavalry and walking commander (#170) | `cl.pkl` -> jsonl |
 | `late_race` | races a rule that acts only from a share of the board on, replaying only the games it can change (#162) | plays -> race `.jsonl` |
 | `odds_an` | wins of any arm against a base on shared boards | races |
 

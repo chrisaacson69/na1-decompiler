@@ -57,6 +57,9 @@ MIRR_STEPS = 3              # the longest route MIRR looks at (4-6 steps beat th
 FENCED = [False]            # the rest of a turn being played with the scare's gold held back
 BLIND = 1                   # 1: only what a player knows of his split (View does not show it): the one seen in our last
 #                             battle there while the same lord holds it, else USUAL, and the odds cut by `heavy`
+HEAVY_DRAW = 1              # 1: price a heavy commander on splits drawn by $960C's own rule (`drawn`), not on the one mean split
+#                             scare_ev.HEAVY: 55% in the commander is scared where the real 60-65% are not (#172; on since 2026-12-23; 0: that)
+HEAVY_SIZE = 0              # N (with MIRR): try also the size whose cavalry passes 2 x a commander holding N% of the garrison
 USUAL = (32, 26, 20, 11, 11)  # an AI fief's everyday split (his commander 30-33% on real boards, and in the video)
 FROM_SKILL = 1              # never below this skill (3 for the one-step rule, which lost games at skill 2, #161)
 ONE_STEP = dict(MIRR=0, LONE=0, ODDS=0, BLIND=0, SELL=0, FROM_SKILL=3)     # the rule before MIRR (preset 2026-12-21/22)
@@ -206,9 +209,21 @@ def heavy(m, t):
     return 0 if known(m, t) else 1 - 0.99 ** (4 * (m.r16(M.CURRENT_GAME_YEAR) - 1560) + m.season)
 
 
+def drawn(j):
+    """The j-th heavy split: $960C gives 50/5/5/5/5, five 5s dealt at random and one more to unit 1 or 2. The commander's share
+    goes by its odds over 12 draws (50: 4, 55: 5, 60: 2, 65: 1; exactly 33 / 41 / 20 / 6%), the rest by its own dice."""
+    c = (55, 50, 60, 55, 50, 55, 50, 60, 55, 50, 55, 65)[j % 12]
+    r, row = random.Random(960 + j), [c, 5, 5, 5, 5]
+    for _ in range(5 - (c - 50) // 5):
+        row[1 + r.randrange(4)] += 5
+    row[1 + r.randrange(2)] += 5
+    return row
+
+
 def fights(m, idx, t, men, k, row=None):
     """k strikes on t with `men`, his placement unknown, each on a copy of the board with its own dice, so the game's own
-    dice are neither read nor moved: yields (the board after, won). row: the split to give him when we have not seen it."""
+    dice are neither read nor moved: yields (the board after, won). row: the split to give him when we have not seen it
+    (HEAVY_DRAW: any row stands for a heavy one, drawn anew for each fight)."""
     blob = pickle.dumps(m)
     for j in range(k):
         c = pickle.loads(blob)
@@ -216,7 +231,7 @@ def fights(m, idx, t, men, k, row=None):
         if BLIND:
             _believe(c, t)
             if row and not known(m, t):
-                for i, v in enumerate(row):
+                for i, v in enumerate(drawn(j) if HEAVY_DRAW else row):
                     c.w8(M.PROVINCE_UNIT_TYPE_PCT + t * 5 + i, v)
         f = c.fief(idx)
         for i, v in enumerate(split_for(m, idx)):

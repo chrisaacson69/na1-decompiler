@@ -78,8 +78,13 @@ def _price(m, owner, x, k):
     x["isend"], x["iline"] = (q["send"], q["line"]) if q else X._stage_line(m, S, T, owner)
     old = _flags(BLIND=1)
     try:
-        for men in [x["need"]] + [big] * (big > 1.1 * x["need"]):
-            z = dict(men=men, p0=won(men, k), ph=won(men, max(2, k // 2), scare_ev.HEAVY) if h else None,
+        sizes = [x["need"]] + [big] * (big > 1.1 * x["need"])
+        if scare.HEAVY_SIZE and h:
+            hv = next(k for k in range(2, 8 * x["D"] + 50) if scare.deal(k, scare.split_for(m, S))[1] > 2 * x["D"] * scare.HEAVY_SIZE // 100)
+            if 1.1 * x["need"] < hv < big / 1.1:
+                sizes.append(hv)
+        for men in sizes:
+            z = dict(men=men, p0=won(men, k), ph=won(men, k if scare.HEAVY_DRAW else max(2, k // 2), scare_ev.HEAVY) if h else None,
                      exposed=scare.exposed(c, S, T, men))
             z["p"] = round((1 - h) * z["p0"] + h * (z["ph"] or 0), 3)
             z["mirr"], z["ka"] = _mirr(m, owner, x, men, z["p"], bill, r, z["exposed"])

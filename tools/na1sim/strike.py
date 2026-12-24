@@ -332,6 +332,12 @@ def _distances(m, src):
     return dist
 
 
+# The skill-5 runner's two habits beside a guard (#170). SLIP: with a free square nearer the enemy commander, step there and
+# leave the guard (1: only onto a square beside the commander; 2: any nearer one). WEAK: of the guards in the way, the smallest first.
+SLIP = 0
+WEAK = False
+
+
 class Charge:
     """The attack doctrine (Chris, 2026-11-12). The AI defender puts its commander on the castle seat
     and its other units around him, and it places first, so his cell is known when we place. Our
@@ -443,8 +449,13 @@ class Charge:
         # commander, the one with the most of our units already beside it (each extra attacker on a
         # unit in one turn adds 20%, the $7BEE momentum: the AI's spread wins by it, a lone column not)
         blockers = [n for n in NB[here] if n in enemy_at and (dist.get(n, 99) < d0 or n in NB[target])]
+        if SLIP and blockers:
+            free = [n for n in NB[here] if dist.get(n, 99) < d0 and not T.is_any_unit_at_tile(m, *n)]
+            if any(n in NB[target] for n in free) if SLIP == 1 else free:
+                blockers = []
         if blockers:
-            n = max(blockers, key=lambda c: (sum(1 for o in ours if o in NB[c]), -dist.get(c, 99)))
+            men = lambda c: -m.r16(m.unit_strength_ptr(es, enemy_at[c])) if WEAK else 0
+            n = max(blockers, key=lambda c: (sum(1 for o in ours if o in NB[c]), men(c), -dist.get(c, 99)))
             return ("attack", enemy_at[n])
         closer = sorted((dist.get(n, 99), -sum(1 for e in enemy_at if e in NB[n]), n)
                         for n in NB[here] if dist.get(n, 99) < d0)

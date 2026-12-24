@@ -81,7 +81,7 @@ def choose(m, idx, got):
         h = scare.heavy(m, t)
         v = mean(t, men, scare.ODDS)
         if h:
-            v = (1 - h) * v + h * mean(t, men, max(2, scare.ODDS // 4), HEAVY)
+            v = (1 - h) * v + h * mean(t, men, 12 if scare.HEAVY_DRAW else max(2, scare.ODDS // 4), HEAVY)
         LOG.append((m.r16(M.CURRENT_GAME_YEAR), m.season, idx, t, men, round(now, 4), round(v - now, 4)))
         if v - now > MIN:
             out.append((v - now, x))

@@ -91,6 +91,101 @@ Scenario-start values in `17Diamyo.txt`; the strongest assassins by the entry-#1
 
 ## Ledger (newest first)
 
+### #172 — The scare's odds against a heavy commander corrected (`scare.HEAVY_DRAW`): planned now matches worked, no fewer attacks, wins level (Chris, 2026-12-23)
+
+Chris: *I dont mind fixing percentages ... I do want this raced ... I want to make sure we are not too cautious on making attacks.* His split stays hidden: no RAM reading. On in the preset since 2026-12-23, at his word (`@scare.HEAVY_DRAW=0` = before).
+
+**Cause.** Not how often we expect a heavy commander (expected / real on unseen fiefs: .44 / .43 at skill 3, .49 / .51 at skill 4), as #171's report supposed, and not picking the luckiest of 12 trial fights (the strikes chosen, priced again on 60 other dice, keep their odds: .74 / .77). It is the split tried: always 55/12/13/10/10. `$960C` puts 50 / 55 / 60 / 65%+ in the commander (33 / 41 / 20 / 6%), and a send that scares 55% mostly fails above it (56-61%: planned .72, real .35, 56 strikes). On heavy commanders not seen before: planned .60, worked .44; on the usual split .85 / .88.
+
+**Fix.** `HEAVY_DRAW=1`: each trial fight draws the split by `$960C`'s rule (`scare.drawn`), 12 fights instead of 6. `scare_calib`, 72 games, planned / worked: skill 3 .73 / .71 -> .71 / .70, skill 4 .77 / .66 -> .69 / .67; planned at .95 or more, skill 3 .99 / .88 -> .98 / 1.00, skill 4 1.00 / .83 -> .99 / .90. `HEAVY_SIZE=60` (also try the send that scares a 60% commander) played nearly the same and was not raced.
+
+**Race** (seeds 10490-10499, 2 dice, 12 starts, 240 games an arm; `bold.py` counts the attacks):
+
+| skill | won, preset | won, fixed | unified, games both won | scares a game | other attacks a game |
+|---|---|---|---|---|---|
+| 2 | 209 | 208 (z -0.4) | -0.05 y (z -0.4) | 7.02 -> 6.93 | 12.30 -> 12.31 |
+| 3 | 172 | 174 (z +0.5) | +0.80 y (z +2.0) | 8.03 -> 8.55 | 11.61 -> 12.05 |
+| 4 | 45 | 52 (z +1.4) | +0.06 y (z +0.1) | 5.95 -> 6.23 | 4.33 -> 4.45 |
+
+- Not more cautious: scares and attacks together a year played are 1.25 -> 1.24, 1.01 -> 0.99, 0.59 -> 0.60.
+- Not better either: +8 of 720 games (z +1.2), and the share of scares that work does not move (75 / 71 / 71% -> 74 / 71 / 71%). True odds change which scare is taken, not how good the ones on offer are. The 0.8 years at skill 3 is one z of 2 among six tests.
+
+### #171 — Defending with the even split helps only when we outnumber the attacker; losing a fief on purpose to scare it back does not pay; a scare planned at 95% works 83-88% of the time (Chris, 2026-12-23)
+
+Chris: with 3/95/2 the default, *we might have thrown the baby out with the bathwater* on defence; and the runner loses a fief on purpose, *we are not very good at using [the scare] as an alternate way to gain men*. Then: few places allow it, and *that 1 in 20 can mean an immediate game over ... best as a skill3+ idea*. Preset unchanged.
+
+**Defence** (`defend_lab ... now,mix,even`; 911 saved invasions, 12 dice, share held as split now / 3/95/2 / even):
+
+| skill | now | 3/95/2 | even | even - now at 1.5x the attacker or more |
+|---|---|---|---|---|
+| 2 (392) | .477 | .456 | .478 | +.097 (z +2.3, 72) |
+| 3 (290) | .295 | .282 | .245 (z -3.0) | +.110 (z +2.0, 41) |
+| 4 (229) | .156 | .153 | .068 (z -5.7) | -.182 (z -2.4, 22) |
+
+- Below 1.5x the even split is level at best and usually worse. By fief (15-44 invasions each) it leads at 5, 14 and 17 at skill 2 (z 2.0-2.4) and at none at skills 3-4; with 16-17 fiefs a skill, two or three at z 2 are weak evidence.
+- The `MIX_GAP` races agree: invaded after year 1, 5 -> 6 / 25 -> 27 / 67 -> 69 of 240 games at skills 2 / 3 / 4.
+
+**The runner's men**: 3,085 hired in the whole run, 2,077 joined through 19 flights (read at each battle's end). 8 of the 16 fiefs he retook came back by a flight; he had left one man in 12 of the 16. That it was on purpose is a reading, the log shows only the men.
+
+**Ours** (`scare_men`, 60 games a skill): scares bring 15% / 24% of (hired + joined) at skills 3 / 4 (his 40%), and our price already counts his garrison (`_mirr`: kept = sent + D, at the hire rate). With 2+ fiefs, a scare that gains men on paper is open 3.9 / 2.5 target-seasons a game; we take 68% / 77%, and 80% / 83% when the fief was once ours.
+
+**Bait** (`bait_lab`, 406 boards with 2+ fiefs, 1 dice, 6 years on; a border fief beside a lord empties into a neighbour one step from its castle; the move costs no turn, which flatters it): the place exists on 290 of 320 / 116 of 152 boards.
+
+| skill | fief fell | to a lord in person | back | fiefs +1y | +2y | +6y | men +2y |
+|---|---|---|---|---|---|---|---|
+| 3 | 77% | 43% | 89% | -0.72 (z -6.0) | -0.42 (z -2.7) | +0.28 (z +1.1) | -126 (z -3.9) |
+| 4 | 78% | 40% | 57% | -0.61 (z -4.5) | -0.44 (z -2.3) | -0.53 (z -1.8) | -125 (z -1.9) |
+
+More than half the takers are not a lord in person, so there is nobody to scare. 2-4 fiefs: +0.58 (z +1.0) / -0.06 at six years.
+
+**The risk**: after a failed scare the game was over within a season in 5 of 16 with one fief (1 of 6 at skill 3, 4 of 10 at skill 4) and 0 of 224 with two or more.
+
+**The odds** (`scare_calib`, 72 new games, all 489 strikes in the log matched): planned / worked .73 / .71 at skill 3, .77 / .66 at skill 4. Planned at .95 or more: .99 / .88 (69) and 1.00 / .83 (42). What is hidden decides it: against a commander with under 36% of the garrison 87% / 82% work, with 50% or more 54% / 52%, and we plan the same odds for both.
+
+Not done: the even split at 1.5x has not been built or raced. The odds: #172.
+
+### #170 — The skill-5 run's battles move by move: his cavalry plays our attack rule on three turns in four, and none of his other battle habits is worth much on our boards (Chris, 2026-12-23)
+
+Chris: *we should also have a log that is only the battles.* `battles.jsonl` (65 battles, every move); #169 had used only its army sizes and results.
+
+**His cavalry against ours** (`scarelab/video_tactics.py`: `strike.Charge` asked for its move on the exact board of each of his 198 readable attacking cavalry turns): the same on 148. Beside the lord 43 of 43 strike, as we do. The parting is beside a guard: in 15 turns he walks on where our rule stops to fight the guard, and with several guards in reach he takes the smaller first.
+
+| habit | tested on | result |
+|---|---|---|
+| walk past a guard to a square beside the lord (`strike.SLIP=1`) | our 1,331 real attacks, 8 dice (`slip_lab`) | massed army: men left a man sent .493 -> .500 (z +7.7), wins 97.6 -> 97.4%. With half the men: wins 36.9 -> 38.4% (z +3.5) |
+| walk past to any nearer square (`SLIP=2`) | 678 of those, 16 dice | worse: massed army 97.1 -> 88.9% (z −6.1) |
+| the smaller guard first (`strike.WEAK`) | the 1,331 | nothing |
+| fight from forest | his 106 attacks with the square read | not a habit: forest under him in 43, 36 expected by chance |
+| roamers dead, let a stronger lone lord run out of days (battle 38) | our 331 invasions defended, 24 games at each of skills 3-4 (`clock_lab`) | nothing: comes up in 2-3% of battle-runs |
+| defend with 3/95/2 | the same (`defend_lab`) | nothing: +0.7 points at skill 3, −1.3 at skill 4 |
+| cavalry at the enemy lord on defence | the same | worse: −6.5 points at skill 3 (z −4.1), −8.9 at skill 4 (z −2.6) |
+| the commander walks away instead of holding the castle | the same | nothing |
+
+`SLIP` and `WEAK` are in `strike.py`, off. The attacks tested at full size were chosen by a forecast that plays the present rule, which favours it; hence the smaller armies.
+
+**Not explained: his defences.** With a real garrison (41-220 men) he held 7 of 8, at 0.8 to 1.5 times the attacker. Ours at 1-1.5 times hold 52% (skill 3) and 46% (skill 4), and at 1.5 times or more only 58% and 47%. Eight battles is few, and none of the habits above accounts for it.
+
+### #169 — The skill-5 run read again: he attacks in Summer, sends nearly everyone and takes lost fiefs back; Summer attacks raced, promising at skill 3 and nothing at skill 4 (Chris, 2026-12-23)
+
+Chris: *maybe we can look through those to see if there are any tricks we have missed.* One winning run, so a source of ideas, not proof. #161 had mined the scares; this is the rest (`battles.jsonl`, `full.log.txt`, `atk.json`).
+
+- **Summer.** 12 of his 41 attacks, 11 won (Spring 9 of 10, Winter 6 of 7, Fall 6 of 12). `expand.SEASONS = (2, 3, 0)` has said *never Summer* since #48, and no race of it was found here.
+- **Retakes.** He lost 16 fiefs, 12 of them held by one man, and took back all 16: 6 by the next season, 12 within a year. The preset (`scarelab/retake.py`, 48 games a skill, losses with our lord alive): 22% by the next season and 50% within a year at skill 3 (274 losses), 14% and 33% at skill 4 (158). The season after a loss our best neighbour holds 1.5x the occupier's men or more in 87% / 76%. What stops it is not traced.
+- **Commitment.** He sends a median 97% of the fief's men and leaves two or fewer in 20 of 41; the preset's ordinary attacks (scares not counted) send 70%.
+- **Not a trick: Train.** 210 orders, about a third, on garrisons as small as 20 men. He was still behind on skill in 28 of the 31 fights with both sides' skill seen (his fief's figures up to 6 seasons old). He won 20 of those 28.
+- **Known already:** three invading lords fled when his cavalry closed on them (#96).
+
+**The Summer race** (`@expand.SEASONS=0,1,2,3`, no other change: an attack still has to clear the usual bar; seeds 10460-10469, 2 dice, 12 starts, 240 games an arm; `su34.jsonl`):
+
+| | base | Summer too | z | games both won |
+|---|---|---|---|---|
+| skill 3 | 159 | 169 | +1.6 | −1.29 years (z −2.0) |
+| skill 4 | 32 | 34 | +0.3 | −0.36 years (14 games, z −0.2) |
+
+At skill 3 old age ends 14 games instead of 25, and fiefs held run +0.71 at year 15 (z +2.0) and +0.88 at year 20 (z +2.3). At skill 4 it is behind early (−0.51 fiefs at year 10, z −2.4) and level by year 20. Not confirmed on new boards; the default is unchanged.
+
+**Open:** confirm Summer at skill 3; what stops our retakes.
+
 ### #168 — The army mix: 3/95/2 is the best single split, and switching only when it pays unifies 1.5-2.6 years sooner at skills 2 and 3, wins level (Chris, 2026-12-23)
 
 Chris: *the default 3/95/2 probably is just fine ... worst case is 2 different style targets and the algorithm not being able to decide between them ... there is probably something to be gained by not switching as often*.
